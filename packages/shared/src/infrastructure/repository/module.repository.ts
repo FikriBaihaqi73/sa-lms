@@ -31,7 +31,11 @@ export interface ModuleSearchInput {
 export class ModuleRepository {
   constructor(private readonly prisma: PrismaClient) {}
 
-  async create(data: CreateModuleInput): Promise<ModuleEntity> {
+  async create(
+    data: CreateModuleInput,
+    institutionId?: string,
+  ): Promise<ModuleEntity> {
+    void institutionId;
     return this.prisma.modules.create({
       data: {
         created_by: data.created_by ?? null,
@@ -45,11 +49,17 @@ export class ModuleRepository {
       select: moduleSelect,
     });
   }
-  async findById(id: string): Promise<ModuleEntity | null> {
+  async findById(
+    id: string,
+    institutionId?: string,
+  ): Promise<ModuleEntity | null> {
     return this.prisma.modules.findFirst({
       where: {
         id,
         deleted_at: null,
+        ...(institutionId !== undefined && {
+          class_subject: { class: { institution_id: institutionId } },
+        }),
       },
       select: moduleSelect,
     });
@@ -59,6 +69,7 @@ export class ModuleRepository {
     page: number,
     limit: number,
     filters?: ModuleSearchInput,
+    institutionId?: string,
   ): Promise<{
     data: ModuleEntity[];
     meta: {
@@ -71,6 +82,9 @@ export class ModuleRepository {
     const skip = (page - 1) * limit;
     const where = {
       deleted_at: null,
+      ...(institutionId !== undefined && {
+        class_subject: { class: { institution_id: institutionId } },
+      }),
       ...(filters?.class_subject_id
         ? { class_subject_id: filters.class_subject_id }
         : {}),
@@ -120,11 +134,15 @@ export class ModuleRepository {
 
   async findByClassSubjectId(
     class_subject_id: string,
+    institutionId?: string,
   ): Promise<ModuleEntity[]> {
     return this.prisma.modules.findMany({
       where: {
         class_subject_id,
         deleted_at: null,
+        ...(institutionId !== undefined && {
+          class_subject: { class: { institution_id: institutionId } },
+        }),
       },
       orderBy: {
         display_order: "asc",
@@ -133,7 +151,12 @@ export class ModuleRepository {
     });
   }
 
-  async update(id: string, data: UpdateModuleInput): Promise<ModuleEntity> {
+  async update(
+    id: string,
+    data: UpdateModuleInput,
+    institutionId?: string,
+  ): Promise<ModuleEntity> {
+    void institutionId;
     return this.prisma.modules.update({
       where: { id },
       data: {
@@ -163,7 +186,11 @@ export class ModuleRepository {
     });
   }
 
-  async delete(id: string): Promise<ModuleEntity> {
+  async delete(id: string, institutionId?: string): Promise<ModuleEntity> {
+    const current = await this.findById(id, institutionId);
+    if (!current) {
+      throw new Error("Learning module not found");
+    }
     return this.prisma.modules.update({
       where: { id },
       data: {

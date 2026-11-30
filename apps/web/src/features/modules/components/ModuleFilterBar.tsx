@@ -11,6 +11,9 @@ interface ModuleFilterBarProps {
   isPublished: string;
   isLocked: string;
   classSubjectOptions: ClassSubjectOption[];
+  classSubjectOptionsLoading: boolean;
+  classSubjectOptionsError: unknown;
+  onRetryClassSubjectOptions: () => void;
   onSearchChange: (value: string) => void;
   onClassSubjectChange: (value: string) => void;
   onPublishedChange: (value: string) => void;
@@ -24,6 +27,9 @@ export const ModuleFilterBar: React.FC<ModuleFilterBarProps> = ({
   isPublished,
   isLocked,
   classSubjectOptions,
+  classSubjectOptionsLoading,
+  classSubjectOptionsError,
+  onRetryClassSubjectOptions,
   onSearchChange,
   onClassSubjectChange,
   onPublishedChange,
@@ -59,13 +65,37 @@ export const ModuleFilterBar: React.FC<ModuleFilterBarProps> = ({
           className="h-10 text-xs sm:text-sm"
           aria-label="Filter Mata Pelajaran Kelas"
         >
-          <option value="">Semua Mapel Kelas</option>
+          <option value="">
+            {classSubjectOptionsLoading
+              ? "Memuat mata pelajaran kelas..."
+              : "Semua Mapel Kelas"}
+          </option>
           {classSubjectOptions.map((opt) => (
             <option key={opt.id} value={opt.id}>
               {opt.label}
             </option>
           ))}
         </Select>
+        {classSubjectOptionsError ? (
+          <div className="mt-1 flex items-center justify-between gap-2 text-[11px] text-red-500">
+            <span>
+              {classSubjectOptionsError instanceof Error
+                ? classSubjectOptionsError.message
+                : "Gagal memuat mata pelajaran kelas."}
+            </span>
+            <button type="button" onClick={onRetryClassSubjectOptions}>
+              Coba lagi
+            </button>
+          </div>
+        ) : !classSubjectOptionsLoading && classSubjectOptions.length === 0 ? (
+          <p className="mt-1 text-[11px] text-slate-500">
+            Belum ada mata pelajaran kelas. Tambahkan dulu di halaman{" "}
+            <a className="text-blue-600 underline" href="/class-subjects">
+              Mata Pelajaran Kelas
+            </a>
+            .
+          </p>
+        ) : null}
       </div>
 
       {/* Status Publikasi Filter */}

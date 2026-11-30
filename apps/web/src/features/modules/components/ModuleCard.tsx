@@ -16,6 +16,7 @@ import {
 import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { LearningModule, ModuleContent } from "../types";
+import { formatClassSubjectLabel } from "../api/modules";
 
 interface ModuleCardProps {
   module: LearningModule;
@@ -70,12 +71,9 @@ export const ModuleCard: React.FC<ModuleCardProps> = ({
 }) => {
   const [isExpanded, setIsExpanded] = useState(false);
   const contents = module.moduleContents || [];
-  const subjectName = module.class_subject?.subject?.name;
-  const className = module.class_subject?.class?.name;
-  const classSubjectDisplay =
-    subjectName && className
-      ? `${subjectName} • ${className}`
-      : "Mata Pelajaran Kelas";
+  const classSubjectDisplay = formatClassSubjectLabel(
+    module.class_subject ?? {},
+  );
 
   return (
     <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700">

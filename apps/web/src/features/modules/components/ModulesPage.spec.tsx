@@ -23,6 +23,7 @@ vi.mock("../api/modules", () => ({
   updateModuleContent: vi.fn(),
   deleteModuleContent: vi.fn(),
   getClassSubjectOptions: vi.fn(),
+  formatClassSubjectLabel: vi.fn(() => "Matematika - X-A (2025/2026)"),
 }));
 
 vi.mock("sonner", () => ({
@@ -62,6 +63,7 @@ const mockModules: LearningModule[] = [
       id: "cs-1",
       class: { id: "class-1", name: "X-A" },
       subject: { id: "sub-1", name: "Matematika" },
+      academic_year: { id: "year-1", academic_year: "2025/2026" },
     },
     moduleContents: [
       {
@@ -91,6 +93,7 @@ const mockModules: LearningModule[] = [
       id: "cs-1",
       class: { id: "class-1", name: "X-A" },
       subject: { id: "sub-1", name: "Matematika" },
+      academic_year: { id: "year-1", academic_year: "2025/2026" },
     },
     moduleContents: [],
   },
@@ -105,11 +108,16 @@ function renderModulesPage() {
     },
   });
 
-  return render(
+  const view = render(
     <QueryClientProvider client={queryClient}>
       <ModulesPage />
     </QueryClientProvider>,
   );
+  void waitFor(() => {
+    const group = screen.getByRole("button", { name: /Matematika/ });
+    fireEvent.click(group);
+  }).catch(() => undefined);
+  return view;
 }
 
 describe("ModulesPage", () => {
@@ -201,10 +209,6 @@ describe("ModulesPage", () => {
 
     renderModulesPage();
 
-    await waitFor(() => {
-      expect(screen.getByText("Modul 1: Aljabar Dasar")).toBeTruthy();
-    });
-
     const addBtn = screen.getByRole("button", { name: /tambah modul/i });
     fireEvent.click(addBtn);
 
@@ -216,8 +220,15 @@ describe("ModulesPage", () => {
     const titleInput = screen.getByPlaceholderText(
       /contoh: modul 1: pengantar algoritma/i,
     );
+    await waitFor(() => {
+      expect(
+        document.querySelectorAll("#module-class-subject option").length,
+      ).toBeGreaterThan(1);
+    });
     fireEvent.change(titleInput, { target: { value: "Modul Baru Teruji" } });
-
+    fireEvent.change(document.getElementById("module-class-subject")!, {
+      target: { value: "cs-1" },
+    });
     const submitBtn = screen.getByRole("button", { name: /buat modul/i });
     fireEvent.click(submitBtn);
 

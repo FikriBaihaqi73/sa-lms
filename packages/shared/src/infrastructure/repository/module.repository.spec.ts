@@ -55,6 +55,21 @@ describe("ModuleRepository", () => {
     });
   });
 
+  it("scopes module reads through the class institution", async () => {
+    modules.findFirst.mockResolvedValue(null);
+
+    await repository.findById("m-1", "institution-a");
+
+    expect(modules.findFirst).toHaveBeenCalledWith({
+      where: {
+        id: "m-1",
+        deleted_at: null,
+        class_subject: { class: { institution_id: "institution-a" } },
+      },
+      select: expect.any(Object),
+    });
+  });
+
   it("finds all modules with pagination and search", async () => {
     modules.findMany.mockResolvedValue([{ id: "m-1", title: "Math Module" }]);
     modules.count.mockResolvedValue(1);
@@ -107,6 +122,7 @@ describe("ModuleRepository", () => {
   });
 
   it("soft-deletes a module", async () => {
+    modules.findFirst.mockResolvedValue({ id: "m-1" });
     modules.update.mockResolvedValue({ id: "m-1", deleted_at: new Date() });
 
     const result = await repository.delete("m-1");

@@ -23,6 +23,7 @@ import type {
   ModuleContentFormValues,
   ModuleFormValues,
 } from "../schemas/moduleSchema";
+import { formatClassSubjectLabel } from "../api/modules";
 import type { LearningModule, ModuleContent } from "../types";
 import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
 import { ModuleCard } from "./ModuleCard";
@@ -92,9 +93,7 @@ export const ModulesPage: React.FC = () => {
   const stats = useModuleStats(modulesList);
   const groupedModules = allModulesList.reduce<Record<string, { label: string; modules: LearningModule[] }>>((groups, mod) => {
     const key = mod.class_subject_id;
-    const label = mod.class_subject?.subject?.name
-      ? `${mod.class_subject.subject.name}${mod.class_subject.class?.name ? ` • ${mod.class_subject.class.name}` : ""}`
-      : "Mata Pelajaran Kelas";
+    const label = formatClassSubjectLabel(mod.class_subject ?? {});
     groups[key] ??= { label, modules: [] };
     groups[key].modules.push(mod);
     return groups;
@@ -295,6 +294,11 @@ export const ModulesPage: React.FC = () => {
           isPublished={isPublished}
           isLocked={isLocked}
           classSubjectOptions={classSubjectOptionsQuery.data || []}
+          classSubjectOptionsLoading={classSubjectOptionsQuery.isPending}
+          classSubjectOptionsError={classSubjectOptionsQuery.error}
+          onRetryClassSubjectOptions={() => {
+            void classSubjectOptionsQuery.refetch();
+          }}
           onSearchChange={(val) => {
             setSearchTerm(val);
             setPage(1);
@@ -323,6 +327,22 @@ export const ModulesPage: React.FC = () => {
                 Memuat daftar modul dan materi...
               </p>
             </div>
+          </div>
+        ) : modulesQuery.isError ? (
+          <div className="flex h-64 flex-col items-center justify-center rounded-2xl border border-red-200 bg-white p-8 text-center dark:border-red-900/50 dark:bg-slate-900">
+            <p className="text-sm font-semibold text-red-600 dark:text-red-400">
+              {modulesQuery.error instanceof Error
+                ? modulesQuery.error.message
+                : "Gagal memuat daftar modul."}
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => void modulesQuery.refetch()}
+              className="mt-3"
+            >
+              Coba lagi
+            </Button>
           </div>
         ) : modulesList.length === 0 ? (
           <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-white p-12 text-center dark:border-slate-800 dark:bg-slate-900">
@@ -408,6 +428,11 @@ export const ModulesPage: React.FC = () => {
         open={isModuleModalOpen}
         module={editingModule}
         classSubjectOptions={classSubjectOptionsQuery.data || []}
+        classSubjectOptionsLoading={classSubjectOptionsQuery.isPending}
+        classSubjectOptionsError={classSubjectOptionsQuery.error}
+        onRetryClassSubjectOptions={() => {
+          void classSubjectOptionsQuery.refetch();
+        }}
         isSaving={
           createModuleMutation.isPending || updateModuleMutation.isPending
         }

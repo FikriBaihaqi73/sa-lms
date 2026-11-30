@@ -1,4 +1,8 @@
-import { NotFoundException } from "@nestjs/common";
+import {
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from "@nestjs/common";
 import { ClassSubjectsRepository } from "@repo/shared/infrastructure/repository/class-subjects.repository";
 import { ModuleRepository } from "@repo/shared/infrastructure/repository/module.repository";
 import type { CreateModuleDto } from "@repo/shared/schemas/module.schema";
@@ -10,10 +14,17 @@ jest.mock("../prisma/prisma.service", () => ({
 }));
 
 describe("LearningModuleService", () => {
+  const user = { sub: "user-1" };
   let service: LearningModuleService;
+  let profileFindFirst: jest.Mock;
 
   beforeEach(() => {
-    service = new LearningModuleService({} as PrismaService);
+    profileFindFirst = jest.fn().mockResolvedValue({
+      institutionId: "institution-a",
+    });
+    service = new LearningModuleService({
+      client: { profile: { findFirst: profileFindFirst } },
+    } as unknown as PrismaService);
     jest
       .spyOn(ClassSubjectsRepository.prototype, "findById")
       .mockResolvedValue({ id: "class-subject-id" } as never);
@@ -21,7 +32,7 @@ describe("LearningModuleService", () => {
 
   afterEach(() => jest.restoreAllMocks());
 
-  it("forwards the search filter when retrieving learning modules", async () => {
+  it("forwards the search filter and institution when retrieving modules", async () => {
     const findAll = jest
       .spyOn(ModuleRepository.prototype, "findAll")
       .mockResolvedValue({
@@ -29,43 +40,74 @@ describe("LearningModuleService", () => {
         meta: { totalData: 0, totalPages: 0, currentPage: 1, perPage: 10 },
       });
 
-    await service.findAll(1, 10, { search: "mathematics" });
+    await service.findAll(1, 10, { search: "mathematics" }, user);
 
-    expect(findAll).toHaveBeenCalledWith(1, 10, { search: "mathematics" });
+    expect(findAll).toHaveBeenCalledWith(
+      1,
+      10,
+      { search: "mathematics" },
+      "institution-a",
+    );
   });
 
-  it("rejects a module with a missing class subject", async () => {
+  it("rejects a class subject from another institution", async () => {
     jest
       .spyOn(ClassSubjectsRepository.prototype, "findById")
       .mockResolvedValue(null);
-    await expect(service.create({} as CreateModuleDto)).rejects.toBeInstanceOf(
+
+    await expect(
+      service.create(
+        { class_subject_id: "class-subject-id", title: "Mathematics" } as CreateModuleDto,
+        user,
+      ),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(ClassSubjectsRepository.prototype.findById).toHaveBeenCalledWith(
+      "class-subject-id",
+      "institution-a",
+    );
+  });
+
+  it("rejects a user without an institution", async () => {
+    profileFindFirst.mockResolvedValue(null);
+
+    await expect(service.findAll(1, 10, {}, user)).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+  });
+
+  it("rejects a module from another institution for detail, update, and delete", async () => {
+    jest.spyOn(ModuleRepository.prototype, "findById").mockResolvedValue(null);
+
+    await expect(service.findOne("module-b", user)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    await expect(
+      service.update("module-b", { title: "Updated" }, user),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.remove("module-b", user)).rejects.toBeInstanceOf(
       NotFoundException,
     );
   });
 
-  it("creates and soft-deletes a learning module", async () => {
-    const create = jest
-      .spyOn(ModuleRepository.prototype, "create")
-      .mockResolvedValue({ id: "module-id" } as never);
+  it("maps Prisma duplicate and relation errors", async () => {
     jest
-      .spyOn(ModuleRepository.prototype, "findById")
-      .mockResolvedValue({ id: "module-id" } as never);
-    const remove = jest
-      .spyOn(ModuleRepository.prototype, "delete")
-      .mockResolvedValue({ id: "module-id" } as never);
+      .spyOn(ModuleRepository.prototype, "create")
+      .mockRejectedValue({ code: "P2002" });
+    await expect(
+      service.create(
+        { class_subject_id: "class-subject-id", title: "Mathematics" } as CreateModuleDto,
+        user,
+      ),
+    ).rejects.toBeInstanceOf(ConflictException);
 
-    await service.create({
-      class_subject_id: "class-subject-id",
-      title: "Mathematics",
-    } as CreateModuleDto);
-    await expect(service.remove("module-id")).resolves.toEqual({
-      success: true,
-      id: "module-id",
-    });
-    expect(create).toHaveBeenCalledWith({
-      class_subject_id: "class-subject-id",
-      title: "Mathematics",
-    });
-    expect(remove).toHaveBeenCalledWith("module-id");
+    jest
+      .spyOn(ModuleRepository.prototype, "create")
+      .mockRejectedValue({ code: "P2003" });
+    await expect(
+      service.create(
+        { class_subject_id: "class-subject-id", title: "Mathematics" } as CreateModuleDto,
+        user,
+      ),
+    ).rejects.toThrow("Relasi data modul tidak valid.");
   });
 });

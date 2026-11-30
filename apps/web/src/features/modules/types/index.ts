@@ -33,6 +33,7 @@ export interface LearningModule {
     id: string;
     class?: { id: string; name: string } | null;
     subject?: { id: string; name: string } | null;
+    academic_year?: { id: string; academic_year: string } | null;
   } | null;
 }
 
@@ -86,6 +87,7 @@ export interface ClassSubjectOption {
   label: string;
   className?: string;
   subjectName?: string;
+  academicYear?: string;
 }
 
 export interface ModuleStats {

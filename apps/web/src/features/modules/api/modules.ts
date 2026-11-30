@@ -24,6 +24,21 @@ interface RawClassSubjectItem {
   id: string;
   class?: { id: string; name: string } | null;
   subject?: { id: string; name: string } | null;
+  academic_year?: { id: string; academic_year: string } | null;
+}
+
+export function formatClassSubjectLabel(item: {
+  class?: { name: string } | null;
+  subject?: { name: string } | null;
+  academic_year?: { academic_year: string } | null;
+}): string {
+  const subjectName = item.subject?.name;
+  const className = item.class?.name;
+  const academicYear = item.academic_year?.academic_year;
+  if (!subjectName || !className || !academicYear) {
+    return "Mata pelajaran kelas tidak lengkap";
+  }
+  return `${subjectName} - ${className} (${academicYear})`;
 }
 
 export async function getModules(
@@ -152,18 +167,27 @@ export async function deleteModuleContent(
 }
 
 export async function getClassSubjectOptions(): Promise<ClassSubjectOption[]> {
-  const res = (await apiFetch("/class-subjects?page=1&limit=100")) as {
+  const limit = 100;
+  const maxPages = 50;
+  const firstRes = (await apiFetch(`/class-subjects?page=1&limit=${limit}`)) as {
     data?: RawClassSubjectItem[];
+    meta?: PaginatedResult<RawClassSubjectItem>["meta"];
   };
-  const rawList = res.data || [];
+  const rawList = [...(firstRes.data || [])];
+  const totalPages = Math.min(firstRes.meta?.totalPages || 1, maxPages);
+  for (let page = 2; page <= totalPages; page += 1) {
+    const res = (await apiFetch(
+      `/class-subjects?page=${page}&limit=${limit}`,
+    )) as { data?: RawClassSubjectItem[] };
+    rawList.push(...(res.data || []));
+  }
   return rawList.map((cs) => {
-    const subjectName = cs.subject?.name || "Mata Pelajaran";
-    const className = cs.class?.name || "Kelas";
     return {
       id: cs.id,
-      label: `${subjectName} - ${className}`,
-      className,
-      subjectName,
+      label: formatClassSubjectLabel(cs),
+      className: cs.class?.name,
+      subjectName: cs.subject?.name,
+      academicYear: cs.academic_year?.academic_year,
     };
   });
 }

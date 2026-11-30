@@ -16,6 +16,9 @@ interface ModuleDialogProps {
   open: boolean;
   module?: LearningModule | null;
   classSubjectOptions: ClassSubjectOption[];
+  classSubjectOptionsLoading: boolean;
+  classSubjectOptionsError: unknown;
+  onRetryClassSubjectOptions: () => void;
   isSaving: boolean;
   onClose: () => void;
   onSave: (values: ModuleFormValues) => Promise<void>;
@@ -25,6 +28,9 @@ export const ModuleDialog: React.FC<ModuleDialogProps> = ({
   open,
   module,
   classSubjectOptions,
+  classSubjectOptionsLoading,
+  classSubjectOptionsError,
+  onRetryClassSubjectOptions,
   isSaving,
   onClose,
   onSave,
@@ -131,6 +137,37 @@ export const ModuleDialog: React.FC<ModuleDialogProps> = ({
                 </option>
               ))}
             </Select>
+            {classSubjectOptionsLoading && (
+              <p className="text-xs text-slate-500">
+                Memuat mata pelajaran kelas...
+              </p>
+            )}
+            {Boolean(classSubjectOptionsError) && (
+              <div className="flex items-center justify-between gap-2 text-xs text-red-500">
+                <span>
+                  {classSubjectOptionsError instanceof Error
+                    ? classSubjectOptionsError.message
+                    : "Gagal memuat mata pelajaran kelas."}
+                </span>
+                <button
+                  type="button"
+                  onClick={onRetryClassSubjectOptions}
+                >
+                  Coba lagi
+                </button>
+              </div>
+            )}
+            {!classSubjectOptionsLoading &&
+              !classSubjectOptionsError &&
+              classSubjectOptions.length === 0 && (
+                <p className="text-xs text-slate-500">
+                  Belum ada mata pelajaran kelas. Tambahkan dulu di halaman{" "}
+                  <a className="text-blue-600 underline" href="/class-subjects">
+                    Mata Pelajaran Kelas
+                  </a>
+                  .
+                </p>
+              )}
             {errors.class_subject_id && (
               <p className="text-xs font-medium text-red-500">
                 {errors.class_subject_id.message}
@@ -231,7 +268,11 @@ export const ModuleDialog: React.FC<ModuleDialogProps> = ({
             </Button>
             <Button
               type="submit"
-              disabled={isSaving}
+              disabled={
+                isSaving ||
+                classSubjectOptionsLoading ||
+                classSubjectOptions.length === 0
+              }
               className="h-9 px-4 text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700"
             >
               {isSaving ? "Menyimpan..." : isEdit ? "Simpan Perubahan" : "Buat Modul"}
