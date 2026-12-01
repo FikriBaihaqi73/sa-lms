@@ -1,0 +1,228 @@
+import type { ExaminationTask } from "#entities/examination-task.entity";
+import type { Prisma, PrismaClient } from "#generated/client";
+import {
+  type ExaminationTaskSelectEntity,
+  examinationTaskSelect,
+} from "#selects/examination-task.select";
+
+export interface CreateExaminationTaskInput {
+  createdBy: string;
+  examinationId: string;
+  title: string;
+  instructions?: string | null;
+  fileId?: string | null;
+  dueDate?: Date | null;
+  maximumScore?: number | null;
+  isPublished?: boolean;
+}
+
+export interface UpdateExaminationTaskInput {
+  updatedBy?: string;
+  title?: string;
+  instructions?: string | null;
+  fileId?: string | null;
+  dueDate?: Date | null;
+  maximumScore?: number | null;
+  isPublished?: boolean;
+}
+
+export interface ExaminationTaskSearchInput {
+  page?: number | undefined;
+  limit?: number | undefined;
+  search?: string | undefined;
+  isPublished?: boolean | undefined;
+}
+
+export interface ExaminationTaskStats {
+  total: number;
+  published: number;
+  draft: number;
+}
+
+export interface ExaminationTaskPaginationResult {
+  data: ExaminationTask[];
+  meta: {
+    totalData: number;
+    totalPages: number;
+    currentPage: number;
+    perPage: number;
+  };
+  stats: ExaminationTaskStats;
+}
+
+export class ExaminationTaskRepository {
+  constructor(private readonly prisma: PrismaClient) {}
+
+  async findAllByExamination(
+    examinationId: string,
+    institutionId: string,
+    query: ExaminationTaskSearchInput = {},
+  ): Promise<ExaminationTaskPaginationResult> {
+    const currentPage = Math.max(Math.floor(query.page || 1), 1);
+    const perPage = Math.min(Math.max(Math.floor(query.limit || 10), 1), 100);
+    const search = query.search?.trim();
+
+    const baseScope: Prisma.ExaminationTasksWhereInput = {
+      deletedAt: null,
+      examinationId,
+      examination: {
+        deletedAt: null,
+        classSubject: { class: { institution_id: institutionId } },
+      },
+    };
+
+    const where: Prisma.ExaminationTasksWhereInput = {
+      ...baseScope,
+      ...(query.isPublished !== undefined
+        ? { isPublished: query.isPublished }
+        : {}),
+      ...(search
+        ? {
+            OR: [
+              { title: { contains: search, mode: "insensitive" } },
+              { instructions: { contains: search, mode: "insensitive" } },
+            ],
+          }
+        : {}),
+    };
+
+    const [data, totalData, total, published, draft] = await Promise.all([
+      this.prisma.examinationTasks.findMany({
+        where,
+        skip: (currentPage - 1) * perPage,
+        take: perPage,
+        select: examinationTaskSelect,
+        orderBy: { createdAt: "desc" },
+      }),
+      this.prisma.examinationTasks.count({ where }),
+      this.prisma.examinationTasks.count({ where: baseScope }),
+      this.prisma.examinationTasks.count({
+        where: { ...baseScope, isPublished: true },
+      }),
+      this.prisma.examinationTasks.count({
+        where: { ...baseScope, isPublished: false },
+      }),
+    ]);
+
+    return {
+      data: data.map((item) => this.toResponse(item)),
+      meta: {
+        totalData,
+        totalPages: Math.ceil(totalData / perPage),
+        currentPage,
+        perPage,
+      },
+      stats: { total, published, draft },
+    };
+  }
+
+  async findById(
+    id: string,
+    institutionId: string,
+    examinationId?: string,
+  ): Promise<ExaminationTask | null> {
+    const result = await this.prisma.examinationTasks.findFirst({
+      where: {
+        id,
+        deletedAt: null,
+        ...(examinationId ? { examinationId } : {}),
+        examination: {
+          deletedAt: null,
+          classSubject: { class: { institution_id: institutionId } },
+        },
+      },
+      select: examinationTaskSelect,
+    });
+    return result ? this.toResponse(result) : null;
+  }
+
+  async create(data: CreateExaminationTaskInput): Promise<ExaminationTask> {
+    const result = await this.prisma.examinationTasks.create({
+      data: {
+        createdBy: data.createdBy,
+        examinationId: data.examinationId,
+        title: data.title,
+        ...(data.instructions !== undefined && {
+          instructions: data.instructions,
+        }),
+        ...(data.fileId !== undefined && { fileId: data.fileId }),
+        ...(data.dueDate !== undefined && { dueDate: data.dueDate }),
+        ...(data.maximumScore !== undefined && {
+          maximumScore: data.maximumScore,
+        }),
+        isPublished: data.isPublished ?? false,
+      },
+      select: examinationTaskSelect,
+    });
+    return this.toResponse(result);
+  }
+
+  async update(
+    id: string,
+    data: UpdateExaminationTaskInput,
+  ): Promise<ExaminationTask> {
+    const result = await this.prisma.examinationTasks.update({
+      where: { id },
+      data: {
+        ...(data.updatedBy !== undefined && { updatedBy: data.updatedBy }),
+        ...(data.title !== undefined && { title: data.title }),
+        ...(data.instructions !== undefined && {
+          instructions: data.instructions,
+        }),
+        ...(data.fileId !== undefined && { fileId: data.fileId }),
+        ...(data.dueDate !== undefined && { dueDate: data.dueDate }),
+        ...(data.maximumScore !== undefined && {
+          maximumScore: data.maximumScore,
+        }),
+        ...(data.isPublished !== undefined && {
+          isPublished: data.isPublished,
+        }),
+      },
+      select: examinationTaskSelect,
+    });
+    return this.toResponse(result);
+  }
+
+  async togglePublish(
+    id: string,
+    isPublished: boolean,
+    updatedBy?: string,
+  ): Promise<ExaminationTask> {
+    const result = await this.prisma.examinationTasks.update({
+      where: { id },
+      data: {
+        isPublished,
+        ...(updatedBy !== undefined && { updatedBy }),
+      },
+      select: examinationTaskSelect,
+    });
+    return this.toResponse(result);
+  }
+
+  async softDelete(id: string, updatedBy?: string): Promise<ExaminationTask> {
+    const result = await this.prisma.examinationTasks.update({
+      where: { id },
+      data: {
+        deletedAt: new Date(),
+        ...(updatedBy !== undefined && { updatedBy }),
+      },
+      select: examinationTaskSelect,
+    });
+    return this.toResponse(result);
+  }
+
+  private toResponse(task: ExaminationTaskSelectEntity): ExaminationTask {
+    return {
+      ...task,
+      maximumScore:
+        task.maximumScore == null ? null : Number(task.maximumScore),
+      file: task.file
+        ? {
+            ...task.file,
+            fileSize:
+              task.file.fileSize == null ? null : Number(task.file.fileSize),
+          }
+        : null,
+    };
+  }
+}

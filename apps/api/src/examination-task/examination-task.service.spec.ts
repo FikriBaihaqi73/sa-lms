@@ -1,0 +1,113 @@
+import { ForbiddenException, NotFoundException } from "@nestjs/common";
+import { ExaminationTaskRepository } from "@repo/shared/infrastructure/repository/examination-task.repository";
+import type { CreateExaminationTaskDto } from "@repo/shared/schemas/examination-task.schema";
+import type { PrismaService } from "../prisma/prisma.service";
+import { ExaminationTaskService } from "./examination-task.service";
+
+jest.mock("../prisma/prisma.service", () => ({
+  PrismaService: class PrismaService {},
+}));
+
+describe("ExaminationTaskService", () => {
+  const client = {
+    profile: { findFirst: jest.fn() },
+    examinations: { findFirst: jest.fn() },
+    files: { findFirst: jest.fn() },
+  };
+  const repository = {
+    findAllByExamination: jest.fn(),
+    findById: jest.fn(),
+    create: jest.fn(),
+    update: jest.fn(),
+    togglePublish: jest.fn(),
+    softDelete: jest.fn(),
+  };
+  let service: ExaminationTaskService;
+  const user = { sub: "user-1" };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    client.profile.findFirst.mockResolvedValue({
+      institutionId: "inst-1",
+    });
+    client.examinations.findFirst.mockResolvedValue({ id: "exam-1" });
+    client.files.findFirst.mockResolvedValue({ id: "file-1" });
+    service = new ExaminationTaskService(
+      { client } as unknown as PrismaService,
+      repository as unknown as ExaminationTaskRepository,
+    );
+  });
+
+  it("validates institution ownership and creates a task with fileId", async () => {
+    repository.create.mockResolvedValue({ id: "task-1" });
+    const dto: CreateExaminationTaskDto = {
+      title: "Soal Praktik Web API",
+      instructions: "Kerjakan sesuai petunjuk",
+      fileId: "file-1",
+      isPublished: false,
+    };
+    await service.create("exam-1", dto, user);
+    expect(client.examinations.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          id: "exam-1",
+          classSubject: { class: { institution_id: "inst-1" } },
+        }),
+      }),
+    );
+    expect(client.files.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: "file-1", deletedAt: null } }),
+    );
+    expect(repository.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        createdBy: "user-1",
+        examinationId: "exam-1",
+        title: "Soal Praktik Web API",
+        fileId: "file-1",
+        isPublished: false,
+      }),
+    );
+  });
+
+  it("rejects admin without institution", async () => {
+    client.profile.findFirst.mockResolvedValue(null);
+    await expect(service.findAll("exam-1", {}, user)).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+  });
+
+  it("rejects missing examination or missing file", async () => {
+    client.examinations.findFirst.mockResolvedValue(null);
+    await expect(service.findAll("exam-1", {}, user)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+
+    client.examinations.findFirst.mockResolvedValue({ id: "exam-1" });
+    client.files.findFirst.mockResolvedValue(null);
+    await expect(
+      service.create(
+        "exam-1",
+        { title: "Soal", fileId: "missing-file", isPublished: false },
+        user,
+      ),
+    ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it("toggles publish and soft deletes existing task", async () => {
+    repository.findById.mockResolvedValue({ id: "task-1" });
+    repository.togglePublish.mockResolvedValue({
+      id: "task-1",
+      isPublished: true,
+    });
+    await service.togglePublish("exam-1", "task-1", true, user);
+    expect(repository.togglePublish).toHaveBeenCalledWith(
+      "task-1",
+      true,
+      "user-1",
+    );
+
+    repository.softDelete.mockResolvedValue({ id: "task-1" });
+    await service.softDelete("exam-1", "task-1", user);
+    expect(repository.softDelete).toHaveBeenCalledWith("task-1", "user-1");
+  });
+});

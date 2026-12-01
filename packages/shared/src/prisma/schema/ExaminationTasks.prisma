@@ -1,0 +1,28 @@
+model ExaminationTasks {
+  // base
+  id        String    @id @default(uuid()) @db.Uuid
+  createdBy String?   @map("created_by") @db.Uuid
+  updatedBy String?   @map("updated_by") @db.Uuid
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamp
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamp
+  deletedAt DateTime? @map("deleted_at") @db.Timestamp
+
+  // attributes
+  examinationId String    @map("examination_id") @db.Uuid
+  title         String    @db.VarChar(255)
+  instructions  String?   @db.Text
+  fileId        String?   @map("file_id") @db.Uuid
+  dueDate       DateTime? @map("due_date") @db.Timestamp
+  maximumScore  Decimal?  @map("maximum_score") @db.Decimal(5, 2)
+  isPublished   Boolean   @default(false) @map("is_published")
+
+  // relations
+  examination Examinations @relation(fields: [examinationId], references: [id])
+  file        Files?       @relation(fields: [fileId], references: [id])
+  creator     Users?       @relation("ExaminationTaskCreatedBy", fields: [createdBy], references: [id])
+  updater     Users?       @relation("ExaminationTaskUpdatedBy", fields: [updatedBy], references: [id])
+
+  @@index([examinationId])
+  @@index([fileId])
+  @@map("examination_tasks")
+}

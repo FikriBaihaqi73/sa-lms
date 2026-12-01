@@ -15,7 +15,8 @@ model Files {
   uploadedBy    String? @map("uploaded_by") @db.Uuid
 
   // relations
-  uploader Users? @relation("FileUploadedBy", fields: [uploadedBy], references: [id])
+  uploader         Users?             @relation("FileUploadedBy", fields: [uploadedBy], references: [id])
+  examinationTasks ExaminationTasks[]
 
   @@index([uploadedBy])
 }

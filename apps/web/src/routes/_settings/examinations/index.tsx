@@ -3,7 +3,7 @@ import { ExaminationsPage } from "@/features/examinations/components/Examination
 import { settingsRoute } from "../../settingsLayout";
 
 export const examinationsRoute = createRoute({
-  getParentRoute: () => settingsRoute,
-  path: "/examinations",
-  component: ExaminationsPage,
+	getParentRoute: () => settingsRoute,
+	path: "/examinations",
+	component: ExaminationsPage,
 });

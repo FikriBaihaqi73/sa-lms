@@ -52,6 +52,13 @@ export const examinationSelect = {
       },
     },
   },
+  _count: {
+    select: {
+      tasks: {
+        where: { deletedAt: null },
+      },
+    },
+  },
 } satisfies Prisma.ExaminationsSelect;
 
 export type ExaminationEntity = Prisma.ExaminationsGetPayload<{

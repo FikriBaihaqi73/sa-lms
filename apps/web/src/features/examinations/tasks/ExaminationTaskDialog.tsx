@@ -1,0 +1,445 @@
+import { zodResolver } from "@hookform/resolvers/zod";
+import { FileText, Paperclip, Trash2, Upload } from "lucide-react";
+import type { ChangeEvent, MouseEvent } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useForm } from "react-hook-form";
+import { toast } from "sonner";
+import { z } from "zod";
+import { Button } from "@/components/ui/button";
+import {
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogFooter,
+	DialogHeader,
+	DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
+import { ApiError } from "@/lib/api";
+import {
+	combineExaminationDateTime,
+	splitExaminationDateTime,
+} from "../utils/examination-date-time";
+import { openExaminationTaskFileApi } from "./api";
+import { useUploadExaminationTaskFile } from "./hooks";
+import type {
+	ExaminationTask,
+	ExaminationTaskFile,
+	ExaminationTaskInput,
+} from "./types";
+
+const examinationTaskFormSchema = z
+	.object({
+		title: z
+			.string()
+			.trim()
+			.min(3, "Judul tugas ujian minimal 3 karakter.")
+			.max(255, "Judul tugas ujian maksimal 255 karakter."),
+		instructions: z.string().optional(),
+		dueDate: z.string().optional(),
+		dueTime: z.string().optional(),
+		maximumScore: z
+			.number()
+			.min(0, "Nilai maksimum tidak boleh negatif.")
+			.max(1000, "Nilai maksimum tidak boleh lebih dari 1000.")
+			.optional(),
+		isPublished: z.boolean(),
+	})
+	.refine((data) => !(data.dueDate && !data.dueTime), {
+		message: "Jam tenggat wajib diisi jika tanggal dipilih.",
+		path: ["dueTime"],
+	})
+	.refine((data) => !(!data.dueDate && data.dueTime), {
+		message: "Tanggal tenggat wajib diisi jika jam dipilih.",
+		path: ["dueDate"],
+	});
+
+type ExaminationTaskFormValues = z.infer<typeof examinationTaskFormSchema>;
+
+interface ExaminationTaskDialogProps {
+	open: boolean;
+	item?: ExaminationTask | null;
+	isSaving: boolean;
+	onClose: () => void;
+	onSave: (input: ExaminationTaskInput) => Promise<void>;
+}
+
+const controlInputClass =
+	"h-10 rounded-xl border-slate-200 bg-slate-50 text-sm text-slate-800 placeholder:text-slate-400 focus:border-blue-500 focus-visible:ring-0 dark:border-slate-700/60 dark:bg-[#0c1322] dark:text-slate-200 dark:placeholder:text-slate-500";
+
+const ALLOWED_FILE_EXTENSIONS = new Set([
+	".pdf",
+	".doc",
+	".docx",
+	".xls",
+	".xlsx",
+	".zip",
+	".png",
+	".jpg",
+	".jpeg",
+]);
+const MAX_TASK_FILE_BYTES = 10 * 1024 * 1024;
+
+function formatBytes(size: number | null | undefined): string {
+	if (!size || size <= 0) return "";
+	if (size < 1024) return `${size} B`;
+	if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`;
+	return `${(size / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function openNativePicker(event: MouseEvent<HTMLInputElement>) {
+	try {
+		event.currentTarget.showPicker?.();
+	} catch {
+		/* Browser may reject programmatic picker calls. */
+	}
+}
+
+export function ExaminationTaskDialog({
+	open,
+	item,
+	isSaving,
+	onClose,
+	onSave,
+}: ExaminationTaskDialogProps) {
+	const fileInputRef = useRef<HTMLInputElement | null>(null);
+	const [attachedFile, setAttachedFile] = useState<ExaminationTaskFile | null>(
+		null,
+	);
+	const uploadMutation = useUploadExaminationTaskFile();
+
+	const {
+		register,
+		handleSubmit,
+		reset,
+		setValue,
+		watch,
+		formState: { errors },
+	} = useForm<ExaminationTaskFormValues>({
+		resolver: zodResolver(examinationTaskFormSchema),
+		defaultValues: {
+			title: "",
+			instructions: "",
+			dueDate: "",
+			dueTime: "",
+			maximumScore: undefined,
+			isPublished: false,
+		},
+	});
+
+	const isPublished = watch("isPublished");
+
+	useEffect(() => {
+		if (!open) return;
+		const dt = splitExaminationDateTime(item?.dueDate);
+		setAttachedFile(item?.file ?? null);
+		reset({
+			title: item?.title ?? "",
+			instructions: item?.instructions ?? "",
+			dueDate: dt.date,
+			dueTime: dt.time,
+			maximumScore: item?.maximumScore ?? undefined,
+			isPublished: item?.isPublished ?? false,
+		});
+	}, [open, item, reset]);
+
+	const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
+		const selectedFile = event.target.files?.[0];
+		if (!selectedFile) return;
+
+		const dotIndex = selectedFile.name.lastIndexOf(".");
+		const ext =
+			dotIndex >= 0 ? selectedFile.name.slice(dotIndex).toLowerCase() : "";
+		if (!ALLOWED_FILE_EXTENSIONS.has(ext)) {
+			toast.error(
+				"Format berkas tidak didukung. Gunakan PDF, DOC/DOCX, XLS/XLSX, ZIP, PNG, atau JPG.",
+			);
+			event.target.value = "";
+			return;
+		}
+		if (selectedFile.size > MAX_TASK_FILE_BYTES) {
+			toast.error("Ukuran berkas melebihi batas maksimal 10 MB.");
+			event.target.value = "";
+			return;
+		}
+
+		try {
+			const uploaded = await uploadMutation.mutateAsync(selectedFile);
+			setAttachedFile(uploaded);
+			toast.success("Berkas soal berhasil diunggah.");
+		} catch (error) {
+			const detail =
+				error instanceof ApiError
+					? error.fieldErrors[0]?.message || error.message
+					: error instanceof Error
+						? error.message
+						: "Gagal mengunggah berkas soal.";
+			toast.error(detail);
+		} finally {
+			event.target.value = "";
+		}
+	};
+
+	const submitForm = async (values: ExaminationTaskFormValues) => {
+		const combinedDueDate =
+			values.dueDate && values.dueTime
+				? combineExaminationDateTime(values.dueDate, values.dueTime)
+				: null;
+		await onSave({
+			title: values.title.trim(),
+			instructions: values.instructions?.trim() || null,
+			fileId: attachedFile?.id ?? null,
+			dueDate: combinedDueDate ?? null,
+			maximumScore:
+				values.maximumScore !== undefined ? values.maximumScore : null,
+			isPublished: values.isPublished,
+		});
+	};
+
+	return (
+		<Dialog open={open} onOpenChange={(value) => !value && onClose()}>
+			<DialogContent className="flex max-h-[90vh] flex-col gap-0 overflow-hidden border-slate-200 bg-white p-0 text-slate-900 dark:border-slate-800/80 dark:bg-[#111927] dark:text-slate-100 sm:max-w-lg">
+				<DialogHeader className="shrink-0 border-b border-slate-200 px-6 py-4 dark:border-slate-800/80">
+					<DialogTitle className="text-slate-900 dark:text-white">
+						{item ? "Ubah Tugas Ujian" : "Tambah Tugas Ujian"}
+					</DialogTitle>
+					<DialogDescription className="text-slate-500 dark:text-slate-400">
+						Kelola instruksi, berkas soal, tenggat waktu, dan status publikasi
+						tugas ujian.
+					</DialogDescription>
+				</DialogHeader>
+
+				<form
+					className="flex min-h-0 flex-1 flex-col"
+					onSubmit={handleSubmit(submitForm)}
+				>
+					<div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-4">
+						<div className="space-y-1 text-sm text-slate-800 dark:text-slate-200">
+							<label htmlFor="task_title" className="block font-medium">
+								Judul Tugas Ujian <span className="text-rose-500">*</span>
+							</label>
+							<Input
+								id="task_title"
+								placeholder="Contoh: Soal Praktik Web API"
+								className={controlInputClass}
+								{...register("title")}
+							/>
+							{errors.title && (
+								<span className="text-xs text-rose-500">
+									{errors.title.message}
+								</span>
+							)}
+						</div>
+
+						<div className="space-y-1 text-sm text-slate-800 dark:text-slate-200">
+							<label htmlFor="task_instructions" className="block font-medium">
+								Instruksi / Deskripsi Soal
+							</label>
+							<textarea
+								id="task_instructions"
+								placeholder="Tuliskan petunjuk pengerjaan atau deskripsi soal..."
+								{...register("instructions")}
+								className="min-h-24 w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-700/60 dark:bg-[#0c1322] dark:text-slate-200 dark:placeholder:text-slate-500"
+							/>
+						</div>
+
+						<div className="space-y-2 text-sm text-slate-800 dark:text-slate-200">
+							<label htmlFor="task_file_input" className="block font-medium">
+								Berkas Soal (Opsional)
+							</label>
+							<input
+								id="task_file_input"
+								ref={fileInputRef}
+								type="file"
+								accept=".pdf,.doc,.docx,.xls,.xlsx,.zip,.png,.jpg,.jpeg"
+								onChange={handleFileChange}
+								className="hidden"
+							/>
+
+							{attachedFile ? (
+								<div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 dark:border-slate-700/60 dark:bg-[#0c1322]">
+									<div className="flex min-w-0 items-center gap-2">
+										<Paperclip className="size-4 shrink-0 text-blue-600 dark:text-blue-400" />
+										<button
+											type="button"
+											onClick={() =>
+												void openExaminationTaskFileApi(attachedFile).catch(
+													(err) =>
+														toast.error(
+															err instanceof Error
+																? err.message
+																: "Gagal membuka berkas.",
+														),
+												)
+											}
+											className="min-w-0 text-left hover:underline"
+										>
+											<p className="truncate text-xs font-medium text-slate-800 dark:text-slate-200">
+												{attachedFile.originalName}
+											</p>
+											{attachedFile.fileSize ? (
+												<p className="text-[11px] text-slate-500 dark:text-slate-400">
+													{formatBytes(attachedFile.fileSize)}
+												</p>
+											) : null}
+										</button>
+									</div>
+									<div className="flex shrink-0 items-center gap-1.5">
+										<Button
+											type="button"
+											variant="outline"
+											size="sm"
+											disabled={uploadMutation.isPending}
+											onClick={() => fileInputRef.current?.click()}
+											className="h-7 rounded-lg px-2 text-xs"
+										>
+											Ganti
+										</Button>
+										<Button
+											type="button"
+											variant="outline"
+											size="sm"
+											aria-label="Hapus lampiran"
+											onClick={() => setAttachedFile(null)}
+											className="h-7 rounded-lg px-2 text-xs text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/40"
+										>
+											<Trash2 className="size-3.5" />
+										</Button>
+									</div>
+								</div>
+							) : (
+								<button
+									type="button"
+									disabled={uploadMutation.isPending}
+									onClick={() => fileInputRef.current?.click()}
+									className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 px-4 py-3 text-xs font-medium text-slate-600 transition-colors hover:border-blue-500 hover:text-blue-600 disabled:opacity-50 dark:border-slate-700 dark:bg-[#0c1322] dark:text-slate-300 dark:hover:border-blue-500 dark:hover:text-blue-400"
+								>
+									{uploadMutation.isPending ? (
+										<span>Mengunggah berkas...</span>
+									) : (
+										<>
+											<Upload className="size-4" />
+											<span>
+												Pilih Berkas Soal (PDF, DOCX, XLSX, ZIP, PNG/JPG)
+											</span>
+										</>
+									)}
+								</button>
+							)}
+						</div>
+
+						<div className="grid gap-4 sm:grid-cols-2">
+							<div className="space-y-1 text-sm text-slate-800 dark:text-slate-200">
+								<label htmlFor="task_due_date" className="block font-medium">
+									Tanggal Tenggat (Opsional)
+								</label>
+								<Input
+									id="task_due_date"
+									type="date"
+									onClick={openNativePicker}
+									className={`${controlInputClass} [color-scheme:light] dark:[color-scheme:dark]`}
+									{...register("dueDate")}
+								/>
+								{errors.dueDate && (
+									<span className="text-xs text-rose-500">
+										{errors.dueDate.message}
+									</span>
+								)}
+							</div>
+
+							<div className="space-y-1 text-sm text-slate-800 dark:text-slate-200">
+								<label htmlFor="task_due_time" className="block font-medium">
+									Jam Tenggat (Opsional)
+								</label>
+								<Input
+									id="task_due_time"
+									type="time"
+									onClick={openNativePicker}
+									className={`${controlInputClass} [color-scheme:light] dark:[color-scheme:dark]`}
+									{...register("dueTime")}
+								/>
+								{errors.dueTime && (
+									<span className="text-xs text-rose-500">
+										{errors.dueTime.message}
+									</span>
+								)}
+							</div>
+						</div>
+
+						<div className="space-y-1 text-sm text-slate-800 dark:text-slate-200">
+							<label htmlFor="task_max_score" className="block font-medium">
+								Nilai Maksimum (Opsional)
+							</label>
+							<Input
+								id="task_max_score"
+								type="number"
+								min="0"
+								max="1000"
+								step="0.01"
+								placeholder="100"
+								className={controlInputClass}
+								{...register("maximumScore", {
+									setValueAs: (value: string) =>
+										value === "" ? undefined : Number(value),
+								})}
+							/>
+							{errors.maximumScore && (
+								<span className="text-xs text-rose-500">
+									{errors.maximumScore.message}
+								</span>
+							)}
+						</div>
+
+						<div className="flex items-start justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-[#0b1120]/60">
+							<div className="space-y-0.5">
+								<label
+									htmlFor="task_is_published"
+									className="flex items-center gap-1.5 text-sm font-medium text-slate-900 dark:text-white"
+								>
+									<FileText className="size-4 text-blue-600 dark:text-blue-400" />
+									<span>Publikasikan Tugas Ujian</span>
+								</label>
+								<p className="text-xs text-slate-500 dark:text-slate-400">
+									Jika nonaktif (Draft), berkas dan instruksi belum ditampilkan
+									ke siswa.
+								</p>
+							</div>
+							<Switch
+								id="task_is_published"
+								aria-label="Publikasikan Tugas Ujian"
+								checked={isPublished}
+								onCheckedChange={(checked) =>
+									setValue("isPublished", checked, { shouldDirty: true })
+								}
+							/>
+						</div>
+					</div>
+
+					<DialogFooter className="shrink-0 border-t border-slate-200 bg-white px-6 py-4 dark:border-slate-800/80 dark:bg-[#111927]">
+						<Button
+							type="button"
+							variant="outline"
+							onClick={onClose}
+							disabled={isSaving || uploadMutation.isPending}
+							className="rounded-xl border-slate-200 dark:border-slate-700/70 dark:bg-slate-800/60 dark:text-slate-200"
+						>
+							Batal
+						</Button>
+						<Button
+							type="submit"
+							disabled={isSaving || uploadMutation.isPending}
+							className="rounded-xl bg-blue-600 text-white hover:bg-blue-500"
+						>
+							{isSaving
+								? "Menyimpan..."
+								: item
+									? "Simpan Perubahan"
+									: "Tambah Tugas Ujian"}
+						</Button>
+					</DialogFooter>
+				</form>
+			</DialogContent>
+		</Dialog>
+	);
+}

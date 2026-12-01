@@ -14,6 +14,7 @@ export * from "#schemas/classroom.schema";
 export * from "#schemas/department.schema";
 export * from "#schemas/employment-status.schema";
 export * from "#schemas/examination.schema";
+export * from "#schemas/examination-task.schema";
 export * from "#schemas/file.schema";
 export * from "#schemas/file.schema";
 export * from "#schemas/grade.schema";

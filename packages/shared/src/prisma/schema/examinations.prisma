@@ -22,6 +22,7 @@ model Examinations {
   creator        Users?              @relation("ExaminationCreatedBy", fields: [createdBy], references: [id])
   updater        Users?              @relation("ExaminationUpdatedBy", fields: [updatedBy], references: [id])
   scores         ExaminationScores[]
+  tasks          ExaminationTasks[]
 
   @@index([classSubjectId])
   @@index([assignmentTypeId])
