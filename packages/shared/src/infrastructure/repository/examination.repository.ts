@@ -28,8 +28,13 @@ export interface UpdateExaminationInput {
 
 export interface ExaminationSearchInput {
   search?: string | undefined;
+  academicYearId?: string | undefined;
+  activeAcademicYearsOnly?: boolean | undefined;
+  classId?: string | undefined;
   classSubjectId?: string | undefined;
+  subjectId?: string | undefined;
   assignmentTypeId?: string | undefined;
+  status?: "upcoming" | "completed" | undefined;
   dateFrom?: Date | undefined;
   dateTo?: Date | undefined;
 }
@@ -117,23 +122,44 @@ export class ExaminationRepository {
     const perPage = Math.min(Math.max(Math.floor(limit || 10), 1), 100);
     const search = filters?.search?.trim();
 
+    const classFilter: Prisma.ClassesWhereInput = {
+      institution_id: filters.institutionId,
+      ...(filters.classId ? { id: filters.classId } : {}),
+      ...(filters.academicYearId
+        ? { academic_year_id: filters.academicYearId }
+        : filters.activeAcademicYearsOnly
+          ? { academic_year: { is_active: true } }
+          : {}),
+    };
+
+    const andFilters: Prisma.ExaminationsWhereInput[] = [];
+    if (filters.dateFrom || filters.dateTo) {
+      andFilters.push({
+        examinationDate: {
+          ...(filters.dateFrom ? { gte: filters.dateFrom } : {}),
+          ...(filters.dateTo ? { lte: filters.dateTo } : {}),
+        },
+      });
+    }
+    if (filters.status === "upcoming") {
+      andFilters.push({ examinationDate: { gt: new Date() } });
+    } else if (filters.status === "completed") {
+      andFilters.push({ examinationDate: { lte: new Date() } });
+    }
+
     const where: Prisma.ExaminationsWhereInput = {
       deletedAt: null,
-      classSubject: { class: { institution_id: filters.institutionId } },
+      classSubject: {
+        class: classFilter,
+        ...(filters.subjectId ? { subject_id: filters.subjectId } : {}),
+      },
       ...(filters.classSubjectId
         ? { classSubjectId: filters.classSubjectId }
         : {}),
       ...(filters.assignmentTypeId
         ? { assignmentTypeId: filters.assignmentTypeId }
         : {}),
-      ...(filters.dateFrom || filters.dateTo
-        ? {
-            examinationDate: {
-              ...(filters.dateFrom ? { gte: filters.dateFrom } : {}),
-              ...(filters.dateTo ? { lte: filters.dateTo } : {}),
-            },
-          }
-        : {}),
+      ...(andFilters.length > 0 ? { AND: andFilters } : {}),
       ...(search
         ? {
             OR: [

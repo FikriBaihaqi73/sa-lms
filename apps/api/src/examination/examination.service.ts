@@ -83,12 +83,21 @@ export class ExaminationService {
     const filters: ExaminationSearchInput & { institutionId: string } = {
       institutionId,
       ...(query.search !== undefined && { search: query.search }),
+      ...(query.academicYearId !== undefined && {
+        academicYearId: query.academicYearId,
+      }),
+      ...(query.activeAcademicYearsOnly !== undefined && {
+        activeAcademicYearsOnly: query.activeAcademicYearsOnly,
+      }),
+      ...(query.classId !== undefined && { classId: query.classId }),
       ...(query.classSubjectId !== undefined && {
         classSubjectId: query.classSubjectId,
       }),
+      ...(query.subjectId !== undefined && { subjectId: query.subjectId }),
       ...(query.assignmentTypeId !== undefined && {
         assignmentTypeId: query.assignmentTypeId,
       }),
+      ...(query.status !== undefined && { status: query.status }),
       ...(query.dateFrom !== undefined && {
         dateFrom: new Date(query.dateFrom),
       }),
