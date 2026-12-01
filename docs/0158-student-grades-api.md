@@ -43,11 +43,11 @@ The main list endpoint (`GET /student-grades`) supports pagination and multi-fie
 - `search` (string, optional): Multi-field search keyword matching:
   - `student.studentNumber` (e.g. "STD-2026-001")
   - `student.profile.fullName` (e.g. "Ahmad Student")
-  - `classSubject.subject.name`, `classSubject.subject.code` (e.g. "Mathematics", "MATH101")
+  - `classSubject.subject.name` (the current select does not expose `subject.code`)
   - `classSubject.class.name` (e.g. "X IPA 1")
   - `academicYear.academic_year` (e.g. "2024/2025")
   - `grade.grade` (e.g. "A", "B+")
-  - `remarks` (e.g. "Good performance")
+  - The current repository search does not include `remarks`.
 
 ### Example Query
 `GET /student-grades?page=1&limit=10&search=STD-2026-001`
@@ -82,7 +82,6 @@ The main list endpoint (`GET /student-grades`) supports pagination and multi-fie
       "student": {
         "id": "11111111-1111-1111-1111-111111111111",
         "studentNumber": "STD-2026-001",
-        "enrollmentYear": 2026,
         "profile": {
           "fullName": "Ahmad Student"
         }
@@ -93,7 +92,6 @@ The main list endpoint (`GET /student-grades`) supports pagination and multi-fie
           "name": "X IPA 1"
         },
         "subject": {
-          "code": "MATH101",
           "name": "Mathematics"
         }
       },
@@ -152,7 +150,7 @@ The main list endpoint (`GET /student-grades`) supports pagination and multi-fie
 ## 5. Frontend Integration & Error Edge Cases
 
 1. **Validation & Referentials**:
-   - `studentId`, `classSubjectId`, and `academicYearId` must be valid active UUIDs. If any non-existent ID is sent, HTTP `404` is returned (`Student not found`, `Class subject not found`, `Academic year not found`, `Grade letter not found`).
+    - `studentId`, `classSubjectId`, and `academicYearId` must be valid active UUIDs. If any non-existent ID is sent, HTTP `404` is returned (`Student not found`, `Class subject not found`, `Academic year not found`, `Grade letter not found`). The frontend limits new selections to active `class_students` rows; backend membership validation remains pending mentor confirmation.
    - If a student grade record already exists for the combination `[studentId, classSubjectId, academicYearId]`, HTTP `409` Conflict is returned.
 
 2. **Scores Validation**:
