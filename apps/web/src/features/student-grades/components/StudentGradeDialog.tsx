@@ -1,5 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect, useState } from "react";
+import { ChevronDown } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -14,15 +15,43 @@ type ScoreField = "assignmentScore" | "quizScore" | "midExamScore" | "finalExamS
 const scoreFields: { name: ScoreField; label: string }[] = [{ name: "assignmentScore", label: "Tugas" }, { name: "quizScore", label: "Kuis" }, { name: "midExamScore", label: "UTS" }, { name: "finalExamScore", label: "UAS" }, { name: "finalScore", label: "Nilai Akhir" }];
 const defaults: StudentGradeFormValues = { studentId: "", classSubjectId: "", academicYearId: "", assignmentScore: undefined, quizScore: undefined, midExamScore: undefined, finalExamScore: undefined, finalScore: undefined, gradeId: null, remarks: "" };
 
+function CustomSelect({ value, options, disabled, onChange }: { value: string; options: { value: string; label: string }[]; disabled?: boolean; onChange: (value: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const handler = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, []);
+  const selected = options.find((o) => o.value === value)?.label ?? options[0]?.label ?? "";
+  return (
+    <div ref={ref} className="relative">
+      <button type="button" disabled={disabled} onClick={() => setOpen((v) => !v)} className="flex h-10 w-full items-center justify-between gap-2 rounded-md border border-zinc-200 bg-white px-3 py-1 text-left text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-zinc-950 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-800 dark:bg-zinc-950 dark:text-slate-100 dark:focus-visible:ring-zinc-300">
+        <span className="truncate">{selected}</span>
+        <ChevronDown className="size-4 shrink-0 opacity-60" />
+      </button>
+      {open && !disabled && (
+        <div className="absolute left-0 z-50 mt-1 max-h-60 w-full overflow-auto rounded-md border border-zinc-200 bg-white py-1 shadow-lg dark:border-zinc-800 dark:bg-zinc-950">
+          {options.map((opt) => (
+            <button key={opt.value} type="button" onClick={() => { onChange(opt.value); setOpen(false); }} className={`block w-full px-3 py-1.5 text-left text-sm transition-colors ${opt.value === value ? "bg-blue-600 text-white" : "text-slate-900 hover:bg-blue-600 hover:text-white dark:text-slate-100 dark:hover:bg-blue-600 dark:hover:text-white"}`}>
+              {opt.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function StudentGradeDialog({ open, item, classSubjects, academicYears, students, grades, isSaving, fieldError, onFieldChange, onClose, onSave }: Props) {
-  const { register, handleSubmit, reset, control, setError, formState: { errors } } = useForm<StudentGradeFormValues>({ resolver: zodResolver(studentGradeFormSchema), defaultValues: defaults });
+  const { register, handleSubmit, reset, control, setError, setValue, formState: { errors } } = useForm<StudentGradeFormValues>({ resolver: zodResolver(studentGradeFormSchema), defaultValues: defaults });
   const [badInputs, setBadInputs] = useState<Partial<Record<ScoreField, boolean>>>({});
   const finalScore = useWatch({ control, name: "finalScore" });
+  const studentIdValue = useWatch({ control, name: "studentId" }) ?? "";
+  const classSubjectIdValue = useWatch({ control, name: "classSubjectId" }) ?? "";
+  const academicYearIdValue = useWatch({ control, name: "academicYearId" }) ?? "";
+  const gradeIdValue = useWatch({ control, name: "gradeId" }) ?? "";
   const suggestion = resolveGradeFromScore(finalScore, grades);
-  const studentField = register("studentId", { onChange: onFieldChange });
-  const classSubjectField = register("classSubjectId", { onChange: onFieldChange });
-  const academicYearField = register("academicYearId", { onChange: onFieldChange });
-  const gradeField = register("gradeId", { onChange: onFieldChange });
   const remarksField = register("remarks", { onChange: onFieldChange });
   const assignmentField = register("assignmentScore", { setValueAs: (value: string) => value === "" ? null : Number(value), onChange: onFieldChange });
   const quizField = register("quizScore", { setValueAs: (value: string) => value === "" ? null : Number(value), onChange: onFieldChange });
@@ -35,5 +64,5 @@ export function StudentGradeDialog({ open, item, classSubjects, academicYears, s
   const submit = (values: StudentGradeFormValues) => { if (Object.values(badInputs).some(Boolean)) return; void onSave(values); };
   const renderScoreField = (name: ScoreField, label: string) => { const field = registeredScores[name]; const errorMessage = badInputs[name] ? `${label} harus berupa angka yang valid.` : errors[name]?.message; return <label key={name} className="block space-y-1 text-sm">{label}<input type="number" min="0" max="100" step="0.01" {...field} onChange={(event) => { field.onChange(event); setBadInputs((current) => ({ ...current, [name]: event.currentTarget.validity.badInput })); onFieldChange(); }} className="h-10 w-full rounded-md border bg-transparent px-2 text-sm" />{errorMessage && <span className="text-xs text-red-500">{errorMessage}</span>}</label>; };
   const closeDialog = () => { setBadInputs({}); onClose(); };
-  return <Dialog open={open} onOpenChange={(value) => !value && closeDialog()}><DialogContent className="flex max-h-[90vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl"><DialogHeader className="shrink-0 px-6 pt-6"><DialogTitle>{item ? "Ubah Nilai Siswa" : "Tambah Nilai Siswa"}</DialogTitle><DialogDescription>Kelola nilai akademik siswa. Nilai akhir diinput manual oleh admin.</DialogDescription></DialogHeader><form className="flex min-h-0 flex-1 flex-col" onSubmit={handleSubmit(submit)}><div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-4"><div className="grid gap-3 sm:grid-cols-2"><label className="block space-y-1 text-sm">Siswa<select {...studentField} disabled={Boolean(item)} className="h-10 w-full rounded-md border bg-transparent px-2 text-sm"><option value="">Pilih siswa</option>{students.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}</select>{errors.studentId && <span className="text-xs text-red-500">{errors.studentId.message}</span>}</label><label className="block space-y-1 text-sm">Mata Pelajaran Kelas<select {...classSubjectField} disabled={Boolean(item)} className="h-10 w-full rounded-md border bg-transparent px-2 text-sm"><option value="">Pilih mata pelajaran kelas</option>{classSubjects.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}</select>{errors.classSubjectId && <span className="text-xs text-red-500">{errors.classSubjectId.message}</span>}</label><label className="block space-y-1 text-sm">Tahun Ajaran<select {...academicYearField} disabled={Boolean(item)} className="h-10 w-full rounded-md border bg-transparent px-2 text-sm"><option value="">Pilih tahun ajaran</option>{academicYears.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}</select>{errors.academicYearId && <span className="text-xs text-red-500">{errors.academicYearId.message}</span>}</label></div><div className="grid gap-3 sm:grid-cols-2">{scoreFields.map(({ name, label }) => renderScoreField(name, label))}</div><label className="block space-y-1 text-sm">Huruf Mutu Opsional<select {...gradeField} className="h-10 w-full rounded-md border bg-transparent px-2 text-sm"><option value="">Kosongkan</option>{grades.map((grade) => <option key={grade.id} value={grade.id}>{grade.grade} ({grade.minimumScore ?? 0}-{grade.maximumScore ?? 100})</option>)}</select>{suggestion.isMatched && <span className="text-xs text-slate-500">Saran berdasarkan nilai akhir: {suggestion.grade}</span>}</label><label className="block space-y-1 text-sm">Catatan<textarea {...remarksField} className="min-h-24 w-full rounded-md border bg-transparent p-2 text-sm" /></label></div><DialogFooter className="shrink-0 border-t border-slate-200 bg-white px-6 py-4 dark:border-slate-800 dark:bg-slate-900"><Button type="button" variant="outline" onClick={closeDialog} disabled={isSaving}>Batal</Button><Button type="submit" disabled={isSaving}>{isSaving ? "Menyimpan..." : item ? "Simpan Perubahan" : "Tambah Nilai"}</Button></DialogFooter></form></DialogContent></Dialog>;
+  return <Dialog open={open} onOpenChange={(value) => !value && closeDialog()}><DialogContent className="flex max-h-[90vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl"><DialogHeader className="shrink-0 px-6 pt-6"><DialogTitle>{item ? "Ubah Nilai Siswa" : "Tambah Nilai Siswa"}</DialogTitle><DialogDescription>Kelola nilai akademik siswa. Nilai akhir diinput manual oleh admin.</DialogDescription></DialogHeader><form className="flex min-h-0 flex-1 flex-col" onSubmit={handleSubmit(submit)}><div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-4"><div className="grid gap-3 sm:grid-cols-2"><label className="block space-y-1 text-sm">Siswa<CustomSelect value={studentIdValue} disabled={Boolean(item)} onChange={(val) => { setValue("studentId", val, { shouldValidate: true, shouldDirty: true }); onFieldChange(); }} options={[{ value: "", label: "Pilih siswa" }, ...students.map((option) => ({ value: option.id, label: option.label }))]} />{errors.studentId && <span className="text-xs text-red-500">{errors.studentId.message}</span>}</label><label className="block space-y-1 text-sm">Mata Pelajaran Kelas<CustomSelect value={classSubjectIdValue} disabled={Boolean(item)} onChange={(val) => { setValue("classSubjectId", val, { shouldValidate: true, shouldDirty: true }); onFieldChange(); }} options={[{ value: "", label: "Pilih mata pelajaran kelas" }, ...classSubjects.map((option) => ({ value: option.id, label: option.label }))]} />{errors.classSubjectId && <span className="text-xs text-red-500">{errors.classSubjectId.message}</span>}</label><label className="block space-y-1 text-sm">Tahun Ajaran<CustomSelect value={academicYearIdValue} disabled={Boolean(item)} onChange={(val) => { setValue("academicYearId", val, { shouldValidate: true, shouldDirty: true }); onFieldChange(); }} options={[{ value: "", label: "Pilih tahun ajaran" }, ...academicYears.map((option) => ({ value: option.id, label: option.label }))]} />{errors.academicYearId && <span className="text-xs text-red-500">{errors.academicYearId.message}</span>}</label></div><div className="grid gap-3 sm:grid-cols-2">{scoreFields.map(({ name, label }) => renderScoreField(name, label))}</div><label className="block space-y-1 text-sm">Huruf Mutu Opsional<CustomSelect value={gradeIdValue} onChange={(val) => { setValue("gradeId", val || null, { shouldValidate: true, shouldDirty: true }); onFieldChange(); }} options={[{ value: "", label: "Kosongkan" }, ...grades.map((grade) => ({ value: grade.id, label: `${grade.grade} (${grade.minimumScore ?? 0}-${grade.maximumScore ?? 100})` }))]} />{suggestion.isMatched && <span className="text-xs text-slate-500">Saran berdasarkan nilai akhir: {suggestion.grade}</span>}</label><label className="block space-y-1 text-sm">Catatan<textarea {...remarksField} className="min-h-24 w-full rounded-md border bg-transparent p-2 text-sm" /></label></div><DialogFooter className="shrink-0 border-t border-slate-200 bg-white px-6 py-4 dark:border-slate-800 dark:bg-slate-900"><Button type="button" variant="outline" onClick={closeDialog} disabled={isSaving}>Batal</Button><Button type="submit" disabled={isSaving}>{isSaving ? "Menyimpan..." : item ? "Simpan Perubahan" : "Tambah Nilai"}</Button></DialogFooter></form></DialogContent></Dialog>;
 }
