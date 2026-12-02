@@ -1,6 +1,6 @@
 import { Info, Sparkles, UserCheck } from "lucide-react";
 import type React from "react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,
@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type {
 	ExaminationOption,
+	ExaminationParticipantRow,
 	ExaminationScoreItem,
 	StandardGrade,
 	StudentParticipant,
@@ -23,10 +24,11 @@ import { resolveGradeFromScore } from "../utils/grade-resolver";
 interface ExaminationScoreDialogProps {
 	open: boolean;
 	onClose: () => void;
-	examination: ExaminationOption | null;
-	students: StudentParticipant[];
-	preselectedStudent?: StudentParticipant | null;
-	existingScore?: ExaminationScoreItem | null;
+	examinations: ExaminationOption[];
+	defaultExaminationId?: string;
+	preselectedRow?: ExaminationParticipantRow | null;
+	studentsByClassId: Record<string, StudentParticipant[]>;
+	existingScores: ExaminationScoreItem[];
 	grades: StandardGrade[];
 	onSave: (payload: {
 		studentId: string;
@@ -42,60 +44,127 @@ const PRESET_SCORES = [100, 90, 85, 75];
 export const ExaminationScoreDialog: React.FC<ExaminationScoreDialogProps> = ({
 	open,
 	onClose,
-	examination,
-	students,
-	preselectedStudent,
-	existingScore,
+	examinations,
+	defaultExaminationId = "",
+	preselectedRow,
+	studentsByClassId,
+	existingScores,
 	grades,
 	onSave,
 	isSaving = false,
 }) => {
+	const [selectedExaminationId, setSelectedExaminationId] =
+		useState<string>("");
 	const [selectedStudentId, setSelectedStudentId] = useState<string>("");
 	const [studentSearch, setStudentSearch] = useState<string>("");
 	const [scoreString, setScoreString] = useState<string>("");
 	const [notes, setNotes] = useState<string>("");
 	const [formError, setFormError] = useState<string | null>(null);
 
-	const isLockedStudent = Boolean(preselectedStudent);
+	const isLockedSelection = Boolean(preselectedRow);
 
 	useEffect(() => {
-		if (open) {
-			setFormError(null);
-			if (preselectedStudent) {
-				setSelectedStudentId(preselectedStudent.studentId);
-				setStudentSearch("");
-			} else {
-				setSelectedStudentId("");
-				setStudentSearch("");
-			}
+		if (!open) return;
 
-			if (existingScore && existingScore.score !== null) {
-				setScoreString(String(existingScore.score));
-				setNotes(existingScore.notes ?? "");
+		setFormError(null);
+		setStudentSearch("");
+
+		if (preselectedRow) {
+			setSelectedExaminationId(preselectedRow.examinationId);
+			setSelectedStudentId(preselectedRow.studentId);
+			if (
+				preselectedRow.scoreRecord &&
+				preselectedRow.scoreRecord.score !== null
+			) {
+				setScoreString(String(preselectedRow.scoreRecord.score));
+				setNotes(preselectedRow.scoreRecord.notes ?? "");
 			} else {
 				setScoreString("");
 				setNotes("");
 			}
+			return;
 		}
-	}, [open, preselectedStudent, existingScore]);
 
-	// Hitung predikat secara live berdasarkan input skor saat ini
+		const initialExamId = defaultExaminationId || examinations[0]?.id || "";
+		setSelectedExaminationId(initialExamId);
+		setSelectedStudentId("");
+		setScoreString("");
+		setNotes("");
+	}, [open, preselectedRow, defaultExaminationId, examinations]);
+
+	const activeExam = useMemo(() => {
+		return examinations.find((e) => e.id === selectedExaminationId) ?? null;
+	}, [examinations, selectedExaminationId]);
+
+	// Siswa yang mengikuti ujian aktif berdasarkan kelas mapel ujian + record skor eksisting
+	const examStudents: StudentParticipant[] = useMemo(() => {
+		if (!selectedExaminationId) return [];
+		const classId = activeExam?.classSubject?.class?.id;
+		const enrolled = classId ? (studentsByClassId[classId] ?? []) : [];
+
+		const byId = new Map<string, StudentParticipant>();
+		for (const stu of enrolled) {
+			byId.set(stu.studentId, stu);
+		}
+		for (const sc of existingScores) {
+			if (
+				sc.examinationId === selectedExaminationId &&
+				!byId.has(sc.studentId)
+			) {
+				byId.set(sc.studentId, {
+					studentId: sc.studentId,
+					studentNumber: sc.student?.studentNumber ?? "-",
+					fullName: sc.student?.profile?.fullName ?? "Siswa",
+					className:
+						sc.examination?.classSubject?.class?.name ??
+						activeExam?.classSubject?.class?.name,
+				});
+			}
+		}
+
+		return Array.from(byId.values());
+	}, [selectedExaminationId, activeExam, studentsByClassId, existingScores]);
+
+	const matchedExistingScore = useMemo(() => {
+		if (preselectedRow?.scoreRecord) return preselectedRow.scoreRecord;
+		if (!selectedExaminationId || !selectedStudentId) return null;
+		return (
+			existingScores.find(
+				(s) =>
+					s.examinationId === selectedExaminationId &&
+					s.studentId === selectedStudentId,
+			) ?? null
+		);
+	}, [
+		preselectedRow,
+		selectedExaminationId,
+		selectedStudentId,
+		existingScores,
+	]);
+
+	// Saat memilih siswa secara manual di mode tambah umum, isi skor jika sudah pernah dinilai
+	useEffect(() => {
+		if (!open || isLockedSelection) return;
+		if (matchedExistingScore && matchedExistingScore.score !== null) {
+			setScoreString(String(matchedExistingScore.score));
+			setNotes(matchedExistingScore.notes ?? "");
+		} else if (selectedStudentId) {
+			setScoreString("");
+			setNotes("");
+		}
+	}, [open, isLockedSelection, selectedStudentId, matchedExistingScore]);
+
 	const numericScore =
 		scoreString.trim() !== "" ? Number.parseFloat(scoreString) : null;
 	const gradePreview = resolveGradeFromScore(numericScore, grades);
 
-	const filteredStudents = students.filter((s) => {
+	const filteredStudents = examStudents.filter((s) => {
 		const q = studentSearch.toLowerCase();
 		return (
 			s.fullName.toLowerCase().includes(q) ||
 			s.studentNumber.toLowerCase().includes(q)
 		);
 	});
-
-	const selectedStudentObj =
-		students.find((s) => s.studentId === selectedStudentId) ??
-		preselectedStudent ??
-		null;
 
 	const handleApplyPreset = (preset: number) => {
 		setScoreString(String(preset));
@@ -106,13 +175,13 @@ export const ExaminationScoreDialog: React.FC<ExaminationScoreDialogProps> = ({
 		e.preventDefault();
 		setFormError(null);
 
-		if (!selectedStudentId) {
-			setFormError("Silakan pilih siswa yang akan dinilai.");
+		if (!selectedExaminationId) {
+			setFormError("Silakan pilih mata ujian terlebih dahulu.");
 			return;
 		}
 
-		if (!examination?.id) {
-			setFormError("Mata ujian tidak valid.");
+		if (!selectedStudentId) {
+			setFormError("Silakan pilih siswa yang akan dinilai.");
 			return;
 		}
 
@@ -133,7 +202,7 @@ export const ExaminationScoreDialog: React.FC<ExaminationScoreDialogProps> = ({
 		try {
 			await onSave({
 				studentId: selectedStudentId,
-				examinationId: examination.id,
+				examinationId: selectedExaminationId,
 				score: numericScore,
 				notes: notes.trim() !== "" ? notes.trim() : undefined,
 			});
@@ -145,6 +214,17 @@ export const ExaminationScoreDialog: React.FC<ExaminationScoreDialogProps> = ({
 		}
 	};
 
+	const isEditing =
+		matchedExistingScore?.score !== null &&
+		matchedExistingScore?.score !== undefined;
+
+	const headerTitle = preselectedRow
+		? preselectedRow.examinationTitle
+		: (activeExam?.title ?? "Mata Ujian");
+	const headerSubject = preselectedRow
+		? preselectedRow.subjectName
+		: activeExam?.classSubject?.subject?.name;
+
 	return (
 		<Dialog open={open} onOpenChange={(val) => !val && onClose()}>
 			<DialogContent className="max-w-lg border-slate-200 bg-white sm:rounded-2xl dark:border-slate-800 dark:bg-[#111927]">
@@ -155,14 +235,10 @@ export const ExaminationScoreDialog: React.FC<ExaminationScoreDialogProps> = ({
 						</div>
 						<div>
 							<DialogTitle className="text-base font-bold text-slate-900 dark:text-white">
-								{existingScore?.score !== null &&
-								existingScore?.score !== undefined
-									? "Koreksi Nilai Ujian"
-									: "Input Nilai Ujian Siswa"}
+								{isEditing ? "Koreksi Nilai Ujian" : "Input Nilai Ujian Siswa"}
 							</DialogTitle>
 							<DialogDescription className="text-xs text-slate-500 dark:text-slate-400">
-								{examination?.title ?? "Mata Ujian"} •{" "}
-								{examination?.classSubject?.subject?.name ?? "Mata Pelajaran"}
+								{headerTitle} • {headerSubject ?? "Mata Pelajaran"}
 							</DialogDescription>
 						</div>
 					</div>
@@ -175,24 +251,70 @@ export const ExaminationScoreDialog: React.FC<ExaminationScoreDialogProps> = ({
 						</div>
 					)}
 
-					{/* 1. Pemilihan Siswa */}
+					{!isLockedSelection && examinations.length === 0 && (
+						<div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300">
+							Belum ada mata ujian terdaftar untuk filter saat ini. Silakan buat
+							ujian terlebih dahulu di menu <strong>Ujian</strong> untuk mulai
+							mengisi nilai.
+						</div>
+					)}
+
+					{/* 1. Pemilihan Mata Ujian (hanya saat tambah dari header) */}
+					{!isLockedSelection && (
+						<div className="space-y-1.5">
+							<Label
+								htmlFor="dialog_exam_select"
+								className="text-xs font-semibold text-slate-700 dark:text-slate-300"
+							>
+								Mata Ujian <span className="text-rose-500">*</span>
+							</Label>
+							<select
+								id="dialog_exam_select"
+								value={selectedExaminationId}
+								onChange={(e) => {
+									setSelectedExaminationId(e.target.value);
+									setSelectedStudentId("");
+									setScoreString("");
+									setNotes("");
+								}}
+								className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs text-slate-800 transition-colors focus:border-blue-500 focus:outline-none dark:border-slate-700/60 dark:bg-[#0c1322] dark:text-slate-200"
+							>
+								<option value="">-- Pilih Mata Ujian --</option>
+								{examinations.map((exam) => {
+									const subject = exam.classSubject?.subject?.name;
+									const cls = exam.classSubject?.class?.name;
+									const meta = [subject, cls].filter(Boolean).join(" • ");
+									return (
+										<option key={exam.id} value={exam.id}>
+											{meta ? `${exam.title} (${meta})` : exam.title}
+										</option>
+									);
+								})}
+							</select>
+						</div>
+					)}
+
+					{/* 2. Pemilihan Siswa */}
 					<div className="space-y-1.5">
 						<Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
 							Siswa / Peserta Ujian <span className="text-rose-500">*</span>
 						</Label>
 
-						{isLockedStudent && selectedStudentObj ? (
+						{isLockedSelection && preselectedRow ? (
 							<div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 p-2.5 dark:border-slate-800 dark:bg-[#0c1322]">
 								<div className="flex items-center gap-2.5">
 									<div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-blue-100 font-bold text-xs text-blue-700 dark:bg-blue-950/80 dark:text-blue-300">
-										{selectedStudentObj.fullName.slice(0, 2).toUpperCase()}
+										{preselectedRow.fullName.slice(0, 2).toUpperCase()}
 									</div>
 									<div>
 										<p className="text-xs font-bold text-slate-900 dark:text-white">
-											{selectedStudentObj.fullName}
+											{preselectedRow.fullName}
 										</p>
 										<p className="text-[11px] text-slate-500 dark:text-slate-400">
-											NIS: {selectedStudentObj.studentNumber}
+											NIS: {preselectedRow.studentNumber}
+											{preselectedRow.className
+												? ` • ${preselectedRow.className}`
+												: ""}
 										</p>
 									</div>
 								</div>
@@ -210,9 +332,11 @@ export const ExaminationScoreDialog: React.FC<ExaminationScoreDialogProps> = ({
 									className="h-8 text-xs rounded-xl"
 								/>
 								<select
+									aria-label="Pilih Siswa Peserta Ujian"
 									value={selectedStudentId}
 									onChange={(e) => setSelectedStudentId(e.target.value)}
-									className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs text-slate-800 transition-colors focus:border-blue-500 focus:outline-none dark:border-slate-700/60 dark:bg-[#0c1322] dark:text-slate-200"
+									disabled={!selectedExaminationId}
+									className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs text-slate-800 transition-colors focus:border-blue-500 focus:outline-none disabled:opacity-60 dark:border-slate-700/60 dark:bg-[#0c1322] dark:text-slate-200"
 								>
 									<option value="">
 										-- Pilih Siswa ({filteredStudents.length} tersedia) --
@@ -227,7 +351,7 @@ export const ExaminationScoreDialog: React.FC<ExaminationScoreDialogProps> = ({
 						)}
 					</div>
 
-					{/* 2. Input Skor & Preset */}
+					{/* 3. Input Skor & Preset */}
 					<div className="space-y-1.5">
 						<div className="flex items-center justify-between">
 							<Label
@@ -277,7 +401,7 @@ export const ExaminationScoreDialog: React.FC<ExaminationScoreDialogProps> = ({
 						</div>
 					</div>
 
-					{/* 3. Live Grade Preview Box (Konversi Standar Penilaian /grades) */}
+					{/* 4. Live Grade Preview Box */}
 					<div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-[#0c1322]/80">
 						<div className="flex items-center justify-between">
 							<div className="flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-slate-200">
@@ -309,7 +433,7 @@ export const ExaminationScoreDialog: React.FC<ExaminationScoreDialogProps> = ({
 						</div>
 					</div>
 
-					{/* 4. Input Catatan Penguji */}
+					{/* 5. Input Catatan Penguji */}
 					<div className="space-y-1.5">
 						<Label
 							htmlFor="exam_score_notes"

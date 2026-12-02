@@ -25,8 +25,12 @@ export interface FileSearchInput {
   search?: string | undefined;
 }
 
+export interface FileResponse extends Omit<FilesEntity, "fileSize"> {
+  fileSize: number | null;
+}
+
 export interface FilePaginationResult {
-  data: FilesEntity[];
+  data: FileResponse[];
   meta: {
     totalData: number;
     totalPages: number;
@@ -38,8 +42,15 @@ export interface FilePaginationResult {
 export class FilesRepository {
   constructor(private readonly prisma: PrismaClient) {}
 
-  async create(data: CreateFileInput): Promise<FilesEntity> {
-    return this.prisma.files.create({
+  private toResponse(file: FilesEntity): FileResponse {
+    return {
+      ...file,
+      fileSize: file.fileSize == null ? null : Number(file.fileSize),
+    };
+  }
+
+  async create(data: CreateFileInput): Promise<FileResponse> {
+    const result = await this.prisma.files.create({
       data: {
         originalName: data.originalName,
         fileName: data.fileName,
@@ -56,36 +67,40 @@ export class FilesRepository {
       },
       select: filesSelect,
     });
+    return this.toResponse(result);
   }
 
-  async findById(id: string): Promise<FilesEntity | null> {
-    return this.prisma.files.findFirst({
+  async findById(id: string): Promise<FileResponse | null> {
+    const result = await this.prisma.files.findFirst({
       where: {
         id,
         deletedAt: null,
       },
       select: filesSelect,
     });
+    return result ? this.toResponse(result) : null;
   }
 
-  async findByFileName(fileName: string): Promise<FilesEntity | null> {
-    return this.prisma.files.findFirst({
+  async findByFileName(fileName: string): Promise<FileResponse | null> {
+    const result = await this.prisma.files.findFirst({
       where: {
         fileName,
         deletedAt: null,
       },
       select: filesSelect,
     });
+    return result ? this.toResponse(result) : null;
   }
 
-  async findByUploadedBy(uploadedBy: string): Promise<FilesEntity[]> {
-    return this.prisma.files.findMany({
+  async findByUploadedBy(uploadedBy: string): Promise<FileResponse[]> {
+    const results = await this.prisma.files.findMany({
       where: {
         uploadedBy,
         deletedAt: null,
       },
       select: filesSelect,
     });
+    return results.map((item) => this.toResponse(item));
   }
 
   async findAll(
@@ -127,7 +142,7 @@ export class FilesRepository {
     ]);
 
     return {
-      data,
+      data: data.map((item) => this.toResponse(item)),
       meta: {
         totalData,
         totalPages: Math.ceil(totalData / perPage),
@@ -137,8 +152,8 @@ export class FilesRepository {
     };
   }
 
-  async update(id: string, data: UpdateFileInput): Promise<FilesEntity> {
-    return this.prisma.files.update({
+  async update(id: string, data: UpdateFileInput): Promise<FileResponse> {
+    const result = await this.prisma.files.update({
       where: {
         id,
       },
@@ -172,10 +187,11 @@ export class FilesRepository {
       },
       select: filesSelect,
     });
+    return this.toResponse(result);
   }
 
-  async delete(id: string): Promise<FilesEntity> {
-    return this.prisma.files.update({
+  async delete(id: string): Promise<FileResponse> {
+    const result = await this.prisma.files.update({
       where: {
         id,
       },
@@ -184,6 +200,7 @@ export class FilesRepository {
       },
       select: filesSelect,
     });
+    return this.toResponse(result);
   }
 }
 

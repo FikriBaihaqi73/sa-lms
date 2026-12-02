@@ -6,11 +6,13 @@ import {
 	render,
 	screen,
 	waitFor,
+	within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	createExaminationScoreApi,
 	getAcademicYearsApi,
+	getAllExaminationScoresApi,
 	getClassesApi,
 	getClassStudentsApi,
 	getExaminationScoresByExamApi,
@@ -33,6 +35,7 @@ vi.mock("../api/examination-scores", () => ({
 	getClassesApi: vi.fn(),
 	getExaminationsApi: vi.fn(),
 	getClassStudentsApi: vi.fn(),
+	getAllExaminationScoresApi: vi.fn(),
 	getExaminationScoresByExamApi: vi.fn(),
 	getGradesApi: vi.fn(),
 	createExaminationScoreApi: vi.fn(),
@@ -65,6 +68,12 @@ const mockClasses: ClassOption[] = [
 		academic_year_id: "ay-1",
 	},
 	{
+		id: "cls-3",
+		name: "Kelas Informatika C",
+		grade_level: 11,
+		academic_year_id: "ay-1",
+	},
+	{
 		id: "cls-2",
 		name: "Kelas Informatika B",
 		grade_level: 10,
@@ -94,16 +103,16 @@ const mockExaminations: ExaminationOption[] = [
 		maximumScore: 100,
 		examinationDate: "2026-11-22T08:00:00.000Z",
 		classSubject: {
-			id: "cs-1",
-			class: { id: "cls-1", name: "Kelas Informatika A" },
-			subject: { id: "sub-1", name: "Pemrograman Web" },
+			id: "cs-2",
+			class: { id: "cls-3", name: "Kelas Informatika C" },
+			subject: { id: "sub-2", name: "Struktur Data" },
 			academic_year: { id: "ay-1", academic_year: "2026/2027" },
 		},
 		assignmentType: { id: "at-2", name: "Kuis" },
 	},
 ];
 
-const mockStudents: StudentParticipant[] = [
+const mockStudentsClass1: StudentParticipant[] = [
 	{
 		studentId: "stu-1",
 		studentNumber: "101",
@@ -121,6 +130,15 @@ const mockStudents: StudentParticipant[] = [
 		studentNumber: "103",
 		fullName: "Ahmad Dahlan",
 		className: "Kelas Informatika A",
+	},
+];
+
+const mockStudentsClass3: StudentParticipant[] = [
+	{
+		studentId: "stu-4",
+		studentNumber: "104",
+		fullName: "Dewi Lestari",
+		className: "Kelas Informatika C",
 	},
 ];
 
@@ -211,7 +229,12 @@ describe("ExaminationScoresPage Component", () => {
 		vi.mocked(getAcademicYearsApi).mockResolvedValue(mockAcademicYears);
 		vi.mocked(getClassesApi).mockResolvedValue(mockClasses);
 		vi.mocked(getExaminationsApi).mockResolvedValue(mockExaminations);
-		vi.mocked(getClassStudentsApi).mockResolvedValue(mockStudents);
+		vi.mocked(getClassStudentsApi).mockImplementation(async (classId) => {
+			if (classId === "cls-1") return mockStudentsClass1;
+			if (classId === "cls-3") return mockStudentsClass3;
+			return [];
+		});
+		vi.mocked(getAllExaminationScoresApi).mockResolvedValue(mockScores);
 		vi.mocked(getExaminationScoresByExamApi).mockResolvedValue(mockScores);
 		vi.mocked(getGradesApi).mockResolvedValue(mockGrades);
 		vi.mocked(createExaminationScoreApi).mockResolvedValue({
@@ -245,109 +268,143 @@ describe("ExaminationScoresPage Component", () => {
 			</QueryClientProvider>,
 		);
 
-	it("harus merender header, statistik ringkas, dan opsi filter dengan tahun ajaran aktif terpilih", async () => {
+	it("harus langsung menampilkan daftar siswa yang mengikuti ujian beserta nilai masing-masing saat halaman dibuka", async () => {
 		renderComponent();
 
-		// 1. Header
+		// 1. Header & Aksi Utama
 		expect(screen.getByText("EVALUASI & HASIL AKADEMIK")).toBeTruthy();
 		expect(screen.getByText("Nilai Ujian (Examination Scores)")).toBeTruthy();
 		expect(screen.getByText("Input / Koreksi Nilai")).toBeTruthy();
-		expect(screen.getByText("Ekspor Rekap Nilai")).toBeTruthy();
+		expect(screen.queryByText("Ekspor Rekap Nilai")).toBeNull();
 
-		// 2. Statistik 4 Kartu
-		await waitFor(() => {
-			expect(screen.getByText("2 / 3")).toBeTruthy(); // 2 dari 3 dinilai
-			expect(screen.getByText("67%")).toBeTruthy();
-			expect(screen.getByText("1 Siswa")).toBeTruthy(); // 1 belum dinilai
-		});
+		// 2. Pastikan tidak ada lagi selector kartu ujian terpisah
+		expect(
+			screen.queryByText(/Klik salah satu kartu ujian untuk memuat peserta/i),
+		).toBeNull();
 
-		// Rata-rata skor: (92.5 + 65.0) / 2 = 78.75 -> Grade "B"
-		expect(screen.getByText("78.75")).toBeTruthy();
-	});
-
-	it("harus menampilkan daftar siswa beserta nilai dan predikat hasil konversi dinamis dari Standar Penilaian", async () => {
-		renderComponent();
-
+		// 3. Peserta lintas ujian/kelas langsung tampil bersamaan di satu tabel utama
 		await waitFor(() => {
 			expect(screen.getByText("Budi Santoso")).toBeTruthy();
 			expect(screen.getByText("Siti Rahma")).toBeTruthy();
 			expect(screen.getByText("Ahmad Dahlan")).toBeTruthy();
+			expect(screen.getByText("Dewi Lestari")).toBeTruthy();
+		});
+
+		// 4. Judul ujian tampil langsung di baris tabel
+		expect(
+			screen.getAllByText("Ujian Akhir Semester (UAS)").length,
+		).toBeGreaterThan(0);
+		expect(screen.getAllByText("Kuis Teori Algoritma").length).toBeGreaterThan(
+			0,
+		);
+
+		// 5. Statistik 4 Kartu: 2 dari 4 total peserta ujian dinilai (50%)
+		await waitFor(() => {
+			expect(screen.getByText("2 / 4")).toBeTruthy();
+			expect(screen.getByText("50%")).toBeTruthy();
+			expect(screen.getByText("2 Siswa")).toBeTruthy();
+		});
+		expect(screen.getByText("78.75")).toBeTruthy();
+	});
+
+	it("harus menampilkan nilai numerik, predikat dinamis, serta tombol Edit/Input Nilai", async () => {
+		renderComponent();
+
+		await waitFor(() => {
+			expect(screen.getByText("Budi Santoso")).toBeTruthy();
+			expect(screen.getByText("Dewi Lestari")).toBeTruthy();
 		});
 
 		// Budi: 92.50 -> Grade A
 		expect(screen.getByText("92.50")).toBeTruthy();
-		const gradeABadges = screen.getAllByText("A");
-		expect(gradeABadges.length).toBeGreaterThan(0);
+		expect(screen.getAllByText("A").length).toBeGreaterThan(0);
 
 		// Siti: 65.00 -> Grade C
 		expect(screen.getByText("65.00")).toBeTruthy();
-		const gradeCBadges = screen.getAllByText("C");
-		expect(gradeCBadges.length).toBeGreaterThan(0);
+		expect(screen.getAllByText("C").length).toBeGreaterThan(0);
 
-		// Ahmad: belum dinilai -> tombol "Input Nilai"
-		const inputButtons = screen.getAllByText("Input Nilai");
-		expect(inputButtons.length).toBeGreaterThan(0);
+		// Ahmad & Dewi: belum dinilai -> tombol "Input Nilai"
+		expect(screen.getAllByText("Input Nilai").length).toBe(2);
 
-		// Budi & Siti memiliki tombol "Edit Nilai"
-		const editButtons = screen.getAllByText("Edit Nilai");
-		expect(editButtons.length).toBe(2);
+		// Budi & Siti: sudah dinilai -> tombol "Edit Nilai"
+		expect(screen.getAllByText("Edit Nilai").length).toBe(2);
 	});
 
-	it("harus memfilter daftar siswa berdasarkan input pencarian nama atau NIS", async () => {
+	it("harus memfilter daftar berdasarkan pencarian nama siswa, NIS, atau judul ujian", async () => {
 		renderComponent();
 
 		await waitFor(() => {
 			expect(screen.getByText("Budi Santoso")).toBeTruthy();
+			expect(screen.getByText("Dewi Lestari")).toBeTruthy();
 		});
 
 		const searchInput = screen.getByPlaceholderText(
-			"Cari nama siswa atau NIS/NIM...",
+			"Cari nama siswa, NIS, atau mata ujian...",
 		);
-		fireEvent.change(searchInput, { target: { value: "Siti" } });
 
+		// Filter berdasarkan nama siswa
+		fireEvent.change(searchInput, { target: { value: "Siti" } });
 		expect(screen.getByText("Siti Rahma")).toBeTruthy();
 		expect(screen.queryByText("Budi Santoso")).toBeNull();
-		expect(screen.queryByText("Ahmad Dahlan")).toBeNull();
+		expect(screen.queryByText("Dewi Lestari")).toBeNull();
+
+		// Filter berdasarkan judul ujian
+		fireEvent.change(searchInput, { target: { value: "Algoritma" } });
+		expect(screen.getByText("Dewi Lestari")).toBeTruthy();
+		expect(screen.queryByText("Siti Rahma")).toBeNull();
 	});
 
-	it("harus memfilter siswa berdasarkan status nilai (Sudah Dinilai vs Belum Dinilai)", async () => {
+	it("harus memfilter daftar berdasarkan status nilai, kelas, dan mata ujian", async () => {
 		renderComponent();
 
 		await waitFor(() => {
 			expect(screen.getByText("Budi Santoso")).toBeTruthy();
+			expect(screen.getByText("Dewi Lestari")).toBeTruthy();
 		});
 
 		const statusSelect = screen.getByLabelText(/STATUS NILAI/i);
-
-		// Pilih Belum Dinilai
 		fireEvent.change(statusSelect, { target: { value: "ungraded" } });
 		expect(screen.getByText("Ahmad Dahlan")).toBeTruthy();
+		expect(screen.getByText("Dewi Lestari")).toBeTruthy();
 		expect(screen.queryByText("Budi Santoso")).toBeNull();
-		expect(screen.queryByText("Siti Rahma")).toBeNull();
 
-		// Pilih Sudah Dinilai
 		fireEvent.change(statusSelect, { target: { value: "graded" } });
 		expect(screen.getByText("Budi Santoso")).toBeTruthy();
 		expect(screen.getByText("Siti Rahma")).toBeTruthy();
 		expect(screen.queryByText("Ahmad Dahlan")).toBeNull();
-	});
 
-	it("harus menyesuaikan daftar opsi kelas hanya untuk kelas yang ada di tahun ajaran terpilih", async () => {
-		renderComponent();
+		// Reset status lalu filter berdasarkan mata ujian
+		fireEvent.change(statusSelect, { target: { value: "all" } });
+		const examSelect = screen.getByLabelText(/MATA UJIAN/i);
+		fireEvent.change(examSelect, { target: { value: "exam-2" } });
+
+		await waitFor(() => {
+			expect(screen.getByText("Dewi Lestari")).toBeTruthy();
+			expect(screen.queryByText("Budi Santoso")).toBeNull();
+		});
+
+		// Reset semua filter
+		const resetBtn = screen.getByTitle("Reset filter & pencarian");
+		fireEvent.click(resetBtn);
 
 		await waitFor(() => {
 			expect(screen.getByText("Budi Santoso")).toBeTruthy();
+			expect(screen.getByText("Dewi Lestari")).toBeTruthy();
 		});
+	});
 
-		// Awalnya tahun ajaran aktif ay-1 terpilih: hanya Kelas Informatika A yang ada di opsi kelas
-		expect(
-			screen.getByRole("option", { name: "Kelas Informatika A" }),
-		).toBeTruthy();
+	it("harus menyesuaikan daftar opsi kelas untuk tahun ajaran terpilih", async () => {
+		renderComponent();
+
+		await waitFor(() => {
+			expect(
+				screen.getByRole("option", { name: "Kelas Informatika A" }),
+			).toBeTruthy();
+		});
 		expect(
 			screen.queryByRole("option", { name: "Kelas Informatika B" }),
 		).toBeNull();
 
-		// Ganti tahun ajaran ke ay-2 (2025/2026)
 		const aySelect = screen.getByLabelText(/TAHUN AJARAN/i);
 		fireEvent.change(aySelect, { target: { value: "ay-2" } });
 
@@ -361,26 +418,27 @@ describe("ExaminationScoresPage Component", () => {
 		});
 	});
 
-	it("harus membuka modal input nilai saat mengklik tombol '+ Input / Koreksi Nilai' dan menyimpan skor baru", async () => {
+	it("harus membuka modal input nilai dari tombol header, memilih ujian & siswa, lalu menyimpan skor baru", async () => {
 		renderComponent();
 
 		await waitFor(() => {
 			expect(screen.getByText("Budi Santoso")).toBeTruthy();
 		});
 
-		// Buka dialog umum
 		const topButton = screen.getByText("Input / Koreksi Nilai");
 		fireEvent.click(topButton);
 
-		expect(screen.getByText("Input Nilai Ujian Siswa")).toBeTruthy();
+		const dialog = screen.getByRole("dialog");
+		expect(within(dialog).getByText("Input Nilai Ujian Siswa")).toBeTruthy();
 
-		// Pilih siswa Ahmad Dahlan dari select
-		const studentSelect = screen.getByRole("combobox", {
-			name: "",
-		});
+		const examSelect = within(dialog).getByLabelText(/Mata Ujian/i);
+		fireEvent.change(examSelect, { target: { value: "exam-1" } });
+
+		const studentSelect = within(dialog).getByLabelText(
+			"Pilih Siswa Peserta Ujian",
+		);
 		fireEvent.change(studentSelect, { target: { value: "stu-3" } });
 
-		// Masukkan skor menggunakan preset "90"
 		const preset90 = screen.getByRole("button", { name: "90" });
 		fireEvent.click(preset90);
 
@@ -389,12 +447,10 @@ describe("ExaminationScoresPage Component", () => {
 		) as HTMLInputElement;
 		expect(scoreInput.value).toBe("90");
 
-		// Pratinjau predikat live harus menampilkan "A" (rentang 85 - 100)
 		expect(
 			screen.getByText("Pratinjau Predikat (Standar Penilaian)"),
 		).toBeTruthy();
 
-		// Submit form
 		const submitBtn = screen.getByRole("button", { name: "Simpan Skor Nilai" });
 		fireEvent.click(submitBtn);
 
@@ -409,7 +465,7 @@ describe("ExaminationScoresPage Component", () => {
 		});
 	});
 
-	it("harus membuka modal koreksi nilai dengan data siswa terkunci saat mengklik 'Edit Nilai'", async () => {
+	it("harus membuka modal koreksi nilai dengan ujian dan siswa terkunci saat mengklik 'Edit Nilai'", async () => {
 		renderComponent();
 
 		await waitFor(() => {
@@ -417,7 +473,7 @@ describe("ExaminationScoresPage Component", () => {
 		});
 
 		const editButtons = screen.getAllByText("Edit Nilai");
-		fireEvent.click(editButtons[0]); // Budi
+		fireEvent.click(editButtons[0]);
 
 		expect(screen.getByText("Koreksi Nilai Ujian")).toBeTruthy();
 		expect(screen.getByText("Terkunci")).toBeTruthy();
@@ -427,7 +483,6 @@ describe("ExaminationScoresPage Component", () => {
 		) as HTMLInputElement;
 		expect(scoreInput.value).toBe("92.5");
 
-		// Ubah catatan
 		const notesInput = screen.getByLabelText(/Catatan Penguji/i);
 		fireEvent.change(notesInput, {
 			target: { value: "Catatan evaluasi tambahan" },
@@ -459,37 +514,41 @@ describe("ExaminationScoresPage Component", () => {
 
 		expect(screen.getByText("Audit Metadata Penilaian")).toBeTruthy();
 		expect(screen.getByText("sc-1")).toBeTruthy();
-		const graderElements = screen.getAllByText("Dosen Penguji Utama");
-		expect(graderElements.length).toBeGreaterThan(0);
-		const noteElements = screen.getAllByText(
-			"Pemahaman arsitektur sangat mendalam",
+		expect(screen.getAllByText("Dosen Penguji Utama").length).toBeGreaterThan(
+			0,
 		);
-		expect(noteElements.length).toBeGreaterThan(0);
+		expect(
+			screen.getAllByText("Pemahaman arsitektur sangat mendalam").length,
+		).toBeGreaterThan(0);
 
 		const closeBtns = screen.getAllByRole("button", { name: "Tutup" });
-		expect(closeBtns.length).toBeGreaterThan(0);
 		fireEvent.click(closeBtns[0]);
 	});
 
-	it("harus memicu ekspor file CSV saat mengklik 'Ekspor Rekap Nilai'", async () => {
+	it("tombol Input / Koreksi Nilai tetap dapat diklik meskipun daftar ujian kosong", async () => {
+		vi.mocked(getExaminationsApi).mockResolvedValue([]);
+		vi.mocked(getAllExaminationScoresApi).mockResolvedValue([]);
+
 		renderComponent();
 
 		await waitFor(() => {
-			expect(screen.getByText("Budi Santoso")).toBeTruthy();
+			expect(
+				screen.getByText("Belum ada peserta atau nilai ujian"),
+			).toBeTruthy();
 		});
 
-		const createObjectUrlSpy = vi
-			.spyOn(URL, "createObjectURL")
-			.mockReturnValue("blob:mock-url");
-		const revokeObjectUrlSpy = vi
-			.spyOn(URL, "revokeObjectURL")
-			.mockImplementation(() => {});
+		const topButton = screen.getByRole("button", {
+			name: /Input \/ Koreksi Nilai/i,
+		}) as HTMLButtonElement;
+		expect(topButton.disabled).toBe(false);
 
-		const exportBtn = screen.getByText("Ekspor Rekap Nilai");
-		fireEvent.click(exportBtn);
+		fireEvent.click(topButton);
 
-		expect(createObjectUrlSpy).toHaveBeenCalled();
-		createObjectUrlSpy.mockRestore();
-		revokeObjectUrlSpy.mockRestore();
+		const dialog = screen.getByRole("dialog");
+		expect(
+			within(dialog).getByText(
+				/Belum ada mata ujian terdaftar untuk filter saat ini/i,
+			),
+		).toBeTruthy();
 	});
 });

@@ -1,0 +1,160 @@
+import { ApiError, apiFetch, config } from "@/lib/api";
+import type { Examination } from "../types";
+import type {
+	ExaminationTask,
+	ExaminationTaskFile,
+	ExaminationTaskFilters,
+	ExaminationTaskInput,
+	ExaminationTaskListResult,
+} from "./types";
+
+interface ApiResponse<T> {
+	data: T;
+}
+
+export async function getExaminationDetailApi(
+	examinationId: string,
+): Promise<Examination> {
+	const response = (await apiFetch(
+		`/examinations/${encodeURIComponent(examinationId)}`,
+	)) as ApiResponse<Examination>;
+	return response.data;
+}
+
+export async function getExaminationTasksApi(
+	examinationId: string,
+	params: ExaminationTaskFilters = {},
+): Promise<ExaminationTaskListResult> {
+	const query = new URLSearchParams({
+		page: String(params.page ?? 1),
+		limit: String(params.limit ?? 10),
+	});
+	if (params.search?.trim()) query.set("search", params.search.trim());
+	if (params.isPublished === "true" || params.isPublished === "false") {
+		query.set("isPublished", params.isPublished);
+	}
+	const response = (await apiFetch(
+		`/examinations/${encodeURIComponent(examinationId)}/tasks?${query.toString()}`,
+	)) as ApiResponse<ExaminationTaskListResult>;
+	return response.data;
+}
+
+export async function createExaminationTaskApi(
+	examinationId: string,
+	input: ExaminationTaskInput,
+): Promise<ExaminationTask> {
+	const response = (await apiFetch(
+		`/examinations/${encodeURIComponent(examinationId)}/tasks`,
+		{
+			method: "POST",
+			body: JSON.stringify(input),
+		},
+	)) as ApiResponse<ExaminationTask>;
+	return response.data;
+}
+
+export async function updateExaminationTaskApi(
+	examinationId: string,
+	taskId: string,
+	input: Partial<ExaminationTaskInput>,
+): Promise<ExaminationTask> {
+	const response = (await apiFetch(
+		`/examinations/${encodeURIComponent(examinationId)}/tasks/${encodeURIComponent(taskId)}`,
+		{
+			method: "PATCH",
+			body: JSON.stringify(input),
+		},
+	)) as ApiResponse<ExaminationTask>;
+	return response.data;
+}
+
+export async function toggleExaminationTaskPublishApi(
+	examinationId: string,
+	taskId: string,
+	isPublished: boolean,
+): Promise<ExaminationTask> {
+	const response = (await apiFetch(
+		`/examinations/${encodeURIComponent(examinationId)}/tasks/${encodeURIComponent(taskId)}/publish`,
+		{
+			method: "PATCH",
+			body: JSON.stringify({ isPublished }),
+		},
+	)) as ApiResponse<ExaminationTask>;
+	return response.data;
+}
+
+export async function deleteExaminationTaskApi(
+	examinationId: string,
+	taskId: string,
+): Promise<{ id: string }> {
+	await apiFetch(
+		`/examinations/${encodeURIComponent(examinationId)}/tasks/${encodeURIComponent(taskId)}`,
+		{
+			method: "DELETE",
+		},
+	);
+	return { id: taskId };
+}
+
+export async function uploadExaminationTaskFileApi(
+	file: File,
+): Promise<ExaminationTaskFile> {
+	const formData = new FormData();
+	formData.append("file", file);
+
+	const response = (await apiFetch("/files/upload", {
+		method: "POST",
+		body: formData,
+	})) as ApiResponse<ExaminationTaskFile>;
+	return response.data;
+}
+
+export async function openExaminationTaskFileApi(
+	file: ExaminationTaskFile,
+): Promise<void> {
+	if (!config.apiUrl) {
+		throw new Error("VITE_API_URL belum dikonfigurasi.");
+	}
+	const token =
+		typeof window !== "undefined"
+			? localStorage.getItem("access_token") || localStorage.getItem("token")
+			: null;
+
+	const response = await fetch(
+		`${config.apiUrl}/files/${encodeURIComponent(file.id)}/download`,
+		{
+			headers: token ? { Authorization: `Bearer ${token}` } : {},
+		},
+	);
+
+	if (!response.ok) {
+		const body = (await response.json().catch(() => null)) as {
+			message?: string;
+		} | null;
+		throw new ApiError(
+			body?.message || `Gagal membuka berkas (status ${response.status}).`,
+			{ status: response.status },
+		);
+	}
+
+	const blob = await response.blob();
+	const objectUrl = URL.createObjectURL(blob);
+	const mime = file.mimeType || "";
+	const isInlinePreviewable = mime.includes("pdf") || mime.startsWith("image/");
+
+	if (isInlinePreviewable) {
+		const opened = window.open(objectUrl, "_blank", "noopener,noreferrer");
+		if (opened) {
+			setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+			return;
+		}
+	}
+
+	const link = document.createElement("a");
+	link.href = objectUrl;
+	link.download = file.originalName;
+	document.body.appendChild(link);
+	link.click();
+	document.body.removeChild(link);
+	setTimeout(() => URL.revokeObjectURL(objectUrl), 10_000);
+}

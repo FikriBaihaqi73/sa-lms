@@ -40,7 +40,38 @@ export const examinationScoreSelect = {
     select: {
       id: true,
       title: true,
+      examinationDate: true,
       maximumScore: true,
+      assignmentType: {
+        select: {
+          id: true,
+          name: true,
+        },
+      },
+      classSubject: {
+        select: {
+          id: true,
+          class: {
+            select: {
+              id: true,
+              name: true,
+              institution_id: true,
+            },
+          },
+          subject: {
+            select: {
+              id: true,
+              name: true,
+            },
+          },
+          academic_year: {
+            select: {
+              id: true,
+              academic_year: true,
+            },
+          },
+        },
+      },
     },
   },
 } satisfies Prisma.ExaminationScoresSelect;

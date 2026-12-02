@@ -30,6 +30,185 @@ function extractArray<T>(payload: unknown): T[] {
 	return [];
 }
 
+function extractTotalPages(payload: unknown): number {
+	if (!payload || typeof payload !== "object") return 1;
+	const obj = payload as {
+		meta?: { totalPages?: number };
+		data?: { meta?: { totalPages?: number } };
+	};
+	const pages = obj.data?.meta?.totalPages ?? obj.meta?.totalPages;
+	return typeof pages === "number" && pages > 0 ? pages : 1;
+}
+
+function mapExaminationOption(ex: Record<string, unknown>): ExaminationOption {
+	const classSubject = ex.classSubject as Record<string, unknown> | undefined;
+	const classObj = classSubject?.class as Record<string, unknown> | undefined;
+	const subjectObj = classSubject?.subject as
+		| Record<string, unknown>
+		| undefined;
+	const ayObj = classSubject?.academic_year as
+		| Record<string, unknown>
+		| undefined;
+	const assignmentType = ex.assignmentType as
+		| Record<string, unknown>
+		| undefined;
+
+	return {
+		id: String(ex.id ?? ""),
+		title: String(ex.title ?? ""),
+		description: ex.description ? String(ex.description) : null,
+		examinationDate: ex.examinationDate ? String(ex.examinationDate) : null,
+		duration: typeof ex.duration === "number" ? ex.duration : null,
+		maximumScore:
+			typeof ex.maximumScore === "number"
+				? ex.maximumScore
+				: Number(ex.maximumScore) || null,
+		classSubjectId: ex.classSubjectId ? String(ex.classSubjectId) : null,
+		classSubject: classSubject
+			? {
+					id: String(classSubject.id ?? ""),
+					class: classObj
+						? {
+								id: String(classObj.id ?? ""),
+								name: String(classObj.name ?? ""),
+								institution_id: classObj.institution_id
+									? String(classObj.institution_id)
+									: undefined,
+							}
+						: null,
+					subject: subjectObj
+						? {
+								id: String(subjectObj.id ?? ""),
+								name: String(subjectObj.name ?? ""),
+							}
+						: null,
+					academic_year: ayObj
+						? {
+								id: String(ayObj.id ?? ""),
+								academic_year: String(ayObj.academic_year ?? ""),
+							}
+						: null,
+				}
+			: null,
+		assignmentType: assignmentType
+			? {
+					id: String(assignmentType.id ?? ""),
+					name: String(assignmentType.name ?? ""),
+				}
+			: null,
+	};
+}
+
+function mapExaminationScoreItem(
+	item: Record<string, unknown>,
+): ExaminationScoreItem {
+	const grader = item.grader as Record<string, unknown> | undefined;
+	const graderProfile = grader?.profile as Record<string, unknown> | undefined;
+	const student = item.student as Record<string, unknown> | undefined;
+	const studentProfile = student?.profile as
+		| Record<string, unknown>
+		| undefined;
+	const examination = item.examination as Record<string, unknown> | undefined;
+	const examClassSubject = examination?.classSubject as
+		| Record<string, unknown>
+		| undefined;
+	const examClass = examClassSubject?.class as
+		| Record<string, unknown>
+		| undefined;
+	const examSubject = examClassSubject?.subject as
+		| Record<string, unknown>
+		| undefined;
+	const examAy = examClassSubject?.academic_year as
+		| Record<string, unknown>
+		| undefined;
+	const examAssignmentType = examination?.assignmentType as
+		| Record<string, unknown>
+		| undefined;
+
+	return {
+		id: String(item.id ?? ""),
+		examinationId: String(item.examinationId ?? item.examination_id ?? ""),
+		studentId: String(item.studentId ?? item.student_id ?? ""),
+		score: item.score != null ? Number(item.score) : null,
+		notes: item.notes ? String(item.notes) : null,
+		gradedBy: item.gradedBy ? String(item.gradedBy) : null,
+		gradedAt: item.gradedAt ? String(item.gradedAt) : null,
+		createdAt: item.createdAt ? String(item.createdAt) : undefined,
+		updatedAt: item.updatedAt ? String(item.updatedAt) : undefined,
+		grader: grader
+			? {
+					id: String(grader.id ?? ""),
+					email: grader.email ? String(grader.email) : undefined,
+					profile: graderProfile
+						? {
+								id: String(graderProfile.id ?? ""),
+								fullName: String(graderProfile.fullName ?? ""),
+							}
+						: null,
+				}
+			: null,
+		student: student
+			? {
+					id: String(student.id ?? ""),
+					studentNumber: String(
+						student.studentNumber ?? student.student_number ?? "-",
+					),
+					profile: studentProfile
+						? {
+								id: String(studentProfile.id ?? ""),
+								fullName: String(studentProfile.fullName ?? ""),
+							}
+						: null,
+				}
+			: null,
+		examination: examination
+			? {
+					id: String(examination.id ?? ""),
+					title: String(examination.title ?? ""),
+					examinationDate: examination.examinationDate
+						? String(examination.examinationDate)
+						: null,
+					maximumScore:
+						examination.maximumScore != null
+							? Number(examination.maximumScore)
+							: null,
+					assignmentType: examAssignmentType
+						? {
+								id: String(examAssignmentType.id ?? ""),
+								name: String(examAssignmentType.name ?? ""),
+							}
+						: null,
+					classSubject: examClassSubject
+						? {
+								id: String(examClassSubject.id ?? ""),
+								class: examClass
+									? {
+											id: String(examClass.id ?? ""),
+											name: String(examClass.name ?? ""),
+											institution_id: examClass.institution_id
+												? String(examClass.institution_id)
+												: undefined,
+										}
+									: null,
+								subject: examSubject
+									? {
+											id: String(examSubject.id ?? ""),
+											name: String(examSubject.name ?? ""),
+										}
+									: null,
+								academic_year: examAy
+									? {
+											id: String(examAy.id ?? ""),
+											academic_year: String(examAy.academic_year ?? ""),
+										}
+									: null,
+							}
+						: null,
+				}
+			: null,
+	};
+}
+
 /**
  * Mengambil daftar Tahun Ajaran
  */
@@ -93,93 +272,49 @@ export async function getClassesApi(
 }
 
 /**
- * Mengambil daftar Ujian (Examinations)
+ * Mengambil daftar Ujian (Examinations) seluruh halaman
  */
 export async function getExaminationsApi(): Promise<ExaminationOption[]> {
 	try {
-		const response = (await apiFetch(
-			"/examinations?limit=100",
+		const firstResponse = (await apiFetch(
+			"/examinations?page=1&limit=100",
 		)) as ApiResponse<unknown>;
-		const rawItems = extractArray<Record<string, unknown>>(response);
-		return rawItems.map((ex) => {
-			const classSubject = ex.classSubject as
-				| Record<string, unknown>
-				| undefined;
-			const classObj = classSubject?.class as
-				| Record<string, unknown>
-				| undefined;
-			const subjectObj = classSubject?.subject as
-				| Record<string, unknown>
-				| undefined;
-			const ayObj = classSubject?.academic_year as
-				| Record<string, unknown>
-				| undefined;
-			const assignmentType = ex.assignmentType as
-				| Record<string, unknown>
-				| undefined;
+		const items = extractArray<Record<string, unknown>>(firstResponse);
+		const totalPages = extractTotalPages(firstResponse);
 
-			return {
-				id: String(ex.id ?? ""),
-				title: String(ex.title ?? ""),
-				description: ex.description ? String(ex.description) : null,
-				examinationDate: ex.examinationDate ? String(ex.examinationDate) : null,
-				duration: typeof ex.duration === "number" ? ex.duration : null,
-				maximumScore:
-					typeof ex.maximumScore === "number"
-						? ex.maximumScore
-						: Number(ex.maximumScore) || null,
-				classSubjectId: ex.classSubjectId ? String(ex.classSubjectId) : null,
-				classSubject: classSubject
-					? {
-							id: String(classSubject.id ?? ""),
-							class: classObj
-								? {
-										id: String(classObj.id ?? ""),
-										name: String(classObj.name ?? ""),
-										institution_id: classObj.institution_id
-											? String(classObj.institution_id)
-											: undefined,
-									}
-								: null,
-							subject: subjectObj
-								? {
-										id: String(subjectObj.id ?? ""),
-										name: String(subjectObj.name ?? ""),
-									}
-								: null,
-							academic_year: ayObj
-								? {
-										id: String(ayObj.id ?? ""),
-										academic_year: String(ayObj.academic_year ?? ""),
-									}
-								: null,
-						}
-					: null,
-				assignmentType: assignmentType
-					? {
-							id: String(assignmentType.id ?? ""),
-							name: String(assignmentType.name ?? ""),
-						}
-					: null,
-			};
-		});
+		for (let page = 2; page <= totalPages; page += 1) {
+			const nextRes = (await apiFetch(
+				`/examinations?page=${page}&limit=100`,
+			)) as ApiResponse<unknown>;
+			items.push(...extractArray<Record<string, unknown>>(nextRes));
+		}
+
+		return items.map(mapExaminationOption);
 	} catch {
 		return [];
 	}
 }
 
 /**
- * Mengambil daftar peserta siswa dalam satu kelas
+ * Mengambil daftar peserta siswa dalam satu kelas (seluruh halaman)
  */
 export async function getClassStudentsApi(
 	classId: string,
 ): Promise<StudentParticipant[]> {
 	if (!classId) return [];
 	try {
-		const response = (await apiFetch(
-			`/class-students?classId=${encodeURIComponent(classId)}&limit=200`,
+		const firstResponse = (await apiFetch(
+			`/class-students?classId=${encodeURIComponent(classId)}&page=1&limit=100`,
 		)) as ApiResponse<unknown>;
-		const rawItems = extractArray<Record<string, unknown>>(response);
+		const rawItems = extractArray<Record<string, unknown>>(firstResponse);
+		const totalPages = extractTotalPages(firstResponse);
+
+		for (let page = 2; page <= totalPages; page += 1) {
+			const nextRes = (await apiFetch(
+				`/class-students?classId=${encodeURIComponent(classId)}&page=${page}&limit=100`,
+			)) as ApiResponse<unknown>;
+			rawItems.push(...extractArray<Record<string, unknown>>(nextRes));
+		}
 
 		return rawItems
 			.map((item) => {
@@ -213,6 +348,19 @@ export async function getClassStudentsApi(
 }
 
 /**
+ * Mengambil seluruh data nilai ujian institusi
+ */
+export async function getAllExaminationScoresApi(): Promise<
+	ExaminationScoreItem[]
+> {
+	const response = (await apiFetch(
+		"/examination-scores",
+	)) as ApiResponse<unknown>;
+	const rawItems = extractArray<Record<string, unknown>>(response);
+	return rawItems.map(mapExaminationScoreItem);
+}
+
+/**
  * Mengambil data nilai ujian spesifik untuk satu examinationId
  */
 export async function getExaminationScoresByExamApi(
@@ -223,66 +371,7 @@ export async function getExaminationScoresByExamApi(
 		`/examination-scores/examination/${encodeURIComponent(examinationId)}`,
 	)) as ApiResponse<unknown>;
 	const rawItems = extractArray<Record<string, unknown>>(response);
-
-	return rawItems.map((item) => {
-		const grader = item.grader as Record<string, unknown> | undefined;
-		const graderProfile = grader?.profile as
-			| Record<string, unknown>
-			| undefined;
-		const student = item.student as Record<string, unknown> | undefined;
-		const studentProfile = student?.profile as
-			| Record<string, unknown>
-			| undefined;
-		const examination = item.examination as Record<string, unknown> | undefined;
-
-		return {
-			id: String(item.id ?? ""),
-			examinationId: String(item.examinationId ?? item.examination_id ?? ""),
-			studentId: String(item.studentId ?? item.student_id ?? ""),
-			score: item.score != null ? Number(item.score) : null,
-			notes: item.notes ? String(item.notes) : null,
-			gradedBy: item.gradedBy ? String(item.gradedBy) : null,
-			gradedAt: item.gradedAt ? String(item.gradedAt) : null,
-			createdAt: item.createdAt ? String(item.createdAt) : undefined,
-			updatedAt: item.updatedAt ? String(item.updatedAt) : undefined,
-			grader: grader
-				? {
-						id: String(grader.id ?? ""),
-						email: grader.email ? String(grader.email) : undefined,
-						profile: graderProfile
-							? {
-									id: String(graderProfile.id ?? ""),
-									fullName: String(graderProfile.fullName ?? ""),
-								}
-							: null,
-					}
-				: null,
-			student: student
-				? {
-						id: String(student.id ?? ""),
-						studentNumber: String(
-							student.studentNumber ?? student.student_number ?? "-",
-						),
-						profile: studentProfile
-							? {
-									id: String(studentProfile.id ?? ""),
-									fullName: String(studentProfile.fullName ?? ""),
-								}
-							: null,
-					}
-				: null,
-			examination: examination
-				? {
-						id: String(examination.id ?? ""),
-						title: String(examination.title ?? ""),
-						maximumScore:
-							examination.maximumScore != null
-								? Number(examination.maximumScore)
-								: null,
-					}
-				: null,
-		};
-	});
+	return rawItems.map(mapExaminationScoreItem);
 }
 
 /**

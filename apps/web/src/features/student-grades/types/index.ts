@@ -19,3 +19,5 @@ export interface StudentGradeFilters { page?: number; limit?: number; search?: s
 export interface StudentGradeListResult { data: StudentGrade[]; meta: { totalData: number; totalPages: number; currentPage: number; perPage: number }; }
 export interface StudentGradeStats { total: number; complete: number; incomplete: number; averageFinalScore: number | null; }
 export interface StudentGradeInput { studentId: string; classSubjectId: string; academicYearId: string; assignmentScore?: number | null; quizScore?: number | null; midExamScore?: number | null; finalExamScore?: number | null; finalScore?: number | null; gradeId?: string | null; remarks?: string | null; }
+export interface StudentGradeClassSubjectOption { id: string; label: string; classId: string; academicYearId: string; }
+export interface StudentGradeStudentOption { id: string; label: string; }

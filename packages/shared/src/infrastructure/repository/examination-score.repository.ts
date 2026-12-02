@@ -97,12 +97,24 @@ export class ExaminationScoreRepository {
     });
   }
 
-  async findAll(): Promise<ExaminationScoreEntity[]> {
+  async findAll(institutionId?: string): Promise<ExaminationScoreEntity[]> {
     return this.prisma.examinationScores.findMany({
       where: {
         deletedAt: null,
+        ...(institutionId
+          ? {
+              examination: {
+                classSubject: {
+                  class: {
+                    institution_id: institutionId,
+                  },
+                },
+              },
+            }
+          : {}),
       },
       select: examinationScoreSelect,
+      orderBy: [{ updatedAt: "desc" }],
     });
   }
 

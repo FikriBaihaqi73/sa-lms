@@ -15,6 +15,7 @@ export * from "#entities/class-subjects.entity";
 export * from "#entities/employment-status.entity";
 export * from "#entities/examination.entity";
 export * from "#entities/examination-score.entity";
+export * from "#entities/examination-task.entity";
 export * from "#entities/file.entity";
 export * from "#entities/file.entity";
 export * from "#entities/grades.entity";

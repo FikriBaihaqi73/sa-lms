@@ -40,6 +40,24 @@ describe("ExaminationScoreService", () => {
     await expect(service.findAll(1, 10, "math")).resolves.toEqual(result);
   });
 
+  it("filters scores by user's institution when userId is provided", async () => {
+    const serviceWithPrisma = new ExaminationScoreService({
+      client: {
+        profile: {
+          findFirst: jest.fn().mockResolvedValue({ institutionId: "inst-1" }),
+        },
+      },
+    } as unknown as PrismaService);
+
+    const findAllSpy = jest
+      .spyOn(ExaminationScoreRepository.prototype, "findAll")
+      .mockResolvedValue([] as never);
+
+    await serviceWithPrisma.findAll(1, 10, undefined, "user-1");
+
+    expect(findAllSpy).toHaveBeenCalledWith("inst-1");
+  });
+
   it("rejects a missing examination score", async () => {
     jest
       .spyOn(ExaminationScoreRepository.prototype, "findById")

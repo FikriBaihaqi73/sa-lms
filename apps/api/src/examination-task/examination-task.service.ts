@@ -1,0 +1,190 @@
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
+import type { ExaminationTask } from "@repo/shared/entities/examination-task.entity";
+import {
+  type ExaminationTaskPaginationResult,
+  ExaminationTaskRepository,
+  type ExaminationTaskSearchInput,
+} from "@repo/shared/infrastructure/repository/examination-task.repository";
+import type {
+  CreateExaminationTaskDto,
+  UpdateExaminationTaskDto,
+} from "@repo/shared/schemas/examination-task.schema";
+import { PrismaService } from "../prisma/prisma.service";
+
+interface AuthenticatedUser {
+  sub: string;
+}
+
+@Injectable()
+export class ExaminationTaskService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly repository: ExaminationTaskRepository,
+  ) {}
+
+  async findAll(
+    examinationId: string,
+    query: ExaminationTaskSearchInput,
+    user: AuthenticatedUser,
+  ): Promise<ExaminationTaskPaginationResult> {
+    const institutionId = await this.institutionIdFor(user.sub);
+    await this.requireExamination(examinationId, institutionId);
+    return this.repository.findAllByExamination(
+      examinationId,
+      institutionId,
+      query,
+    );
+  }
+
+  async findById(
+    examinationId: string,
+    taskId: string,
+    user: AuthenticatedUser,
+  ): Promise<ExaminationTask> {
+    const institutionId = await this.institutionIdFor(user.sub);
+    await this.requireExamination(examinationId, institutionId);
+    const task = await this.repository.findById(
+      taskId,
+      institutionId,
+      examinationId,
+    );
+    if (!task) throw new NotFoundException("Tugas ujian tidak ditemukan.");
+    return task;
+  }
+
+  async create(
+    examinationId: string,
+    data: CreateExaminationTaskDto,
+    user: AuthenticatedUser,
+  ): Promise<ExaminationTask> {
+    const institutionId = await this.institutionIdFor(user.sub);
+    await this.requireExamination(examinationId, institutionId);
+    if (data.fileId) {
+      await this.requireFile(data.fileId);
+    }
+    return this.repository.create({
+      createdBy: user.sub,
+      examinationId,
+      title: data.title,
+      ...(data.instructions !== undefined && {
+        instructions: data.instructions,
+      }),
+      ...(data.fileId !== undefined && { fileId: data.fileId }),
+      ...(data.dueDate !== undefined && {
+        dueDate: data.dueDate ? new Date(data.dueDate) : null,
+      }),
+      ...(data.maximumScore !== undefined && {
+        maximumScore: data.maximumScore,
+      }),
+      isPublished: data.isPublished ?? false,
+    });
+  }
+
+  async update(
+    examinationId: string,
+    taskId: string,
+    data: UpdateExaminationTaskDto,
+    user: AuthenticatedUser,
+  ): Promise<ExaminationTask> {
+    const institutionId = await this.institutionIdFor(user.sub);
+    const current = await this.repository.findById(
+      taskId,
+      institutionId,
+      examinationId,
+    );
+    if (!current) throw new NotFoundException("Tugas ujian tidak ditemukan.");
+    if (data.fileId) {
+      await this.requireFile(data.fileId);
+    }
+    return this.repository.update(taskId, {
+      updatedBy: user.sub,
+      ...(data.title !== undefined && { title: data.title }),
+      ...(data.instructions !== undefined && {
+        instructions: data.instructions,
+      }),
+      ...(data.fileId !== undefined && { fileId: data.fileId }),
+      ...(data.dueDate !== undefined && {
+        dueDate: data.dueDate ? new Date(data.dueDate) : null,
+      }),
+      ...(data.maximumScore !== undefined && {
+        maximumScore: data.maximumScore,
+      }),
+      ...(data.isPublished !== undefined && {
+        isPublished: data.isPublished,
+      }),
+    });
+  }
+
+  async togglePublish(
+    examinationId: string,
+    taskId: string,
+    isPublished: boolean,
+    user: AuthenticatedUser,
+  ): Promise<ExaminationTask> {
+    const institutionId = await this.institutionIdFor(user.sub);
+    const current = await this.repository.findById(
+      taskId,
+      institutionId,
+      examinationId,
+    );
+    if (!current) throw new NotFoundException("Tugas ujian tidak ditemukan.");
+    return this.repository.togglePublish(taskId, isPublished, user.sub);
+  }
+
+  async softDelete(
+    examinationId: string,
+    taskId: string,
+    user: AuthenticatedUser,
+  ): Promise<ExaminationTask> {
+    const institutionId = await this.institutionIdFor(user.sub);
+    const current = await this.repository.findById(
+      taskId,
+      institutionId,
+      examinationId,
+    );
+    if (!current) throw new NotFoundException("Tugas ujian tidak ditemukan.");
+    return this.repository.softDelete(taskId, user.sub);
+  }
+
+  private async institutionIdFor(userId: string): Promise<string> {
+    const profile = await this.prisma.client.profile.findFirst({
+      where: { userId, deletedAt: null },
+      select: { institutionId: true },
+    });
+    if (!profile?.institutionId) {
+      throw new ForbiddenException("Akses ditolak.");
+    }
+    return profile.institutionId;
+  }
+
+  private async requireExamination(
+    examinationId: string,
+    institutionId: string,
+  ): Promise<void> {
+    const examination = await this.prisma.client.examinations.findFirst({
+      where: {
+        id: examinationId,
+        deletedAt: null,
+        classSubject: { class: { institution_id: institutionId } },
+      },
+      select: { id: true },
+    });
+    if (!examination) {
+      throw new NotFoundException("Ujian tidak ditemukan.");
+    }
+  }
+
+  private async requireFile(fileId: string): Promise<void> {
+    const file = await this.prisma.client.files.findFirst({
+      where: { id: fileId, deletedAt: null },
+      select: { id: true },
+    });
+    if (!file) {
+      throw new NotFoundException("Berkas lampiran tidak ditemukan.");
+    }
+  }
+}

@@ -79,11 +79,39 @@ export const ExaminationQuerySchema = z.object({
     .string()
     .optional()
     .describe("Pencarian judul atau deskripsi ujian"),
+  academicYearId: z
+    .string()
+    .uuid("Filter tahun ajaran tidak valid.")
+    .optional()
+    .describe("Filter berdasarkan tahun ajaran"),
+  activeAcademicYearsOnly: z
+    .preprocess((value) => {
+      if (value === "true" || value === true) return true;
+      if (value === "false" || value === false) return false;
+      return value;
+    }, z.boolean().optional())
+    .describe("Filter ujian pada tahun ajaran yang berstatus aktif saja"),
+  classId: z
+    .string()
+    .uuid("Filter kelas tidak valid.")
+    .optional()
+    .describe("Filter berdasarkan kelas"),
   classSubjectId: z
     .string()
     .uuid("Filter mata pelajaran kelas tidak valid.")
     .optional()
     .describe("Filter berdasarkan mata pelajaran kelas"),
+  subjectId: z
+    .string()
+    .uuid("Filter mata pelajaran tidak valid.")
+    .optional()
+    .describe("Filter berdasarkan mata pelajaran"),
+  status: z
+    .enum(["upcoming", "completed"])
+    .optional()
+    .describe(
+      "Filter status ujian: upcoming (akan datang) atau completed (selesai)",
+    ),
   assignmentTypeId: z
     .string()
     .uuid("Filter jenis tugas tidak valid.")
