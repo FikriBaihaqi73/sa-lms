@@ -1,8 +1,15 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+	useMutation,
+	useQueries,
+	useQuery,
+	useQueryClient,
+} from "@tanstack/react-query";
+import { useMemo } from "react";
 import {
 	createExaminationScoreApi,
 	deleteExaminationScoreApi,
 	getAcademicYearsApi,
+	getAllExaminationScoresApi,
 	getClassesApi,
 	getClassStudentsApi,
 	getExaminationScoresByExamApi,
@@ -10,7 +17,11 @@ import {
 	getGradesApi,
 	updateExaminationScoreApi,
 } from "../api/examination-scores";
-import type { CreateScoreInput, UpdateScoreInput } from "../types";
+import type {
+	CreateScoreInput,
+	StudentParticipant,
+	UpdateScoreInput,
+} from "../types";
 
 export const EXAMINATION_SCORES_QUERY_KEY = ["examination-scores"] as const;
 export const EXAMINATIONS_QUERY_KEY = ["examinations-lookup"] as const;
@@ -51,6 +62,43 @@ export function useClassStudents(classId?: string) {
 	});
 }
 
+export function useMultiClassStudents(classIds: string[]) {
+	const uniqueIds = useMemo(
+		() => Array.from(new Set(classIds.filter(Boolean))).sort(),
+		[classIds],
+	);
+
+	const queries = useQueries({
+		queries: uniqueIds.map((classId) => ({
+			queryKey: [...CLASS_STUDENTS_QUERY_KEY, classId],
+			queryFn: () => getClassStudentsApi(classId),
+			staleTime: 2 * 60 * 1000,
+		})),
+	});
+
+	const studentsByClassId = useMemo(() => {
+		const map: Record<string, StudentParticipant[]> = {};
+		uniqueIds.forEach((classId, index) => {
+			map[classId] = queries[index]?.data ?? [];
+		});
+		return map;
+	}, [uniqueIds, queries]);
+
+	const isLoading = queries.some((q) => q.isLoading);
+
+	return {
+		studentsByClassId,
+		isLoading,
+	};
+}
+
+export function useAllExaminationScores() {
+	return useQuery({
+		queryKey: [...EXAMINATION_SCORES_QUERY_KEY, "all"],
+		queryFn: getAllExaminationScoresApi,
+	});
+}
+
 export function useExaminationScores(examinationId?: string) {
 	return useQuery({
 		queryKey: [...EXAMINATION_SCORES_QUERY_KEY, examinationId ?? ""],
@@ -74,9 +122,9 @@ export function useCreateScore() {
 	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: (input: CreateScoreInput) => createExaminationScoreApi(input),
-		onSuccess: (_, vars) => {
+		onSuccess: () => {
 			queryClient.invalidateQueries({
-				queryKey: [...EXAMINATION_SCORES_QUERY_KEY, vars.examinationId],
+				queryKey: EXAMINATION_SCORES_QUERY_KEY,
 			});
 			queryClient.invalidateQueries({ queryKey: EXAMINATIONS_QUERY_KEY });
 		},
@@ -88,16 +136,10 @@ export function useUpdateScore() {
 	return useMutation({
 		mutationFn: ({ id, input }: { id: string; input: UpdateScoreInput }) =>
 			updateExaminationScoreApi(id, input),
-		onSuccess: (_, vars) => {
-			if (vars.input.examinationId) {
-				queryClient.invalidateQueries({
-					queryKey: [...EXAMINATION_SCORES_QUERY_KEY, vars.input.examinationId],
-				});
-			} else {
-				queryClient.invalidateQueries({
-					queryKey: EXAMINATION_SCORES_QUERY_KEY,
-				});
-			}
+		onSuccess: () => {
+			queryClient.invalidateQueries({
+				queryKey: EXAMINATION_SCORES_QUERY_KEY,
+			});
 			queryClient.invalidateQueries({ queryKey: EXAMINATIONS_QUERY_KEY });
 		},
 	});
@@ -108,9 +150,9 @@ export function useDeleteScore() {
 	return useMutation({
 		mutationFn: ({ id }: { id: string; examinationId: string }) =>
 			deleteExaminationScoreApi(id),
-		onSuccess: (_, vars) => {
+		onSuccess: () => {
 			queryClient.invalidateQueries({
-				queryKey: [...EXAMINATION_SCORES_QUERY_KEY, vars.examinationId],
+				queryKey: EXAMINATION_SCORES_QUERY_KEY,
 			});
 			queryClient.invalidateQueries({ queryKey: EXAMINATIONS_QUERY_KEY });
 		},
