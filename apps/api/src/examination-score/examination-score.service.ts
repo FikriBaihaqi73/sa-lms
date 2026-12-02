@@ -18,11 +18,19 @@ export class ExaminationScoreService {
     this.repository = new ExaminationScoreRepository(this.prisma.client);
   }
 
-  async findAll(page = 1, limit = 10, search?: string) {
+  async findAll(page = 1, limit = 10, search?: string, userId?: string) {
     void page;
     void limit;
     void search;
-    return this.repository.findAll();
+    let institutionId: string | undefined;
+    if (userId && this.prisma?.client?.profile) {
+      const profile = await this.prisma.client.profile.findFirst({
+        where: { userId, deletedAt: null },
+        select: { institutionId: true },
+      });
+      institutionId = profile?.institutionId ?? undefined;
+    }
+    return this.repository.findAll(institutionId);
   }
 
   async findOne(id: string) {

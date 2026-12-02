@@ -37,7 +37,28 @@ export interface ExaminationScoreItem {
 	examination?: {
 		id: string;
 		title: string;
+		examinationDate?: string | null;
 		maximumScore?: number | null;
+		assignmentType?: {
+			id: string;
+			name: string;
+		} | null;
+		classSubject?: {
+			id: string;
+			class?: {
+				id: string;
+				name: string;
+				institution_id?: string;
+			} | null;
+			subject?: {
+				id: string;
+				name: string;
+			} | null;
+			academic_year?: {
+				id: string;
+				academic_year: string;
+			} | null;
+		} | null;
 	} | null;
 }
 
@@ -47,6 +68,19 @@ export interface StudentParticipant {
 	fullName: string;
 	className?: string;
 	scoreRecord?: ExaminationScoreItem | null;
+}
+
+export interface ExaminationParticipantRow extends StudentParticipant {
+	rowKey: string;
+	examinationId: string;
+	examinationTitle: string;
+	examinationDate?: string | null;
+	maximumScore?: number | null;
+	assignmentTypeName?: string | null;
+	subjectName?: string | null;
+	classId?: string | null;
+	academicYearId?: string | null;
+	academicYearName?: string | null;
 }
 
 export interface GradeMatchResult {

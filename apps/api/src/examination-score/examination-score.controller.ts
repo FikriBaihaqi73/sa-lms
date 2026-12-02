@@ -34,6 +34,7 @@ export class ExaminationScoreController {
     summary: "Get all examination scores with pagination and search",
   })
   async findAll(
+    @Req() req: AuthenticatedRequest,
     @Query("page") page = "1",
     @Query("limit") limit = "10",
     @Query("search") search?: string,
@@ -45,6 +46,7 @@ export class ExaminationScoreController {
         pageNumber,
         limitNumber,
         search,
+        req.user?.sub,
       ),
       "Examination scores retrieved successfully",
     );
