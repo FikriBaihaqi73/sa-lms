@@ -172,8 +172,7 @@ describe("ModulesPage", () => {
 		const expandBtns = screen.getAllByLabelText("Buka detail modul");
 		fireEvent.click(expandBtns[0] as HTMLElement);
 
-		expect(screen.getByText("Pembaca Bab")).toBeTruthy();
-		fireEvent.click(screen.getByRole("button", { name: "Berikutnya" }));
+		expect(screen.getByText("Dokumen Bab")).toBeTruthy();
 		expect(screen.getByText("Pengenalan Variabel dan Koefisien")).toBeTruthy();
 	});
 
@@ -331,7 +330,7 @@ describe("ModulesPage", () => {
 		});
 	});
 
-	it("opens a book-like chapter reader and navigates between its pages", async () => {
+	it("renders chapter pages in one continuous document", async () => {
 		renderModulesPage();
 		await expandDefaultSubjectGroup();
 
@@ -340,8 +339,7 @@ describe("ModulesPage", () => {
 
 		expect(screen.getByText("2 halaman dalam bab ini")).toBeTruthy();
 		expect(screen.getByText("Pembahasan konsep dasar aljabar linear dan persamaan")).toBeTruthy();
-
-		fireEvent.click(screen.getByRole("button", { name: "Berikutnya" }));
+		expect(screen.getAllByTestId("chapter-page")).toHaveLength(2);
 		expect(screen.getByRole("heading", { name: "Pengenalan Variabel dan Koefisien" })).toBeTruthy();
 		expect(screen.getByText("Penjelasan lengkap mengenai variabel...")).toBeTruthy();
 	});
@@ -385,8 +383,7 @@ describe("ModulesPage", () => {
 		const expandBtns = screen.getAllByLabelText("Buka detail modul");
 		fireEvent.click(expandBtns[0] as HTMLElement);
 
-		fireEvent.click(screen.getByRole("button", { name: "Berikutnya" }));
-		const deleteContentBtn = screen.getByRole("button", { name: "Hapus halaman" });
+		const deleteContentBtn = screen.getByRole("button", { name: "Hapus halaman 2" });
 		fireEvent.click(deleteContentBtn);
 
 		expect(

@@ -32,11 +32,11 @@ Dokumen ini menjelaskan implementasi halaman **Tambah Modul Pembelajaran** khusu
     "is_locked": false
   }
   ```
-- Pada kartu modul, ringkasan bab dibersihkan melalui `stripHtmlTags()`. Saat kartu dibuka, deskripsi bab tampil sebagai halaman pembuka dan setiap `moduleContent` tampil sebagai halaman lanjutan dalam pembaca bergaya buku.
+- Pada kartu modul, ringkasan bab dibersihkan melalui `stripHtmlTags()`. Saat kartu dibuka, deskripsi bab tampil sebagai halaman pembuka dan setiap `moduleContent` tampil sebagai lembar lanjutan dalam dokumen bab.
 
 ## 3. Pembaca Bab Bergaya Buku
-- Buka kartu bab pada halaman `/modules` untuk menampilkan pembaca seperti halaman buku.
-- Deskripsi bab menjadi halaman pembuka. Setiap materi yang ditambahkan menjadi halaman tersendiri; urutannya mengikuti `sortOrder`.
-- Gunakan tombol **Sebelumnya** / **Berikutnya** atau titik navigasi untuk berpindah halaman. Tombol edit dan hapus tersedia pada halaman materi.
+- Buka kartu bab pada halaman `/modules` untuk menampilkan dokumen dengan lembar putih bertumpuk seperti Google Docs.
+- Deskripsi bab menjadi halaman pembuka. Setiap materi yang ditambahkan menjadi lembar berikutnya; semua halaman tampil memanjang dalam satu dokumen dan urutannya mengikuti `sortOrder`.
+- Tombol edit dan hapus tersedia pada setiap halaman materi. Gunakan **Tambah Halaman** untuk menambahkan lembar baru tanpa membuat bab baru.
 - **Tambah Halaman** membuka form berisi judul halaman, nomor halaman, tipe konten, dan Quill editor untuk isi yang bisa diformat. Simpan beberapa halaman dalam satu bab untuk membentuk bacaan panjang.
 - HTML halaman dibersihkan sebelum ditampilkan. Tag format teks yang didukung dipertahankan, sementara atribut event dan URL tautan yang tidak aman dibuang.

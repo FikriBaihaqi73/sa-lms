@@ -1,8 +1,6 @@
 import {
 	BookOpen,
 	ChevronDown,
-	ChevronLeft,
-	ChevronRight,
 	ChevronUp,
 	Edit2,
 	Eye,
@@ -42,7 +40,6 @@ export const ModuleCard: React.FC<ModuleCardProps> = ({
 	onDeleteContent,
 }) => {
 	const [isExpanded, setIsExpanded] = useState(false);
-	const [pageIndex, setPageIndex] = useState(0);
 	const contents = module.moduleContents || [];
 	const pages = [
 		...(module.description?.trim()
@@ -65,10 +62,6 @@ export const ModuleCard: React.FC<ModuleCardProps> = ({
 				contentItem: content,
 			})),
 	];
-	const visiblePageIndex = Math.min(pageIndex, Math.max(pages.length - 1, 0));
-	const activePage = pages[visiblePageIndex];
-	const activeContent = activePage?.contentItem;
-	const pageCount = Math.max(pages.length, 1);
 	const subjectName = module.class_subject?.subject?.name;
 	const className = module.class_subject?.class?.name;
 	const classSubjectDisplay =
@@ -228,7 +221,7 @@ export const ModuleCard: React.FC<ModuleCardProps> = ({
 					<div className="mb-4 flex flex-wrap items-center justify-between gap-3">
 						<div>
 							<p className="text-[10px] font-bold uppercase tracking-[0.2em] text-blue-600 dark:text-blue-400">
-								Pembaca Bab
+								Dokumen Bab
 							</p>
 							<p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
 								{pages.length} halaman dalam bab ini
@@ -246,107 +239,54 @@ export const ModuleCard: React.FC<ModuleCardProps> = ({
 						</Button>
 					</div>
 
-					<div className="mx-auto max-w-4xl overflow-hidden rounded-xl border border-amber-200 bg-[#fffdf7] shadow-[0_18px_50px_-28px_rgba(15,23,42,0.55)] dark:border-amber-900/50 dark:bg-[#f7f0df]">
-						<div className="grid min-h-[360px] md:grid-cols-[18px_minmax(0,1fr)]">
-							<div className="hidden bg-gradient-to-r from-amber-900/20 via-amber-800/10 to-transparent md:block" />
-							<div className="flex min-w-0 flex-col px-6 py-7 text-stone-800 sm:px-10 sm:py-9">
-								<div className="flex items-center justify-between gap-4 border-b border-amber-900/15 pb-4 text-[10px] font-semibold uppercase tracking-[0.16em] text-stone-500">
-									<span className="truncate">{module.title}</span>
-									<span className="shrink-0">Bab {module.display_order ?? "-"}</span>
-								</div>
-								{activePage ? (
-									<>
-										<h4 className="mt-6 font-serif text-2xl font-bold leading-tight sm:text-3xl">
-											{activePage.title}
-										</h4>
-										<div
-											className="prose prose-stone mt-5 max-w-none flex-1 whitespace-pre-wrap font-serif text-[15px] leading-8 [&_a]:text-blue-700 [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:border-amber-700/40 [&_blockquote]:pl-4 [&_h1]:font-serif [&_h2]:font-serif [&_h3]:font-serif [&_li]:my-1 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-3 [&_pre]:overflow-x-auto [&_pre]:rounded [&_pre]:bg-stone-900 [&_pre]:p-3 [&_pre]:font-mono [&_pre]:text-sm [&_pre]:text-stone-100 [&_ul]:list-disc [&_ul]:pl-6"
-											dangerouslySetInnerHTML={{
-												__html: sanitizeBookContent(activePage.content),
-											}}
-										/>
-									</>
-								) : (
-									<div className="flex flex-1 flex-col items-center justify-center py-12 text-center">
-										<FileText className="size-9 text-amber-700/50" />
-										<p className="mt-3 font-serif text-lg font-semibold">
-											Bab ini belum memiliki halaman
-										</p>
-										<p className="mt-1 max-w-sm text-sm text-stone-500">
-											Tambahkan halaman pertama untuk mulai menyusun isi bab ini.
-										</p>
-									</div>
-								)}
-								<div className="mt-8 flex items-center justify-between border-t border-amber-900/15 pt-4">
-									{activeContent ? (
-										<div className="flex gap-1">
-											<Button
-												type="button"
-												size="sm"
-												variant="ghost"
-												onClick={() => onEditContent(activeContent, module)}
-												aria-label="Ubah halaman"
-											>
-												<Edit2 className="size-4" />
-											</Button>
-											<Button
-												type="button"
-												size="sm"
-												variant="ghost"
-												onClick={() => onDeleteContent(activeContent, module)}
-												aria-label="Hapus halaman"
-											>
-												<Trash2 className="size-4" />
-											</Button>
+					<div className="rounded-lg border border-slate-200 bg-slate-200 p-3 dark:border-slate-800 dark:bg-slate-950 sm:p-6">
+						{pages.length > 0 ? (
+							<div className="space-y-6">
+								{pages.map((page, index) => {
+									const contentItem = page.contentItem;
+									return (
+										<article
+										key={page.id}
+										data-testid="chapter-page"
+										className="mx-auto flex min-h-[900px] w-full max-w-[816px] flex-col bg-white px-8 py-10 text-slate-800 shadow-[0_2px_8px_rgba(15,23,42,0.16)] ring-1 ring-slate-300 sm:min-h-[1056px] sm:px-16 sm:py-14"
+									>
+										<div className="flex items-center justify-between gap-4 border-b border-slate-200 pb-3 text-[10px] font-medium uppercase tracking-[0.14em] text-slate-400">
+											<span className="truncate">{module.title}</span>
+											<span className="shrink-0">Bab {module.display_order ?? "-"}</span>
 										</div>
-									) : (
-										<span className="text-[11px] text-stone-400">
-											Halaman pembuka bab
-										</span>
-									)}
-									<span className="font-serif text-xs italic text-stone-500">
-										{visiblePageIndex + 1} / {pageCount}
-									</span>
-								</div>
+										<div className="flex items-start justify-between gap-3">
+											<h4 className="mt-8 font-sans text-2xl font-semibold leading-tight sm:text-3xl">
+												{page.title}
+											</h4>
+											{contentItem && (
+												<div className="flex shrink-0 gap-1 pt-7">
+													<Button type="button" size="sm" variant="ghost" onClick={() => onEditContent(contentItem, module)} aria-label={`Ubah halaman ${index + 1}`}>
+														<Edit2 className="size-4" />
+													</Button>
+													<Button type="button" size="sm" variant="ghost" onClick={() => onDeleteContent(contentItem, module)} aria-label={`Hapus halaman ${index + 1}`}>
+														<Trash2 className="size-4" />
+													</Button>
+												</div>
+											)}
+										</div>
+										<div
+											className="prose prose-slate mt-6 max-w-none flex-1 whitespace-pre-wrap font-sans text-base leading-7 [&_a]:text-blue-700 [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:border-slate-300 [&_blockquote]:pl-4 [&_li]:my-1 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-3 [&_pre]:overflow-x-auto [&_pre]:rounded [&_pre]:bg-slate-900 [&_pre]:p-3 [&_pre]:font-mono [&_pre]:text-sm [&_pre]:text-white [&_ul]:list-disc [&_ul]:pl-6"
+											dangerouslySetInnerHTML={{ __html: sanitizeBookContent(page.content) }}
+										/>
+										<div className="mt-auto border-t border-slate-200 pt-3 text-center text-xs text-slate-400">
+											{index + 1}
+										</div>
+										</article>
+									);
+								})}
 							</div>
-						</div>
-					</div>
-
-					<div className="mx-auto mt-4 flex max-w-4xl items-center justify-between">
-						<Button
-							type="button"
-							variant="outline"
-							disabled={visiblePageIndex <= 0}
-							onClick={() => setPageIndex((current) => Math.max(current - 1, 0))}
-							className="gap-1.5"
-						>
-							<ChevronLeft className="size-4" />
-							Sebelumnya
-						</Button>
-						<div className="flex items-center gap-1.5">
-							{pages.map((page, index) => (
-								<button
-									key={page.id}
-									type="button"
-									onClick={() => setPageIndex(index)}
-									aria-label={`Buka halaman ${index + 1}`}
-									aria-current={visiblePageIndex === index ? "page" : undefined}
-									className={`size-2 rounded-full transition ${visiblePageIndex === index ? "bg-blue-600" : "bg-slate-300 hover:bg-slate-400 dark:bg-slate-600"}`}
-								/>
-							))}
-						</div>
-						<Button
-							type="button"
-							variant="outline"
-							disabled={visiblePageIndex >= pages.length - 1}
-							onClick={() =>
-								setPageIndex((current) => Math.min(current + 1, pages.length - 1))
-							}
-							className="gap-1.5"
-						>
-							Berikutnya
-							<ChevronRight className="size-4" />
-						</Button>
+						) : (
+							<article data-testid="chapter-page" className="mx-auto flex min-h-[900px] w-full max-w-[816px] flex-col items-center justify-center bg-white p-8 text-center text-slate-500 shadow-sm ring-1 ring-slate-300 sm:min-h-[1056px]">
+								<FileText className="size-9 text-slate-300" />
+								<p className="mt-3 font-medium">Bab ini belum memiliki halaman</p>
+								<p className="mt-1 text-sm">Tambahkan halaman pertama untuk mulai menyusun isi bab ini.</p>
+							</article>
+						)}
 					</div>
 				</div>
 			)}
