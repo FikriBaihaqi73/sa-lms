@@ -21,6 +21,7 @@ import { examinationTasksRoute } from "./routes/_settings/examinations/$examinat
 import { examinationsRoute } from "./routes/_settings/examinations/index";
 import { gradesRoute } from "./routes/_settings/grades/index";
 import { institutionLevelsRoute } from "./routes/_settings/jenjang-institusi/index";
+import { moduleCreateRoute } from "./routes/_settings/modules/create";
 import { modulesRoute } from "./routes/_settings/modules/index";
 import { nationalitiesRoute } from "./routes/_settings/nationalities/index";
 import { permissionsRoute } from "./routes/_settings/permissions/index";
@@ -96,6 +97,7 @@ const settingsTree = settingsRoute.addChildren([
 	assignmentsRoute,
 	assignmentSubmissionsRoute,
 	modulesRoute,
+	moduleCreateRoute,
 	announcementsRoute,
 ]);
 
