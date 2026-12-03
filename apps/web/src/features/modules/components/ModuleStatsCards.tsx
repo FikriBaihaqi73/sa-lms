@@ -37,7 +37,7 @@ export const ModuleStatsCards: React.FC<ModuleStatsCardsProps> = ({
       borderColor: "border-amber-100 dark:border-amber-900/50",
     },
     {
-      title: "Total Konten Materi",
+      title: "Total Halaman Bab",
       value: stats.totalContents,
       icon: FileText,
       iconColor: "text-purple-600 dark:text-purple-400",

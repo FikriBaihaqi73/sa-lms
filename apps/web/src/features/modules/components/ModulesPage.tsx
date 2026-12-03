@@ -216,7 +216,7 @@ export const ModulesPage: React.FC = () => {
 						sortOrder: values.sortOrder ?? null,
 					},
 				});
-				toast.success("Konten materi berhasil diperbarui.");
+				toast.success("Halaman bab berhasil diperbarui.");
 			} else {
 				await createContentMutation.mutateAsync({
 					moduleId: contentParentModule.id,
@@ -225,7 +225,7 @@ export const ModulesPage: React.FC = () => {
 					content: values.content ?? null,
 					sortOrder: values.sortOrder ?? null,
 				});
-				toast.success("Konten materi baru berhasil ditambahkan.");
+				toast.success("Halaman baru berhasil ditambahkan ke bab.");
 			}
 			setIsContentModalOpen(false);
 			setContentParentModule(null);
@@ -233,7 +233,7 @@ export const ModulesPage: React.FC = () => {
 			await modulesQuery.refetch();
 		} catch (err) {
 			const msg =
-				err instanceof Error ? err.message : "Gagal menyimpan konten materi.";
+				err instanceof Error ? err.message : "Gagal menyimpan halaman bab.";
 			toast.error(msg);
 		}
 	};
@@ -258,7 +258,7 @@ export const ModulesPage: React.FC = () => {
 				toast.success("Modul berhasil dihapus.");
 			} else {
 				await deleteContentMutation.mutateAsync(deleteTarget.content.id);
-				toast.success("Konten materi berhasil dihapus.");
+				toast.success("Halaman bab berhasil dihapus.");
 			}
 			setDeleteTarget(null);
 			await modulesQuery.refetch();
@@ -438,12 +438,12 @@ export const ModulesPage: React.FC = () => {
 				title={
 					deleteTarget?.type === "module"
 						? "Hapus Modul Pembelajaran"
-						: "Hapus Konten Materi"
+						: "Hapus Halaman Bab"
 				}
 				description={
 					deleteTarget?.type === "module"
 						? `Apakah Anda yakin ingin menghapus modul "${deleteTarget.module.title}" beserta seluruh materi di dalamnya? Tindakan ini dapat dibatalkan melalui pemulihan data sistem.`
-						: `Apakah Anda yakin ingin menghapus materi "${deleteTarget?.content.title}" dari modul ini?`
+						: `Apakah Anda yakin ingin menghapus halaman "${deleteTarget?.content.title}" dari bab ini?`
 				}
 				isDeleting={
 					deleteModuleMutation.isPending || deleteContentMutation.isPending

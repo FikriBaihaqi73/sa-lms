@@ -1,11 +1,12 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FileText, X } from "lucide-react";
 import React, { useEffect } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
+import { QuillEditor } from "./QuillEditor";
 import {
   type ModuleContentFormValues,
   moduleContentFormSchema,
@@ -35,6 +36,7 @@ export const ModuleContentDialog: React.FC<ModuleContentDialogProps> = ({
     register,
     handleSubmit,
     reset,
+    control,
     formState: { errors },
   } = useForm<ModuleContentFormValues>({
     resolver: zodResolver(moduleContentFormSchema),
@@ -82,7 +84,7 @@ export const ModuleContentDialog: React.FC<ModuleContentDialogProps> = ({
       aria-modal="true"
       aria-labelledby="content-dialog-title"
     >
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900">
+      <div className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4 dark:border-slate-800">
           <div className="flex items-center gap-3">
@@ -94,10 +96,10 @@ export const ModuleContentDialog: React.FC<ModuleContentDialogProps> = ({
                 id="content-dialog-title"
                 className="text-base font-bold text-slate-900 dark:text-slate-100 sm:text-lg"
               >
-                {isEdit ? "Ubah Konten Materi" : "Tambah Konten Materi"}
+                {isEdit ? "Ubah Halaman Bab" : "Tambah Halaman Bab"}
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Modul: <span className="font-semibold">{parentModule.title}</span>
+                Bab: <span className="font-semibold">{parentModule.title}</span>
               </p>
             </div>
           </div>
@@ -118,13 +120,13 @@ export const ModuleContentDialog: React.FC<ModuleContentDialogProps> = ({
           {/* Content Title */}
           <div className="space-y-1.5">
             <Label htmlFor="content-title" className="text-xs font-semibold sm:text-sm">
-              Judul Konten / Materi <span className="text-red-500">*</span>
+              Judul Halaman <span className="text-red-500">*</span>
             </Label>
             <Input
               id="content-title"
               type="text"
               {...register("title")}
-              placeholder="Contoh: Pengantar dan Konsep Dasar Pemrograman"
+              placeholder="Contoh: Pengantar dan Konsep Dasar"
               className="h-10 text-xs sm:text-sm"
             />
             {errors.title && (
@@ -160,7 +162,7 @@ export const ModuleContentDialog: React.FC<ModuleContentDialogProps> = ({
 
             <div className="space-y-1.5">
               <Label htmlFor="content-sort-order" className="text-xs font-semibold sm:text-sm">
-                Nomor Urut Materi
+                Nomor Halaman
               </Label>
               <Input
                 id="content-sort-order"
@@ -184,18 +186,27 @@ export const ModuleContentDialog: React.FC<ModuleContentDialogProps> = ({
             </div>
           </div>
 
-          {/* Content Body / URL */}
-          <div className="space-y-1.5">
+          {/* Book page body */}
+          <div className="space-y-2">
             <Label htmlFor="content-body" className="text-xs font-semibold sm:text-sm">
-              Isi Materi, Catatan Instruksional, atau URL Tautan
+              Isi Halaman
             </Label>
-            <textarea
-              id="content-body"
-              rows={4}
-              {...register("content")}
-              placeholder="Masukkan teks rangkuman materi, link video/slide, atau petunjuk instruksional untuk peserta didik..."
-              className="w-full rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-900 shadow-sm transition placeholder:text-slate-400 focus:border-purple-500 focus:outline-none focus:ring-1 focus:ring-purple-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 sm:text-sm"
+            <Controller
+              name="content"
+              control={control}
+              render={({ field }) => (
+                <QuillEditor
+                  id="content-body"
+                  value={field.value ?? ""}
+                  onChange={(html) => field.onChange(html)}
+                  placeholder="Tulis isi halaman bab ini..."
+                />
+              )}
             />
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              Setiap halaman yang ditambahkan menjadi lembar tersendiri di pembaca bab.
+              Untuk video atau tautan, tempel URL pada isi halaman.
+            </p>
           </div>
 
           {/* Footer Buttons */}
@@ -214,7 +225,7 @@ export const ModuleContentDialog: React.FC<ModuleContentDialogProps> = ({
               disabled={isSaving}
               className="h-9 px-4 text-xs font-semibold bg-purple-600 text-white hover:bg-purple-700"
             >
-              {isSaving ? "Menyimpan..." : isEdit ? "Simpan Perubahan" : "Tambah Materi"}
+              {isSaving ? "Menyimpan..." : isEdit ? "Simpan Halaman" : "Tambah Halaman"}
             </Button>
           </div>
         </form>

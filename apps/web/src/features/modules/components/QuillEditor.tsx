@@ -128,6 +128,10 @@ export const QuillEditor: React.FC<QuillEditorProps> = ({
 			return;
 		}
 		const currentHtml = quill.root.innerHTML;
+		if (value && value !== currentHtml) {
+			quill.clipboard.dangerouslyPasteHTML(value);
+			return;
+		}
 		if (!value && currentHtml !== "<p><br></p>") {
 			quill.setText("");
 		}

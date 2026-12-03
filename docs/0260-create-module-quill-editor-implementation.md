@@ -32,4 +32,11 @@ Dokumen ini menjelaskan implementasi halaman **Tambah Modul Pembelajaran** khusu
     "is_locked": false
   }
   ```
-- Pada `ModuleCard`, deskripsi HTML yang tersimpan dari Quill dibersihkan melalui `stripHtmlTags()` sehingga pratinjau kartu tetap rapi tanpa tag HTML mentah.
+- Pada kartu modul, ringkasan bab dibersihkan melalui `stripHtmlTags()`. Saat kartu dibuka, deskripsi bab tampil sebagai halaman pembuka dan setiap `moduleContent` tampil sebagai halaman lanjutan dalam pembaca bergaya buku.
+
+## 3. Pembaca Bab Bergaya Buku
+- Buka kartu bab pada halaman `/modules` untuk menampilkan pembaca seperti halaman buku.
+- Deskripsi bab menjadi halaman pembuka. Setiap materi yang ditambahkan menjadi halaman tersendiri; urutannya mengikuti `sortOrder`.
+- Gunakan tombol **Sebelumnya** / **Berikutnya** atau titik navigasi untuk berpindah halaman. Tombol edit dan hapus tersedia pada halaman materi.
+- **Tambah Halaman** membuka form berisi judul halaman, nomor halaman, tipe konten, dan Quill editor untuk isi yang bisa diformat. Simpan beberapa halaman dalam satu bab untuk membentuk bacaan panjang.
+- HTML halaman dibersihkan sebelum ditampilkan. Tag format teks yang didukung dipertahankan, sementara atribut event dan URL tautan yang tidak aman dibuang.

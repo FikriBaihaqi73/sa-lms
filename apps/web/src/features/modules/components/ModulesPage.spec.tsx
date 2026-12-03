@@ -162,7 +162,7 @@ describe("ModulesPage", () => {
 		expect(screen.getByText("Total Modul")).toBeTruthy();
 		expect(screen.getByText("Modul Diterbitkan")).toBeTruthy();
 		expect(screen.getByText("Modul Terkunci")).toBeTruthy();
-		expect(screen.getByText("Total Konten Materi")).toBeTruthy();
+		expect(screen.getByText("Total Halaman Bab")).toBeTruthy();
 
 		// Check module titles
 		expect(screen.getByText("Modul 1: Aljabar Dasar")).toBeTruthy();
@@ -172,6 +172,8 @@ describe("ModulesPage", () => {
 		const expandBtns = screen.getAllByLabelText("Buka detail modul");
 		fireEvent.click(expandBtns[0] as HTMLElement);
 
+		expect(screen.getByText("Pembaca Bab")).toBeTruthy();
+		fireEvent.click(screen.getByRole("button", { name: "Berikutnya" }));
 		expect(screen.getByText("Pengenalan Variabel dan Koefisien")).toBeTruthy();
 	});
 
@@ -301,11 +303,11 @@ describe("ModulesPage", () => {
 
 		await expandDefaultSubjectGroup();
 
-		const addContentBtns = screen.getAllByTitle("Tambah Konten Materi");
+		const addContentBtns = screen.getAllByTitle("Tambah Halaman");
 		fireEvent.click(addContentBtns[0] as HTMLElement);
 
 		expect(
-			screen.getByRole("heading", { name: "Tambah Konten Materi" }),
+			screen.getByRole("heading", { name: "Tambah Halaman Bab" }),
 		).toBeTruthy();
 
 		const titleInput = screen.getByPlaceholderText(
@@ -314,8 +316,9 @@ describe("ModulesPage", () => {
 		fireEvent.change(titleInput, {
 			target: { value: "Video Tutorial Aljabar" },
 		});
+		expect(document.querySelector("#content-body .ql-editor")).toBeTruthy();
 
-		const submitBtn = screen.getByRole("button", { name: /tambah materi/i });
+		const submitBtn = screen.getByRole("button", { name: /tambah halaman/i });
 		fireEvent.click(submitBtn);
 
 		await waitFor(() => {
@@ -326,6 +329,21 @@ describe("ModulesPage", () => {
 				}),
 			);
 		});
+	});
+
+	it("opens a book-like chapter reader and navigates between its pages", async () => {
+		renderModulesPage();
+		await expandDefaultSubjectGroup();
+
+		const expandButton = screen.getAllByLabelText("Buka detail modul")[0];
+		fireEvent.click(expandButton as HTMLElement);
+
+		expect(screen.getByText("2 halaman dalam bab ini")).toBeTruthy();
+		expect(screen.getByText("Pembahasan konsep dasar aljabar linear dan persamaan")).toBeTruthy();
+
+		fireEvent.click(screen.getByRole("button", { name: "Berikutnya" }));
+		expect(screen.getByRole("heading", { name: "Pengenalan Variabel dan Koefisien" })).toBeTruthy();
+		expect(screen.getByText("Penjelasan lengkap mengenai variabel...")).toBeTruthy();
 	});
 
 	it("opens delete module dialog and confirms deletion", async () => {
@@ -367,11 +385,12 @@ describe("ModulesPage", () => {
 		const expandBtns = screen.getAllByLabelText("Buka detail modul");
 		fireEvent.click(expandBtns[0] as HTMLElement);
 
-		const deleteContentBtn = screen.getByTitle("Hapus Konten");
+		fireEvent.click(screen.getByRole("button", { name: "Berikutnya" }));
+		const deleteContentBtn = screen.getByRole("button", { name: "Hapus halaman" });
 		fireEvent.click(deleteContentBtn);
 
 		expect(
-			screen.getByRole("heading", { name: "Hapus Konten Materi" }),
+			screen.getByRole("heading", { name: "Hapus Halaman Bab" }),
 		).toBeTruthy();
 
 		const confirmBtn = screen.getByRole("button", { name: "Ya, Hapus" });

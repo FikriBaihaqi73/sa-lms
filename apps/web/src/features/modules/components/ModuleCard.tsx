@@ -1,22 +1,23 @@
 import {
 	BookOpen,
 	ChevronDown,
+	ChevronLeft,
+	ChevronRight,
 	ChevronUp,
 	Edit2,
 	Eye,
 	EyeOff,
 	FileText,
-	Link as LinkIcon,
 	Lock,
 	Plus,
 	Trash2,
 	Unlock,
-	Video,
 } from "lucide-react";
 import type React from "react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { LearningModule, ModuleContent } from "../types";
+import { sanitizeBookContent } from "../utils/sanitizeBookContent";
 import { stripHtmlTags } from "../utils/quillReadState";
 
 interface ModuleCardProps {
@@ -30,40 +31,6 @@ interface ModuleCardProps {
 	onDeleteContent: (content: ModuleContent, module: LearningModule) => void;
 }
 
-function getContentTypeBadge(type: string) {
-	const normalized = type.toLowerCase();
-	switch (normalized) {
-		case "video":
-			return {
-				label: "Video",
-				icon: Video,
-				className:
-					"bg-red-50 text-red-600 border-red-200 dark:bg-red-950/40 dark:text-red-400 dark:border-red-900/50",
-			};
-		case "pdf":
-			return {
-				label: "PDF",
-				icon: FileText,
-				className:
-					"bg-amber-50 text-amber-600 border-amber-200 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-900/50",
-			};
-		case "link":
-			return {
-				label: "Tautan",
-				icon: LinkIcon,
-				className:
-					"bg-sky-50 text-sky-600 border-sky-200 dark:bg-sky-950/40 dark:text-sky-400 dark:border-sky-900/50",
-			};
-		default:
-			return {
-				label: "Teks / Dokumen",
-				icon: FileText,
-				className:
-					"bg-slate-50 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700",
-			};
-	}
-}
-
 export const ModuleCard: React.FC<ModuleCardProps> = ({
 	module,
 	onEditModule,
@@ -75,7 +42,33 @@ export const ModuleCard: React.FC<ModuleCardProps> = ({
 	onDeleteContent,
 }) => {
 	const [isExpanded, setIsExpanded] = useState(false);
+	const [pageIndex, setPageIndex] = useState(0);
 	const contents = module.moduleContents || [];
+	const pages = [
+		...(module.description?.trim()
+			? [
+					{
+						id: `${module.id}-chapter-intro`,
+						title: module.title,
+						content: module.description,
+						contentItem: null as ModuleContent | null,
+					},
+				]
+			: []),
+		...contents
+			.slice()
+			.sort((left, right) => (left.sortOrder ?? 0) - (right.sortOrder ?? 0))
+			.map((content) => ({
+				id: content.id,
+				title: content.title,
+				content: content.content,
+				contentItem: content,
+			})),
+	];
+	const visiblePageIndex = Math.min(pageIndex, Math.max(pages.length - 1, 0));
+	const activePage = pages[visiblePageIndex];
+	const activeContent = activePage?.contentItem;
+	const pageCount = Math.max(pages.length, 1);
 	const subjectName = module.class_subject?.subject?.name;
 	const className = module.class_subject?.class?.name;
 	const classSubjectDisplay =
@@ -140,7 +133,7 @@ export const ModuleCard: React.FC<ModuleCardProps> = ({
 							{module.title}
 						</h3>
 
-						{module.description && (
+						{module.description && !isExpanded && (
 							<p className="mt-1 line-clamp-2 text-xs text-slate-600 dark:text-slate-400 sm:text-sm">
 								{stripHtmlTags(module.description)}
 							</p>
@@ -149,7 +142,7 @@ export const ModuleCard: React.FC<ModuleCardProps> = ({
 						<div className="mt-2.5 flex items-center gap-4 text-xs font-medium text-slate-500 dark:text-slate-400">
 							<span className="inline-flex items-center gap-1.5">
 								<BookOpen className="size-3.5 text-blue-500" />
-								{contents.length} Konten Pembelajaran
+								{pages.length} Halaman Bab
 							</span>
 						</div>
 					</div>
@@ -163,10 +156,10 @@ export const ModuleCard: React.FC<ModuleCardProps> = ({
 						variant="outline"
 						onClick={() => onAddContent(module)}
 						className="h-8 gap-1.5 rounded-lg border-blue-200 text-xs font-semibold text-blue-600 hover:bg-blue-50 dark:border-blue-900 dark:text-blue-400 dark:hover:bg-blue-950"
-						title="Tambah Konten Materi"
+						title="Tambah Halaman"
 					>
 						<Plus className="size-3.5" />
-						<span>Materi</span>
+						<span>Halaman</span>
 					</Button>
 
 					<Button
@@ -229,115 +222,132 @@ export const ModuleCard: React.FC<ModuleCardProps> = ({
 				</div>
 			</div>
 
-			{/* Expandable Module Contents Section */}
+			{/* Expanded book reader. Each module content is one page in the chapter. */}
 			{isExpanded && (
-				<div className="border-t border-slate-100 bg-slate-50/70 p-5 dark:border-slate-800/80 dark:bg-slate-950/40">
-					<div className="flex items-center justify-between mb-3">
-						<h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-							Daftar Konten / Materi Pembelajaran ({contents.length})
-						</h4>
-
+				<div className="border-t border-slate-200 bg-slate-100/80 p-4 dark:border-slate-800 dark:bg-slate-950/70 sm:p-6">
+					<div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+						<div>
+							<p className="text-[10px] font-bold uppercase tracking-[0.2em] text-blue-600 dark:text-blue-400">
+								Pembaca Bab
+							</p>
+							<p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+								{pages.length} halaman dalam bab ini
+							</p>
+						</div>
 						<Button
 							type="button"
 							size="sm"
 							variant="outline"
 							onClick={() => onAddContent(module)}
-							className="h-7 gap-1 rounded-md text-[11px] font-semibold text-blue-600 dark:text-blue-400"
+							className="h-8 gap-1.5 rounded-lg border-blue-200 text-xs font-semibold text-blue-600 dark:border-blue-900 dark:text-blue-400"
 						>
-							<Plus className="size-3" />
-							<span>Tambah Konten</span>
+							<Plus className="size-3.5" />
+							<span>Tambah Halaman</span>
 						</Button>
 					</div>
 
-					{contents.length === 0 ? (
-						<div className="rounded-xl border border-dashed border-slate-200 bg-white p-6 text-center dark:border-slate-800 dark:bg-slate-900">
-							<FileText className="mx-auto size-8 text-slate-300 dark:text-slate-600" />
-							<p className="mt-2 text-xs font-semibold text-slate-700 dark:text-slate-300">
-								Belum ada konten materi pada modul ini
-							</p>
-							<p className="mt-0.5 text-[11px] text-slate-400 dark:text-slate-500">
-								Tambahkan materi bacaan, video panduan, slide PDF, atau tautan
-								tugas pembelajaran.
-							</p>
-							<Button
-								type="button"
-								size="sm"
-								onClick={() => onAddContent(module)}
-								className="mt-3 h-8 gap-1.5 rounded-lg bg-blue-600 text-xs font-semibold text-white hover:bg-blue-700"
-							>
-								<Plus className="size-3.5" />
-								<span>Tambah Konten Pertama</span>
-							</Button>
-						</div>
-					) : (
-						<div className="space-y-2.5">
-							{contents.map((item) => {
-								const badge = getContentTypeBadge(item.contentType);
-								const BadgeIcon = badge.icon;
-
-								return (
-									<div
-										key={item.id}
-										className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm transition hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900 sm:flex-row sm:items-center sm:justify-between"
-									>
-										<div className="flex items-start gap-3 min-w-0">
-											<span className="flex size-7 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-[11px] font-mono font-semibold text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
-												{item.sortOrder ?? "-"}
-											</span>
-
-											<div className="min-w-0 flex-1">
-												<div className="flex flex-wrap items-center gap-2">
-													<span
-														className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-semibold ${badge.className}`}
-													>
-														<BadgeIcon className="size-3" />
-														{badge.label}
-													</span>
-													<span className="truncate text-xs font-bold text-slate-900 dark:text-slate-100 sm:text-sm">
-														{item.title}
-													</span>
-												</div>
-
-												{item.content && (
-													<p className="mt-1 line-clamp-2 text-xs text-slate-500 dark:text-slate-400">
-														{item.content}
-													</p>
-												)}
-											</div>
-										</div>
-
-										<div className="flex items-center gap-1.5 self-end sm:self-center">
-											<Button
-												type="button"
-												size="sm"
-												variant="ghost"
-												onClick={() => onEditContent(item, module)}
-												className="h-7 px-2 text-xs text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
-												title="Edit Konten"
-												aria-label="Edit Konten"
-											>
-												<Edit2 className="size-3.5" />
-												<span className="ml-1 hidden sm:inline">Ubah</span>
-											</Button>
-
-											<Button
-												type="button"
-												size="sm"
-												variant="ghost"
-												onClick={() => onDeleteContent(item, module)}
-												className="h-7 px-2 text-xs text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950/40"
-												title="Hapus Konten"
-												aria-label="Hapus Konten"
-											>
-												<Trash2 className="size-3.5" />
-												<span className="ml-1 hidden sm:inline">Hapus</span>
-											</Button>
-										</div>
+					<div className="mx-auto max-w-4xl overflow-hidden rounded-xl border border-amber-200 bg-[#fffdf7] shadow-[0_18px_50px_-28px_rgba(15,23,42,0.55)] dark:border-amber-900/50 dark:bg-[#f7f0df]">
+						<div className="grid min-h-[360px] md:grid-cols-[18px_minmax(0,1fr)]">
+							<div className="hidden bg-gradient-to-r from-amber-900/20 via-amber-800/10 to-transparent md:block" />
+							<div className="flex min-w-0 flex-col px-6 py-7 text-stone-800 sm:px-10 sm:py-9">
+								<div className="flex items-center justify-between gap-4 border-b border-amber-900/15 pb-4 text-[10px] font-semibold uppercase tracking-[0.16em] text-stone-500">
+									<span className="truncate">{module.title}</span>
+									<span className="shrink-0">Bab {module.display_order ?? "-"}</span>
+								</div>
+								{activePage ? (
+									<>
+										<h4 className="mt-6 font-serif text-2xl font-bold leading-tight sm:text-3xl">
+											{activePage.title}
+										</h4>
+										<div
+											className="prose prose-stone mt-5 max-w-none flex-1 whitespace-pre-wrap font-serif text-[15px] leading-8 [&_a]:text-blue-700 [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:border-amber-700/40 [&_blockquote]:pl-4 [&_h1]:font-serif [&_h2]:font-serif [&_h3]:font-serif [&_li]:my-1 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-3 [&_pre]:overflow-x-auto [&_pre]:rounded [&_pre]:bg-stone-900 [&_pre]:p-3 [&_pre]:font-mono [&_pre]:text-sm [&_pre]:text-stone-100 [&_ul]:list-disc [&_ul]:pl-6"
+											dangerouslySetInnerHTML={{
+												__html: sanitizeBookContent(activePage.content),
+											}}
+										/>
+									</>
+								) : (
+									<div className="flex flex-1 flex-col items-center justify-center py-12 text-center">
+										<FileText className="size-9 text-amber-700/50" />
+										<p className="mt-3 font-serif text-lg font-semibold">
+											Bab ini belum memiliki halaman
+										</p>
+										<p className="mt-1 max-w-sm text-sm text-stone-500">
+											Tambahkan halaman pertama untuk mulai menyusun isi bab ini.
+										</p>
 									</div>
-								);
-							})}
+								)}
+								<div className="mt-8 flex items-center justify-between border-t border-amber-900/15 pt-4">
+									{activeContent ? (
+										<div className="flex gap-1">
+											<Button
+												type="button"
+												size="sm"
+												variant="ghost"
+												onClick={() => onEditContent(activeContent, module)}
+												aria-label="Ubah halaman"
+											>
+												<Edit2 className="size-4" />
+											</Button>
+											<Button
+												type="button"
+												size="sm"
+												variant="ghost"
+												onClick={() => onDeleteContent(activeContent, module)}
+												aria-label="Hapus halaman"
+											>
+												<Trash2 className="size-4" />
+											</Button>
+										</div>
+									) : (
+										<span className="text-[11px] text-stone-400">
+											Halaman pembuka bab
+										</span>
+									)}
+									<span className="font-serif text-xs italic text-stone-500">
+										{visiblePageIndex + 1} / {pageCount}
+									</span>
+								</div>
+							</div>
 						</div>
-					)}
+					</div>
+
+					<div className="mx-auto mt-4 flex max-w-4xl items-center justify-between">
+						<Button
+							type="button"
+							variant="outline"
+							disabled={visiblePageIndex <= 0}
+							onClick={() => setPageIndex((current) => Math.max(current - 1, 0))}
+							className="gap-1.5"
+						>
+							<ChevronLeft className="size-4" />
+							Sebelumnya
+						</Button>
+						<div className="flex items-center gap-1.5">
+							{pages.map((page, index) => (
+								<button
+									key={page.id}
+									type="button"
+									onClick={() => setPageIndex(index)}
+									aria-label={`Buka halaman ${index + 1}`}
+									aria-current={visiblePageIndex === index ? "page" : undefined}
+									className={`size-2 rounded-full transition ${visiblePageIndex === index ? "bg-blue-600" : "bg-slate-300 hover:bg-slate-400 dark:bg-slate-600"}`}
+								/>
+							))}
+						</div>
+						<Button
+							type="button"
+							variant="outline"
+							disabled={visiblePageIndex >= pages.length - 1}
+							onClick={() =>
+								setPageIndex((current) => Math.min(current + 1, pages.length - 1))
+							}
+							className="gap-1.5"
+						>
+							Berikutnya
+							<ChevronRight className="size-4" />
+						</Button>
+					</div>
 				</div>
 			)}
 		</div>
