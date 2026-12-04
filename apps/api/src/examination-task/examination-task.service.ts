@@ -63,19 +63,31 @@ export class ExaminationTaskService {
   ): Promise<ExaminationTask> {
     const institutionId = await this.institutionIdFor(user.sub);
     await this.requireExamination(examinationId, institutionId);
+    if (data.assignmentTypeId) {
+      await this.requireAssignmentType(data.assignmentTypeId);
+    }
     if (data.fileId) {
       await this.requireFile(data.fileId);
     }
     return this.repository.create({
       createdBy: user.sub,
       examinationId,
+      ...(data.assignmentTypeId !== undefined && {
+        assignmentTypeId: data.assignmentTypeId,
+      }),
       title: data.title,
       ...(data.instructions !== undefined && {
         instructions: data.instructions,
       }),
       ...(data.fileId !== undefined && { fileId: data.fileId }),
+      ...(data.scheduledAt !== undefined && {
+        scheduledAt: data.scheduledAt ? new Date(data.scheduledAt) : null,
+      }),
       ...(data.dueDate !== undefined && {
         dueDate: data.dueDate ? new Date(data.dueDate) : null,
+      }),
+      ...(data.durationMinutes !== undefined && {
+        durationMinutes: data.durationMinutes,
       }),
       ...(data.maximumScore !== undefined && {
         maximumScore: data.maximumScore,
@@ -97,18 +109,30 @@ export class ExaminationTaskService {
       examinationId,
     );
     if (!current) throw new NotFoundException("Tugas ujian tidak ditemukan.");
+    if (data.assignmentTypeId) {
+      await this.requireAssignmentType(data.assignmentTypeId);
+    }
     if (data.fileId) {
       await this.requireFile(data.fileId);
     }
     return this.repository.update(taskId, {
       updatedBy: user.sub,
+      ...(data.assignmentTypeId !== undefined && {
+        assignmentTypeId: data.assignmentTypeId,
+      }),
       ...(data.title !== undefined && { title: data.title }),
       ...(data.instructions !== undefined && {
         instructions: data.instructions,
       }),
       ...(data.fileId !== undefined && { fileId: data.fileId }),
+      ...(data.scheduledAt !== undefined && {
+        scheduledAt: data.scheduledAt ? new Date(data.scheduledAt) : null,
+      }),
       ...(data.dueDate !== undefined && {
         dueDate: data.dueDate ? new Date(data.dueDate) : null,
+      }),
+      ...(data.durationMinutes !== undefined && {
+        durationMinutes: data.durationMinutes,
       }),
       ...(data.maximumScore !== undefined && {
         maximumScore: data.maximumScore,
@@ -185,6 +209,16 @@ export class ExaminationTaskService {
     });
     if (!file) {
       throw new NotFoundException("Berkas lampiran tidak ditemukan.");
+    }
+  }
+
+  private async requireAssignmentType(assignmentTypeId: string): Promise<void> {
+    const assignmentType = await this.prisma.client.assignmentTypes.findFirst({
+      where: { id: assignmentTypeId, deleted_at: null },
+      select: { id: true },
+    });
+    if (!assignmentType) {
+      throw new NotFoundException("Jenis tugas tidak ditemukan.");
     }
   }
 }

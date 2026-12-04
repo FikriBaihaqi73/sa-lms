@@ -58,6 +58,9 @@ describe("ExaminationTaskDialog", () => {
 			<ExaminationTaskDialog
 				open
 				item={null}
+				assignmentTypes={[
+					{ id: "11111111-1111-4111-8111-111111111111", name: "UTS" },
+				]}
 				isSaving={false}
 				onClose={vi.fn()}
 				onSave={onSave}
@@ -67,8 +70,17 @@ describe("ExaminationTaskDialog", () => {
 		fireEvent.change(screen.getByLabelText(/Judul Tugas Ujian/), {
 			target: { value: "Soal Praktik REST API" },
 		});
+		fireEvent.change(screen.getByLabelText("Jenis Tugas"), {
+			target: { value: "11111111-1111-4111-8111-111111111111" },
+		});
 		fireEvent.change(screen.getByLabelText(/Instruksi/), {
 			target: { value: "Buat endpoint sesuai dokumentasi" },
+		});
+		fireEvent.change(screen.getByLabelText("Durasi (menit)"), {
+			target: { value: "90" },
+		});
+		fireEvent.change(screen.getByLabelText("Nilai Maksimum"), {
+			target: { value: "100" },
 		});
 
 		const fileInput = document.getElementById(
@@ -88,7 +100,7 @@ describe("ExaminationTaskDialog", () => {
 		fireEvent.click(screen.getByLabelText("Publikasikan Tugas Ujian"));
 		fireEvent.submit(
 			screen
-				.getByRole("button", { name: "Tambah Tugas Ujian" })
+				.getByRole("button", { name: "Simpan Tugas Ujian" })
 				.closest("form") as HTMLFormElement,
 		);
 
@@ -96,8 +108,11 @@ describe("ExaminationTaskDialog", () => {
 		expect(onSave).toHaveBeenCalledWith(
 			expect.objectContaining({
 				title: "Soal Praktik REST API",
+				assignmentTypeId: "11111111-1111-4111-8111-111111111111",
 				instructions: "Buat endpoint sesuai dokumentasi",
 				fileId: "file-99",
+				durationMinutes: 90,
+				maximumScore: 100,
 				isPublished: true,
 			}),
 		);

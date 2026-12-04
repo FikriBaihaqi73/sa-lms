@@ -10,8 +10,9 @@ model AssignmentTypes {
   description String? @db.Text
 
   // relations
-  assignments  Assignments[]
-  examinations Examinations[]
+  assignments      Assignments[]
+  examinations     Examinations[]
+  examinationTasks ExaminationTasks[]
 
   @@index([name])
 }

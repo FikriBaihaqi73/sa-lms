@@ -31,7 +31,6 @@ import type {
 	ExaminationClassSubjectOption,
 	ExaminationStatusFilter,
 } from "../types";
-import { combineExaminationDateTime } from "../utils/examination-date-time";
 import { DeleteExaminationDialog } from "./DeleteExaminationDialog";
 import { ExaminationDialog } from "./ExaminationDialog";
 import { ExaminationFilter } from "./examination-filter";
@@ -213,29 +212,43 @@ export function ExaminationsPage() {
 
 	const handleSave = async (values: ExaminationFormValues) => {
 		setFieldError(null);
-		const { examinationDate, examinationTime, ...formValues } = values;
-		const input = {
-			...formValues,
-			assignmentTypeId: values.assignmentTypeId || undefined,
-			examinationDate: combineExaminationDateTime(
-				examinationDate ?? "",
-				examinationTime ?? "",
-			),
-		};
 		try {
 			if (editing) {
-				await updateMutation.mutateAsync({ id: editing.id, input });
+				await updateMutation.mutateAsync({
+					id: editing.id,
+					input: {
+						classSubjectId: values.classSubjectId,
+						title: values.title,
+						description: values.description || undefined,
+					},
+				});
+				setEditing(undefined);
+				toast.success("Ujian berhasil diperbarui.");
+			} else if (values.isBulkMode) {
+				const res = await createMutation.mutateAsync({
+					applyToAllClasses: true,
+					academicYearId: values.academicYearId || "all",
+					subjectId: values.subjectId,
+					title: values.title,
+					description: values.description || undefined,
+				});
+				setEditing(undefined);
+				if (res && "createdCount" in res) {
+					toast.success(
+						`Berhasil menambahkan ujian untuk ${res.createdCount} kelas.`,
+					);
+				} else {
+					toast.success("Ujian berhasil ditambahkan.");
+				}
 			} else {
 				await createMutation.mutateAsync({
-					...input,
 					classSubjectId: values.classSubjectId,
 					title: values.title,
+					description: values.description || undefined,
 				});
+				setEditing(undefined);
+				toast.success("Ujian berhasil ditambahkan.");
 			}
-			setEditing(undefined);
-			toast.success(
-				editing ? "Ujian berhasil diperbarui." : "Ujian berhasil ditambahkan.",
-			);
 		} catch (error) {
 			if (
 				error instanceof ApiError &&
@@ -557,7 +570,6 @@ export function ExaminationsPage() {
 					academicYears={academicYears}
 					classes={allClasses}
 					classSubjects={allClassSubjectOptions}
-					assignmentTypes={typesQuery.data ?? []}
 					isSaving={createMutation.isPending || updateMutation.isPending}
 					fieldError={fieldError}
 					onFieldChange={() => setFieldError(null)}

@@ -28,14 +28,18 @@ const mockUseExaminationTasks = vi.fn((..._args: unknown[]) => ({
 			{
 				id: "task-1",
 				examinationId: "exam-1",
+				assignmentTypeId: "type-1",
 				title: "Soal Praktik Web API",
 				instructions: "Buat endpoint CRUD sesuai spesifikasi",
 				fileId: "file-1",
+				scheduledAt: "2026-12-10T10:00:00.000Z",
 				dueDate: "2026-12-10T10:00:00.000Z",
+				durationMinutes: 90,
 				maximumScore: 100,
 				isPublished: false,
 				createdAt: "2026-12-01T00:00:00.000Z",
 				updatedAt: "2026-12-01T00:00:00.000Z",
+				assignmentType: { id: "type-1", name: "UTS" },
 				file: {
 					id: "file-1",
 					originalName: "soal-praktik.pdf",
@@ -53,6 +57,12 @@ const mockUseExaminationTasks = vi.fn((..._args: unknown[]) => ({
 	isPending: false,
 	isError: false,
 	refetch: vi.fn(),
+}));
+
+vi.mock("@/features/assignment-types/hooks/useAssignmentTypes", () => ({
+	useAssignmentTypes: () => ({
+		data: [{ id: "type-1", name: "UTS" }],
+	}),
 }));
 
 vi.mock("./hooks", () => ({

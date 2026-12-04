@@ -15,6 +15,7 @@ import {
 	DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { ApiError } from "@/lib/api";
 import {
@@ -36,9 +37,20 @@ const examinationTaskFormSchema = z
 			.trim()
 			.min(3, "Judul tugas ujian minimal 3 karakter.")
 			.max(255, "Judul tugas ujian maksimal 255 karakter."),
+		assignmentTypeId: z
+			.string()
+			.uuid("Jenis tugas tidak valid.")
+			.optional()
+			.or(z.literal("")),
 		instructions: z.string().optional(),
-		dueDate: z.string().optional(),
-		dueTime: z.string().optional(),
+		scheduledDate: z.string().optional(),
+		scheduledTime: z.string().optional(),
+		durationMinutes: z
+			.number()
+			.int("Durasi harus berupa bilangan bulat.")
+			.min(1, "Durasi minimal 1 menit.")
+			.max(2147483647, "Durasi melebihi batas teknis.")
+			.optional(),
 		maximumScore: z
 			.number()
 			.min(0, "Nilai maksimum tidak boleh negatif.")
@@ -46,13 +58,13 @@ const examinationTaskFormSchema = z
 			.optional(),
 		isPublished: z.boolean(),
 	})
-	.refine((data) => !(data.dueDate && !data.dueTime), {
-		message: "Jam tenggat wajib diisi jika tanggal dipilih.",
-		path: ["dueTime"],
+	.refine((data) => !(data.scheduledDate && !data.scheduledTime), {
+		message: "Jam pelaksanaan wajib diisi jika tanggal dipilih.",
+		path: ["scheduledTime"],
 	})
-	.refine((data) => !(!data.dueDate && data.dueTime), {
-		message: "Tanggal tenggat wajib diisi jika jam dipilih.",
-		path: ["dueDate"],
+	.refine((data) => !(!data.scheduledDate && data.scheduledTime), {
+		message: "Tanggal pelaksanaan wajib diisi jika jam dipilih.",
+		path: ["scheduledDate"],
 	});
 
 type ExaminationTaskFormValues = z.infer<typeof examinationTaskFormSchema>;
@@ -60,6 +72,7 @@ type ExaminationTaskFormValues = z.infer<typeof examinationTaskFormSchema>;
 interface ExaminationTaskDialogProps {
 	open: boolean;
 	item?: ExaminationTask | null;
+	assignmentTypes?: { id: string; name: string }[];
 	isSaving: boolean;
 	onClose: () => void;
 	onSave: (input: ExaminationTaskInput) => Promise<void>;
@@ -67,6 +80,8 @@ interface ExaminationTaskDialogProps {
 
 const controlInputClass =
 	"h-10 rounded-xl border-slate-200 bg-slate-50 text-sm text-slate-800 placeholder:text-slate-400 focus:border-blue-500 focus-visible:ring-0 dark:border-slate-700/60 dark:bg-[#0c1322] dark:text-slate-200 dark:placeholder:text-slate-500";
+const controlSelectClass =
+	"h-10 rounded-xl border-slate-200 bg-slate-50 text-sm text-slate-800 focus:border-blue-500 focus-visible:ring-0 dark:border-slate-700/60 dark:bg-[#0c1322] dark:text-slate-200";
 
 const ALLOWED_FILE_EXTENSIONS = new Set([
 	".pdf",
@@ -99,6 +114,7 @@ function openNativePicker(event: MouseEvent<HTMLInputElement>) {
 export function ExaminationTaskDialog({
 	open,
 	item,
+	assignmentTypes = [],
 	isSaving,
 	onClose,
 	onSave,
@@ -120,9 +136,11 @@ export function ExaminationTaskDialog({
 		resolver: zodResolver(examinationTaskFormSchema),
 		defaultValues: {
 			title: "",
+			assignmentTypeId: "",
 			instructions: "",
-			dueDate: "",
-			dueTime: "",
+			scheduledDate: "",
+			scheduledTime: "",
+			durationMinutes: undefined,
 			maximumScore: undefined,
 			isPublished: false,
 		},
@@ -132,13 +150,15 @@ export function ExaminationTaskDialog({
 
 	useEffect(() => {
 		if (!open) return;
-		const dt = splitExaminationDateTime(item?.dueDate);
+		const dt = splitExaminationDateTime(item?.scheduledAt ?? item?.dueDate);
 		setAttachedFile(item?.file ?? null);
 		reset({
 			title: item?.title ?? "",
+			assignmentTypeId: item?.assignmentTypeId ?? "",
 			instructions: item?.instructions ?? "",
-			dueDate: dt.date,
-			dueTime: dt.time,
+			scheduledDate: dt.date,
+			scheduledTime: dt.time,
+			durationMinutes: item?.durationMinutes ?? undefined,
 			maximumScore: item?.maximumScore ?? undefined,
 			isPublished: item?.isPublished ?? false,
 		});
@@ -182,15 +202,18 @@ export function ExaminationTaskDialog({
 	};
 
 	const submitForm = async (values: ExaminationTaskFormValues) => {
-		const combinedDueDate =
-			values.dueDate && values.dueTime
-				? combineExaminationDateTime(values.dueDate, values.dueTime)
+		const combinedScheduledAt =
+			values.scheduledDate && values.scheduledTime
+				? combineExaminationDateTime(values.scheduledDate, values.scheduledTime)
 				: null;
 		await onSave({
 			title: values.title.trim(),
+			assignmentTypeId: values.assignmentTypeId || null,
 			instructions: values.instructions?.trim() || null,
 			fileId: attachedFile?.id ?? null,
-			dueDate: combinedDueDate ?? null,
+			scheduledAt: combinedScheduledAt ?? null,
+			durationMinutes:
+				values.durationMinutes !== undefined ? values.durationMinutes : null,
 			maximumScore:
 				values.maximumScore !== undefined ? values.maximumScore : null,
 			isPublished: values.isPublished,
@@ -199,13 +222,13 @@ export function ExaminationTaskDialog({
 
 	return (
 		<Dialog open={open} onOpenChange={(value) => !value && onClose()}>
-			<DialogContent className="flex max-h-[90vh] flex-col gap-0 overflow-hidden border-slate-200 bg-white p-0 text-slate-900 dark:border-slate-800/80 dark:bg-[#111927] dark:text-slate-100 sm:max-w-lg">
+			<DialogContent className="flex max-h-[90vh] flex-col gap-0 overflow-hidden border-slate-200 bg-white p-0 text-slate-900 dark:border-slate-800/80 dark:bg-[#111927] dark:text-slate-100 sm:max-w-xl">
 				<DialogHeader className="shrink-0 border-b border-slate-200 px-6 py-4 dark:border-slate-800/80">
 					<DialogTitle className="text-slate-900 dark:text-white">
 						{item ? "Ubah Tugas Ujian" : "Tambah Tugas Ujian"}
 					</DialogTitle>
 					<DialogDescription className="text-slate-500 dark:text-slate-400">
-						Kelola instruksi, berkas soal, tenggat waktu, dan status publikasi
+						Kelola detail pelaksanaan, berkas soal, jadwal, dan status publikasi
 						tugas ujian.
 					</DialogDescription>
 				</DialogHeader>
@@ -215,21 +238,50 @@ export function ExaminationTaskDialog({
 					onSubmit={handleSubmit(submitForm)}
 				>
 					<div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-4">
-						<div className="space-y-1 text-sm text-slate-800 dark:text-slate-200">
-							<label htmlFor="task_title" className="block font-medium">
-								Judul Tugas Ujian <span className="text-rose-500">*</span>
-							</label>
-							<Input
-								id="task_title"
-								placeholder="Contoh: Soal Praktik Web API"
-								className={controlInputClass}
-								{...register("title")}
-							/>
-							{errors.title && (
-								<span className="text-xs text-rose-500">
-									{errors.title.message}
-								</span>
-							)}
+						{/* Baris 1: Judul Tugas Ujian * | Jenis Tugas */}
+						<div className="grid gap-4 sm:grid-cols-2">
+							<div className="space-y-1 text-sm text-slate-800 dark:text-slate-200">
+								<label htmlFor="task_title" className="block font-medium">
+									Judul Tugas Ujian <span className="text-rose-500">*</span>
+								</label>
+								<Input
+									id="task_title"
+									placeholder="Contoh: Soal Praktik Web API"
+									className={controlInputClass}
+									{...register("title")}
+								/>
+								{errors.title && (
+									<span className="text-xs text-rose-500">
+										{errors.title.message}
+									</span>
+								)}
+							</div>
+
+							<div className="space-y-1 text-sm text-slate-800 dark:text-slate-200">
+								<label
+									htmlFor="task_assignment_type"
+									className="block font-medium"
+								>
+									Jenis Tugas
+								</label>
+								<Select
+									id="task_assignment_type"
+									className={controlSelectClass}
+									{...register("assignmentTypeId")}
+								>
+									<option value="">Tanpa jenis tugas</option>
+									{assignmentTypes.map((typeOption) => (
+										<option key={typeOption.id} value={typeOption.id}>
+											{typeOption.name}
+										</option>
+									))}
+								</Select>
+								{errors.assignmentTypeId && (
+									<span className="text-xs text-rose-500">
+										{errors.assignmentTypeId.message}
+									</span>
+								)}
+							</div>
 						</div>
 
 						<div className="space-y-1 text-sm text-slate-800 dark:text-slate-200">
@@ -329,66 +381,101 @@ export function ExaminationTaskDialog({
 							)}
 						</div>
 
+						{/* Baris 4: Tanggal Pelaksanaan | Jam Pelaksanaan */}
 						<div className="grid gap-4 sm:grid-cols-2">
 							<div className="space-y-1 text-sm text-slate-800 dark:text-slate-200">
-								<label htmlFor="task_due_date" className="block font-medium">
-									Tanggal Tenggat (Opsional)
+								<label
+									htmlFor="task_scheduled_date"
+									className="block font-medium"
+								>
+									Tanggal Pelaksanaan
 								</label>
 								<Input
-									id="task_due_date"
+									id="task_scheduled_date"
 									type="date"
 									onClick={openNativePicker}
 									className={`${controlInputClass} [color-scheme:light] dark:[color-scheme:dark]`}
-									{...register("dueDate")}
+									{...register("scheduledDate")}
 								/>
-								{errors.dueDate && (
+								{errors.scheduledDate && (
 									<span className="text-xs text-rose-500">
-										{errors.dueDate.message}
+										{errors.scheduledDate.message}
 									</span>
 								)}
 							</div>
 
 							<div className="space-y-1 text-sm text-slate-800 dark:text-slate-200">
-								<label htmlFor="task_due_time" className="block font-medium">
-									Jam Tenggat (Opsional)
+								<label
+									htmlFor="task_scheduled_time"
+									className="block font-medium"
+								>
+									Jam Pelaksanaan
 								</label>
 								<Input
-									id="task_due_time"
+									id="task_scheduled_time"
 									type="time"
 									onClick={openNativePicker}
 									className={`${controlInputClass} [color-scheme:light] dark:[color-scheme:dark]`}
-									{...register("dueTime")}
+									{...register("scheduledTime")}
 								/>
-								{errors.dueTime && (
+								{errors.scheduledTime && (
 									<span className="text-xs text-rose-500">
-										{errors.dueTime.message}
+										{errors.scheduledTime.message}
 									</span>
 								)}
 							</div>
 						</div>
 
-						<div className="space-y-1 text-sm text-slate-800 dark:text-slate-200">
-							<label htmlFor="task_max_score" className="block font-medium">
-								Nilai Maksimum (Opsional)
-							</label>
-							<Input
-								id="task_max_score"
-								type="number"
-								min="0"
-								max="1000"
-								step="0.01"
-								placeholder="100"
-								className={controlInputClass}
-								{...register("maximumScore", {
-									setValueAs: (value: string) =>
-										value === "" ? undefined : Number(value),
-								})}
-							/>
-							{errors.maximumScore && (
-								<span className="text-xs text-rose-500">
-									{errors.maximumScore.message}
-								</span>
-							)}
+						{/* Baris 5: Durasi (menit) | Nilai Maksimum */}
+						<div className="grid gap-4 sm:grid-cols-2">
+							<div className="space-y-1 text-sm text-slate-800 dark:text-slate-200">
+								<label
+									htmlFor="task_duration_minutes"
+									className="block font-medium"
+								>
+									Durasi (menit)
+								</label>
+								<Input
+									id="task_duration_minutes"
+									type="number"
+									min="1"
+									placeholder="90"
+									className={controlInputClass}
+									{...register("durationMinutes", {
+										setValueAs: (value: string) =>
+											value === "" ? undefined : Number(value),
+									})}
+								/>
+								{errors.durationMinutes && (
+									<span className="text-xs text-rose-500">
+										{errors.durationMinutes.message}
+									</span>
+								)}
+							</div>
+
+							<div className="space-y-1 text-sm text-slate-800 dark:text-slate-200">
+								<label htmlFor="task_max_score" className="block font-medium">
+									Nilai Maksimum
+								</label>
+								<Input
+									id="task_max_score"
+									type="number"
+									min="0"
+									max="1000"
+									step="0.01"
+									placeholder="100"
+									className={controlInputClass}
+									{...register("maximumScore", {
+										setValueAs: (value: string) =>
+											value === "" ? undefined : Number(value),
+									})}
+								/>
+								{errors.maximumScore && (
+									<span className="text-xs text-rose-500">
+										{errors.maximumScore.message}
+									</span>
+								)}
+							</div>
 						</div>
 
 						<div className="flex items-start justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-[#0b1120]/60">
@@ -431,11 +518,7 @@ export function ExaminationTaskDialog({
 							disabled={isSaving || uploadMutation.isPending}
 							className="rounded-xl bg-blue-600 text-white hover:bg-blue-500"
 						>
-							{isSaving
-								? "Menyimpan..."
-								: item
-									? "Simpan Perubahan"
-									: "Tambah Tugas Ujian"}
+							{isSaving ? "Menyimpan..." : "Simpan Tugas Ujian"}
 						</Button>
 					</DialogFooter>
 				</form>

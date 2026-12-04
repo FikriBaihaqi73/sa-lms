@@ -7,23 +7,23 @@ import {
 export interface CreateExaminationInput {
   createdBy: string;
   classSubjectId: string;
-  assignmentTypeId?: string;
+  assignmentTypeId?: string | null;
   title: string;
-  description?: string;
-  examinationDate?: Date;
-  duration?: number;
-  maximumScore?: number;
+  description?: string | null;
+  examinationDate?: Date | null;
+  duration?: number | null;
+  maximumScore?: number | null;
 }
 
 export interface UpdateExaminationInput {
   updatedBy?: string;
   classSubjectId?: string;
-  assignmentTypeId?: string;
+  assignmentTypeId?: string | null;
   title?: string;
-  description?: string;
-  examinationDate?: Date;
-  duration?: number;
-  maximumScore?: number;
+  description?: string | null;
+  examinationDate?: Date | null;
+  duration?: number | null;
+  maximumScore?: number | null;
 }
 
 export interface ExaminationSearchInput {
@@ -61,6 +61,11 @@ export interface ExaminationPaginationResult {
   };
 }
 
+export interface BulkCreateExaminationResult {
+  createdCount: number;
+  items: ExaminationResponse[];
+}
+
 export class ExaminationRepository {
   constructor(private readonly prisma: PrismaClient) {}
 
@@ -96,6 +101,47 @@ export class ExaminationRepository {
       select: examinationSelect,
     });
     return this.toResponse(result);
+  }
+
+  async createManyForClassSubjects(
+    classSubjectIds: string[],
+    data: Omit<CreateExaminationInput, "classSubjectId">,
+  ): Promise<BulkCreateExaminationResult> {
+    const items = await this.prisma.$transaction(async (tx) => {
+      const created: ExaminationEntity[] = [];
+      for (const classSubjectId of classSubjectIds) {
+        const item = await tx.examinations.create({
+          data: {
+            title: data.title,
+            createdBy: data.createdBy,
+            classSubjectId,
+            ...(data.assignmentTypeId !== undefined && {
+              assignmentTypeId: data.assignmentTypeId,
+            }),
+            ...(data.description !== undefined && {
+              description: data.description,
+            }),
+            ...(data.examinationDate !== undefined && {
+              examinationDate: data.examinationDate,
+            }),
+            ...(data.duration !== undefined && {
+              duration: data.duration,
+            }),
+            ...(data.maximumScore !== undefined && {
+              maximumScore: data.maximumScore,
+            }),
+          },
+          select: examinationSelect,
+        });
+        created.push(item);
+      }
+      return created;
+    });
+
+    return {
+      createdCount: items.length,
+      items: items.map((item) => this.toResponse(item)),
+    };
   }
 
   async findById(

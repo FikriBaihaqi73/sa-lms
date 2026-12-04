@@ -18,28 +18,64 @@ const maximumScoreSchema = z
   .max(999.99, "Nilai maksimum tidak boleh lebih dari 999,99.")
   .describe("Nilai maksimum ujian");
 
-export const CreateExaminationSchema = z.object({
-  classSubjectId: z
-    .string()
-    .uuid("Mata pelajaran kelas wajib dipilih.")
-    .describe("ID mata pelajaran kelas yang terkait dengan ujian"),
-  assignmentTypeId: z
-    .string()
-    .uuid("Jenis tugas tidak valid.")
-    .optional()
-    .describe("ID jenis tugas ujian, jika ada"),
-  title: z
-    .string()
-    .min(1, "Judul ujian wajib diisi.")
-    .max(255, "Judul ujian maksimal 255 karakter.")
-    .describe("Judul ujian"),
-  description: z.string().optional().describe("Deskripsi ujian"),
-  examinationDate: isoDateTimeSchema
-    .optional()
-    .describe("Tanggal dan waktu ujian dalam format ISO 8601"),
-  duration: durationSchema.optional(),
-  maximumScore: maximumScoreSchema.optional(),
-});
+export const CreateExaminationSchema = z
+  .object({
+    classSubjectId: z
+      .string()
+      .uuid("Mata pelajaran kelas wajib dipilih.")
+      .optional()
+      .describe("ID mata pelajaran kelas yang terkait dengan ujian"),
+    applyToAllClasses: z
+      .boolean()
+      .optional()
+      .describe("Jika true, buat ujian massal untuk semua kelas pada cakupan"),
+    academicYearId: z
+      .union([z.literal("all"), z.string().uuid("Tahun ajaran tidak valid.")])
+      .optional()
+      .describe("ID tahun ajaran atau 'all' untuk mode pembuatan massal"),
+    subjectId: z
+      .string()
+      .uuid("Mata pelajaran wajib dipilih.")
+      .optional()
+      .describe("ID mata pelajaran untuk mode pembuatan massal"),
+    assignmentTypeId: z
+      .string()
+      .uuid("Jenis tugas tidak valid.")
+      .optional()
+      .nullable()
+      .describe("ID jenis tugas ujian, jika ada"),
+    title: z
+      .string()
+      .min(1, "Judul ujian wajib diisi.")
+      .max(255, "Judul ujian maksimal 255 karakter.")
+      .describe("Judul ujian"),
+    description: z.string().optional().nullable().describe("Deskripsi ujian"),
+    examinationDate: isoDateTimeSchema
+      .optional()
+      .nullable()
+      .describe("Tanggal dan waktu ujian dalam format ISO 8601"),
+    duration: durationSchema.optional().nullable(),
+    maximumScore: maximumScoreSchema.optional().nullable(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.applyToAllClasses) {
+      if (!data.subjectId) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["subjectId"],
+          message: "Mata pelajaran wajib dipilih untuk pembuatan massal.",
+        });
+      }
+      return;
+    }
+    if (!data.classSubjectId) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["classSubjectId"],
+        message: "Mata pelajaran kelas wajib dipilih.",
+      });
+    }
+  });
 
 export const UpdateExaminationSchema = z.object({
   classSubjectId: z
@@ -51,6 +87,7 @@ export const UpdateExaminationSchema = z.object({
     .string()
     .uuid("Jenis tugas tidak valid.")
     .optional()
+    .nullable()
     .describe("ID jenis tugas ujian, jika ada"),
   title: z
     .string()
@@ -58,12 +95,13 @@ export const UpdateExaminationSchema = z.object({
     .max(255, "Judul ujian maksimal 255 karakter.")
     .optional()
     .describe("Judul ujian"),
-  description: z.string().optional().describe("Deskripsi ujian"),
+  description: z.string().optional().nullable().describe("Deskripsi ujian"),
   examinationDate: isoDateTimeSchema
     .optional()
+    .nullable()
     .describe("Tanggal dan waktu ujian dalam format ISO 8601"),
-  duration: durationSchema.optional(),
-  maximumScore: maximumScoreSchema.optional(),
+  duration: durationSchema.optional().nullable(),
+  maximumScore: maximumScoreSchema.optional().nullable(),
 });
 
 export const ExaminationQuerySchema = z.object({

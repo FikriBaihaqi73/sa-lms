@@ -3,10 +3,13 @@ import type { Prisma } from "#generated/client";
 export const examinationTaskSelect = {
   id: true,
   examinationId: true,
+  assignmentTypeId: true,
   title: true,
   instructions: true,
   fileId: true,
+  scheduledAt: true,
   dueDate: true,
+  durationMinutes: true,
   maximumScore: true,
   isPublished: true,
   createdBy: true,
@@ -14,6 +17,12 @@ export const examinationTaskSelect = {
   createdAt: true,
   updatedAt: true,
   deletedAt: true,
+  assignmentType: {
+    select: {
+      id: true,
+      name: true,
+    },
+  },
   file: {
     select: {
       id: true,

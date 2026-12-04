@@ -11,14 +11,18 @@ export interface ExaminationTaskFile {
 export interface ExaminationTask {
 	id: string;
 	examinationId: string;
+	assignmentTypeId: string | null;
 	title: string;
 	instructions: string | null;
 	fileId: string | null;
+	scheduledAt: string | null;
 	dueDate: string | null;
+	durationMinutes: number | null;
 	maximumScore: number | null;
 	isPublished: boolean;
 	createdAt: string;
 	updatedAt: string;
+	assignmentType: { id: string; name: string } | null;
 	file: ExaminationTaskFile | null;
 }
 
@@ -50,9 +54,12 @@ export interface ExaminationTaskFilters {
 
 export interface ExaminationTaskInput {
 	title: string;
+	assignmentTypeId?: string | null;
 	instructions?: string | null;
 	fileId?: string | null;
+	scheduledAt?: string | null;
 	dueDate?: string | null;
+	durationMinutes?: number | null;
 	maximumScore?: number | null;
 	isPublished: boolean;
 }

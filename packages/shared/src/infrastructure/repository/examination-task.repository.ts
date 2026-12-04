@@ -8,20 +8,26 @@ import {
 export interface CreateExaminationTaskInput {
   createdBy: string;
   examinationId: string;
+  assignmentTypeId?: string | null;
   title: string;
   instructions?: string | null;
   fileId?: string | null;
+  scheduledAt?: Date | null;
   dueDate?: Date | null;
+  durationMinutes?: number | null;
   maximumScore?: number | null;
   isPublished?: boolean;
 }
 
 export interface UpdateExaminationTaskInput {
   updatedBy?: string;
+  assignmentTypeId?: string | null;
   title?: string;
   instructions?: string | null;
   fileId?: string | null;
+  scheduledAt?: Date | null;
   dueDate?: Date | null;
+  durationMinutes?: number | null;
   maximumScore?: number | null;
   isPublished?: boolean;
 }
@@ -141,12 +147,21 @@ export class ExaminationTaskRepository {
       data: {
         createdBy: data.createdBy,
         examinationId: data.examinationId,
+        ...(data.assignmentTypeId !== undefined && {
+          assignmentTypeId: data.assignmentTypeId,
+        }),
         title: data.title,
         ...(data.instructions !== undefined && {
           instructions: data.instructions,
         }),
         ...(data.fileId !== undefined && { fileId: data.fileId }),
+        ...(data.scheduledAt !== undefined && {
+          scheduledAt: data.scheduledAt,
+        }),
         ...(data.dueDate !== undefined && { dueDate: data.dueDate }),
+        ...(data.durationMinutes !== undefined && {
+          durationMinutes: data.durationMinutes,
+        }),
         ...(data.maximumScore !== undefined && {
           maximumScore: data.maximumScore,
         }),
@@ -165,12 +180,21 @@ export class ExaminationTaskRepository {
       where: { id },
       data: {
         ...(data.updatedBy !== undefined && { updatedBy: data.updatedBy }),
+        ...(data.assignmentTypeId !== undefined && {
+          assignmentTypeId: data.assignmentTypeId,
+        }),
         ...(data.title !== undefined && { title: data.title }),
         ...(data.instructions !== undefined && {
           instructions: data.instructions,
         }),
         ...(data.fileId !== undefined && { fileId: data.fileId }),
+        ...(data.scheduledAt !== undefined && {
+          scheduledAt: data.scheduledAt,
+        }),
         ...(data.dueDate !== undefined && { dueDate: data.dueDate }),
+        ...(data.durationMinutes !== undefined && {
+          durationMinutes: data.durationMinutes,
+        }),
         ...(data.maximumScore !== undefined && {
           maximumScore: data.maximumScore,
         }),

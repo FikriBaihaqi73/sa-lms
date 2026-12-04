@@ -13,6 +13,7 @@ describe("ExaminationTaskService", () => {
     profile: { findFirst: jest.fn() },
     examinations: { findFirst: jest.fn() },
     files: { findFirst: jest.fn() },
+    assignmentTypes: { findFirst: jest.fn() },
   };
   const repository = {
     findAllByExamination: jest.fn(),
@@ -32,18 +33,23 @@ describe("ExaminationTaskService", () => {
     });
     client.examinations.findFirst.mockResolvedValue({ id: "exam-1" });
     client.files.findFirst.mockResolvedValue({ id: "file-1" });
+    client.assignmentTypes.findFirst.mockResolvedValue({ id: "type-1" });
     service = new ExaminationTaskService(
       { client } as unknown as PrismaService,
       repository as unknown as ExaminationTaskRepository,
     );
   });
 
-  it("validates institution ownership and creates a task with fileId", async () => {
+  it("validates institution ownership and creates a task with execution fields and fileId", async () => {
     repository.create.mockResolvedValue({ id: "task-1" });
     const dto: CreateExaminationTaskDto = {
       title: "Soal Praktik Web API",
+      assignmentTypeId: "type-1",
       instructions: "Kerjakan sesuai petunjuk",
       fileId: "file-1",
+      scheduledAt: "2026-12-10T08:00:00.000Z",
+      durationMinutes: 90,
+      maximumScore: 100,
       isPublished: false,
     };
     await service.create("exam-1", dto, user);
@@ -55,6 +61,9 @@ describe("ExaminationTaskService", () => {
         }),
       }),
     );
+    expect(client.assignmentTypes.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: "type-1", deleted_at: null } }),
+    );
     expect(client.files.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({ where: { id: "file-1", deletedAt: null } }),
     );
@@ -62,8 +71,11 @@ describe("ExaminationTaskService", () => {
       expect.objectContaining({
         createdBy: "user-1",
         examinationId: "exam-1",
+        assignmentTypeId: "type-1",
         title: "Soal Praktik Web API",
         fileId: "file-1",
+        durationMinutes: 90,
+        maximumScore: 100,
         isPublished: false,
       }),
     );

@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   NotFoundException,
@@ -18,11 +19,12 @@ jest.mock("../prisma/prisma.service", () => ({
 describe("ExaminationService", () => {
   const client = {
     profile: { findFirst: jest.fn() },
-    classSubjects: { findFirst: jest.fn() },
+    classSubjects: { findFirst: jest.fn(), findMany: jest.fn() },
     assignmentTypes: { findFirst: jest.fn() },
   };
   const repository = {
     create: jest.fn(),
+    createManyForClassSubjects: jest.fn(),
     findAll: jest.fn(),
     findById: jest.fn(),
     stats: jest.fn(),
@@ -65,6 +67,104 @@ describe("ExaminationService", () => {
         }),
       }),
     );
+  });
+
+  it("bulk creates examinations for a specific academic year and all classes", async () => {
+    client.classSubjects.findMany.mockResolvedValue([
+      { id: "cs-1" },
+      { id: "cs-2" },
+    ]);
+    repository.createManyForClassSubjects.mockResolvedValue({
+      createdCount: 2,
+      items: [{ id: "exam-1" }, { id: "exam-2" }],
+    });
+
+    const result = await service.create(
+      {
+        applyToAllClasses: true,
+        academicYearId: "year-1",
+        subjectId: "subject-1",
+        title: "UTS Matematika",
+      },
+      user,
+    );
+
+    expect(client.classSubjects.findMany).toHaveBeenCalledWith({
+      where: {
+        deleted_at: null,
+        subject_id: "subject-1",
+        class: {
+          institution_id: "institution-1",
+          deleted_at: null,
+          academic_year_id: "year-1",
+        },
+      },
+      select: { id: true },
+    });
+    expect(repository.createManyForClassSubjects).toHaveBeenCalledWith(
+      ["cs-1", "cs-2"],
+      expect.objectContaining({
+        createdBy: "user-1",
+        title: "UTS Matematika",
+      }),
+    );
+    expect(result).toEqual({
+      createdCount: 2,
+      items: [{ id: "exam-1" }, { id: "exam-2" }],
+    });
+  });
+
+  it("bulk creates examinations across all active academic years when academicYearId is 'all'", async () => {
+    client.classSubjects.findMany.mockResolvedValue([
+      { id: "cs-1" },
+      { id: "cs-2" },
+      { id: "cs-3" },
+    ]);
+    repository.createManyForClassSubjects.mockResolvedValue({
+      createdCount: 3,
+      items: [{ id: "exam-1" }, { id: "exam-2" }, { id: "exam-3" }],
+    });
+
+    const result = await service.create(
+      {
+        applyToAllClasses: true,
+        academicYearId: "all",
+        subjectId: "subject-1",
+        title: "UAS Olahraga",
+      },
+      user,
+    );
+
+    expect(client.classSubjects.findMany).toHaveBeenCalledWith({
+      where: {
+        deleted_at: null,
+        subject_id: "subject-1",
+        class: {
+          institution_id: "institution-1",
+          deleted_at: null,
+          academic_year: { is_active: true, deleted_at: null },
+        },
+      },
+      select: { id: true },
+    });
+    expect(result).toEqual(expect.objectContaining({ createdCount: 3 }));
+  });
+
+  it("throws BadRequestException when bulk create finds no classes with the subject", async () => {
+    client.classSubjects.findMany.mockResolvedValue([]);
+
+    await expect(
+      service.create(
+        {
+          applyToAllClasses: true,
+          academicYearId: "all",
+          subjectId: "subject-1",
+          title: "UAS Olahraga",
+        },
+        user,
+      ),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(repository.createManyForClassSubjects).not.toHaveBeenCalled();
   });
 
   it("rejects an admin without an institution", async () => {

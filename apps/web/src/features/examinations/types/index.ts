@@ -61,8 +61,16 @@ export interface ExaminationStats {
 	withoutDate: number;
 }
 
+export interface BulkCreateExaminationResult {
+	createdCount: number;
+	items: Examination[];
+}
+
 export interface ExaminationInput {
-	classSubjectId: string;
+	classSubjectId?: string;
+	applyToAllClasses?: boolean;
+	academicYearId?: string;
+	subjectId?: string;
 	assignmentTypeId?: string;
 	title: string;
 	description?: string;

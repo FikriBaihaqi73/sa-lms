@@ -8,21 +8,26 @@ model ExaminationTasks {
   deletedAt DateTime? @map("deleted_at") @db.Timestamp
 
   // attributes
-  examinationId String    @map("examination_id") @db.Uuid
-  title         String    @db.VarChar(255)
-  instructions  String?   @db.Text
-  fileId        String?   @map("file_id") @db.Uuid
-  dueDate       DateTime? @map("due_date") @db.Timestamp
-  maximumScore  Decimal?  @map("maximum_score") @db.Decimal(5, 2)
-  isPublished   Boolean   @default(false) @map("is_published")
+  examinationId    String    @map("examination_id") @db.Uuid
+  assignmentTypeId String?   @map("assignment_type_id") @db.Uuid
+  title            String    @db.VarChar(255)
+  instructions     String?   @db.Text
+  fileId           String?   @map("file_id") @db.Uuid
+  scheduledAt      DateTime? @map("scheduled_at") @db.Timestamp
+  dueDate          DateTime? @map("due_date") @db.Timestamp
+  durationMinutes  Int?      @map("duration_minutes")
+  maximumScore     Decimal?  @map("maximum_score") @db.Decimal(5, 2)
+  isPublished      Boolean   @default(false) @map("is_published")
 
   // relations
-  examination Examinations @relation(fields: [examinationId], references: [id])
-  file        Files?       @relation(fields: [fileId], references: [id])
-  creator     Users?       @relation("ExaminationTaskCreatedBy", fields: [createdBy], references: [id])
-  updater     Users?       @relation("ExaminationTaskUpdatedBy", fields: [updatedBy], references: [id])
+  examination    Examinations     @relation(fields: [examinationId], references: [id])
+  assignmentType AssignmentTypes? @relation(fields: [assignmentTypeId], references: [id])
+  file           Files?           @relation(fields: [fileId], references: [id])
+  creator        Users?           @relation("ExaminationTaskCreatedBy", fields: [createdBy], references: [id])
+  updater        Users?           @relation("ExaminationTaskUpdatedBy", fields: [updatedBy], references: [id])
 
   @@index([examinationId])
+  @@index([assignmentTypeId])
   @@index([fileId])
   @@map("examination_tasks")
 }

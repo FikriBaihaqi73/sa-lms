@@ -1,6 +1,7 @@
 import { useLocation } from "@tanstack/react-router";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { Children, type ReactNode, useEffect, useId, useState } from "react";
+import { cn } from "@/lib/utils";
 
 interface SidebarNavGroupProps {
 	title: string;
@@ -44,14 +45,28 @@ export function SidebarNavGroup({
 				className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-[10px] font-semibold uppercase tracking-wider text-slate-400 transition-colors hover:bg-slate-100/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-slate-500 dark:hover:bg-slate-800/40 dark:hover:text-slate-300"
 			>
 				<span>{title}</span>
-				{isOpen ? (
-					<ChevronDown className="h-3.5 w-3.5 opacity-60 transition-transform duration-200" />
-				) : (
-					<ChevronRight className="h-3.5 w-3.5 opacity-60 transition-transform duration-200" />
-				)}
+				<ChevronRight
+					aria-hidden="true"
+					className={cn(
+						"h-3.5 w-3.5 opacity-60 transition-transform duration-200 ease-out motion-reduce:transition-none",
+						isOpen ? "rotate-90" : "rotate-0",
+					)}
+				/>
 			</button>
-			<div id={contentId} hidden={!isOpen} className="mt-1 space-y-0.5">
-				{renderedChildren}
+			<div
+				id={contentId}
+				aria-hidden={!isOpen}
+				inert={!isOpen || undefined}
+				className={cn(
+					"grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none",
+					isOpen
+						? "grid-rows-[1fr] opacity-100"
+						: "grid-rows-[0fr] opacity-0 pointer-events-none",
+				)}
+			>
+				<div className="overflow-hidden">
+					<div className="mt-1 space-y-0.5">{renderedChildren}</div>
+				</div>
 			</div>
 		</div>
 	);
