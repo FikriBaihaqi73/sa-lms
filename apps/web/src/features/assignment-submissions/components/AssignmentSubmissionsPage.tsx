@@ -28,6 +28,8 @@ export const AssignmentSubmissionsPage: React.FC<
 	const [gradingFilter, setGradingFilter] = useState<
 		"" | "graded" | "ungraded"
 	>("");
+	const [yearFilter, setYearFilter] = useState("");
+	const [classFilter, setClassFilter] = useState("");
 	const [page, setPage] = useState(1);
 	const [limit, setLimit] = useState(10);
 	const [selectedRow, setSelectedRow] = useState<SubmissionRow | null>(null);
@@ -39,10 +41,15 @@ export const AssignmentSubmissionsPage: React.FC<
 		}
 		return Array.from(set);
 	}, [state.rows]);
+	const availableClasses = (state.classes ?? []).filter(
+		(item) => !yearFilter || item.yearId === yearFilter,
+	);
 
 	const filteredRows = useMemo(() => {
 		const term = search.trim().toLocaleLowerCase("id");
 		return state.rows.filter((row) => {
+			if (yearFilter && row.yearId !== yearFilter) return false;
+			if (classFilter && row.classId !== classFilter) return false;
 			if (subjectFilter && row.subjectName !== subjectFilter) return false;
 			const isGraded = row.score !== null && row.score !== undefined;
 			if (gradingFilter === "graded" && !isGraded) return false;
@@ -55,7 +62,7 @@ export const AssignmentSubmissionsPage: React.FC<
 				(row.subjectName ?? "").toLocaleLowerCase("id").includes(term)
 			);
 		});
-	}, [state.rows, search, subjectFilter, gradingFilter]);
+	}, [state.rows, search, subjectFilter, gradingFilter, yearFilter, classFilter]);
 
 	const statsCounts = useMemo<
 		readonly [number, number, number, number] | null
@@ -88,46 +95,9 @@ export const AssignmentSubmissionsPage: React.FC<
 		setSearch("");
 		setSubjectFilter("");
 		setGradingFilter("");
+		setYearFilter("");
+		setClassFilter("");
 		setPage(1);
-	};
-
-	const handleExportCsv = () => {
-		if (filteredRows.length === 0) return;
-		const headers = [
-			"No",
-			"Nama Siswa",
-			"NIS",
-			"Kelas",
-			"Mata Pelajaran",
-			"Judul Tugas",
-			"Berkas Dikirim",
-			"Catatan Jawaban",
-			"Waktu Kirim",
-			"Nilai",
-			"Feedback",
-		];
-		const csvRows = filteredRows.map((r, idx) =>
-			[
-				String(idx + 1),
-				`"${r.fullName.replace(/"/g, '""')}"`,
-				`"${r.studentNumber || "-"}"`,
-				`"${(r.className || "-").replace(/"/g, '""')}"`,
-				`"${(r.subjectName || "-").replace(/"/g, '""')}"`,
-				`"${(r.assignmentTitle || "-").replace(/"/g, '""')}"`,
-				`"${(r.fileName || "-").replace(/"/g, '""')}"`,
-				`"${(r.answerText || "-").replace(/"/g, '""')}"`,
-				`"${r.submittedAt || "-"}"`,
-				r.score !== null && r.score !== undefined ? String(r.score) : "-",
-				`"${(r.feedback || "-").replace(/"/g, '""')}"`,
-			].join(","),
-		);
-		const csv = `data:text/csv;charset=utf-8,\uFEFF${[headers.join(","), ...csvRows].join("\n")}`;
-		const link = document.createElement("a");
-		link.setAttribute("href", encodeURI(csv));
-		link.setAttribute("download", "hasil-pengumpulan-tugas.csv");
-		document.body.appendChild(link);
-		link.click();
-		document.body.removeChild(link);
 	};
 
 	const emptyMessage =
@@ -143,10 +113,7 @@ export const AssignmentSubmissionsPage: React.FC<
 			aria-label="Hasil pengumpulan tugas siswa"
 		>
 			<div className="mx-auto max-w-7xl space-y-4">
-				<AssignmentSubmissionsHeader
-					canExport={filteredRows.length > 0}
-					onExport={handleExportCsv}
-				/>
+				<AssignmentSubmissionsHeader />
 
 				<AssignmentSubmissionsStats
 					counts={statsCounts}
@@ -154,7 +121,7 @@ export const AssignmentSubmissionsPage: React.FC<
 				/>
 
 				{/* Bar Filter */}
-				<div className="flex flex-col gap-2.5 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-800/90 dark:bg-[#111927] sm:flex-row sm:items-center">
+				<div className="flex flex-col flex-wrap gap-2.5 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-800/90 dark:bg-[#111927] sm:flex-row sm:items-center">
 					<div className="relative flex-1">
 						<Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
 						<input
@@ -168,6 +135,45 @@ export const AssignmentSubmissionsPage: React.FC<
 							aria-label="Cari hasil tugas"
 							className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 pl-8 pr-3 text-xs text-slate-800 placeholder:text-slate-400 transition-colors focus:border-blue-500 focus:outline-none dark:border-slate-700/60 dark:bg-[#0c1322] dark:text-slate-200 dark:placeholder:text-slate-500"
 						/>
+					</div>
+
+					<div className="sm:w-48">
+						<select
+							value={yearFilter}
+							onChange={(e) => {
+								setYearFilter(e.target.value);
+								setClassFilter("");
+								setPage(1);
+							}}
+							aria-label="Filter Tahun Ajaran"
+							className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs text-slate-800 dark:border-slate-700/60 dark:bg-[#0c1322] dark:text-slate-200"
+						>
+							<option value="">Semua Tahun Ajaran</option>
+							{(state.years ?? []).map((year) => (
+								<option key={year.id} value={year.id}>
+									{year.name}
+								</option>
+							))}
+						</select>
+					</div>
+
+					<div className="sm:w-48">
+						<select
+							value={classFilter}
+							onChange={(e) => {
+								setClassFilter(e.target.value);
+								setPage(1);
+							}}
+							aria-label="Filter Kelas"
+							className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs text-slate-800 dark:border-slate-700/60 dark:bg-[#0c1322] dark:text-slate-200"
+						>
+							<option value="">Semua Kelas</option>
+							{availableClasses.map((item) => (
+								<option key={item.id} value={item.id}>
+									{item.name}
+								</option>
+							))}
+						</select>
 					</div>
 
 					<div className="sm:w-48">

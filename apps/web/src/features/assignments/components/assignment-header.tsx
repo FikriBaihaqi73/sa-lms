@@ -1,18 +1,14 @@
-import { BookOpen, Download, Plus } from "lucide-react";
+import { BookOpen, Plus } from "lucide-react";
 import type React from "react";
 
 interface AssignmentHeaderProps {
 	activeAcademicYearLabel?: string;
-	onExportClick?: () => void;
 	onAddAssignmentClick?: () => void;
-	isExportDisabled?: boolean;
 }
 
 export const AssignmentHeader: React.FC<AssignmentHeaderProps> = ({
 	activeAcademicYearLabel = "2026/2028 (Aktif)",
-	onExportClick,
 	onAddAssignmentClick,
-	isExportDisabled = false,
 }) => {
 	return (
 		<div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -41,18 +37,8 @@ export const AssignmentHeader: React.FC<AssignmentHeaderProps> = ({
 				</div>
 			</div>
 
-			{/* Action Buttons: Impor/Ekspor Rekap Siswa & Tambah Tugas */}
+			{/* Action Button: Tambah Tugas */}
 			<div className="flex items-center gap-2.5 shrink-0">
-				<button
-					type="button"
-					onClick={onExportClick}
-					disabled={isExportDisabled}
-					className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:bg-slate-700"
-				>
-					<Download className="size-3.5" />
-					<span>Ekspor Rekap Kelas</span>
-				</button>
-
 				<button
 					type="button"
 					onClick={onAddAssignmentClick}

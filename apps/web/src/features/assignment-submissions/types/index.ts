@@ -2,6 +2,8 @@
 export interface SubmissionRow {
 	id?: string;
 	studentId: string;
+	classId?: string;
+	yearId?: string;
 	fullName: string;
 	studentNumber: string | null;
 	className?: string | null;
