@@ -88,13 +88,20 @@ export async function getAttendanceSchedules(
 	};
 }
 
+export interface BulkCreateAttendanceScheduleResponse {
+	createdCount: number;
+	items: AttendanceScheduleItem[];
+}
+
 export async function createAttendanceSchedule(
 	payload: UpsertAttendanceSchedulePayload,
-): Promise<AttendanceScheduleItem> {
+): Promise<AttendanceScheduleItem | BulkCreateAttendanceScheduleResponse> {
 	const res = (await apiFetch("/attendance-schedules", {
 		method: "POST",
 		body: JSON.stringify(payload),
-	})) as { data: AttendanceScheduleItem };
+	})) as {
+		data: AttendanceScheduleItem | BulkCreateAttendanceScheduleResponse;
+	};
 	return res.data;
 }
 

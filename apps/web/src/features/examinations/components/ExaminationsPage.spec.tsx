@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Examination } from "../types";
 import { ExaminationsPage } from "./ExaminationsPage";
 
 const mockNavigate = vi.fn();
@@ -8,9 +9,9 @@ vi.mock("@tanstack/react-router", () => ({
 	useNavigate: () => mockNavigate,
 }));
 
-const mockUseExaminations = vi.fn(() => ({
+const mockUseExaminations = vi.fn((..._args: unknown[]) => ({
 	data: {
-		data: [],
+		data: [] as Examination[],
 		meta: { totalData: 0, totalPages: 0, currentPage: 1, perPage: 10 },
 	},
 	isPending: false,

@@ -1,6 +1,7 @@
 import { CalendarPlus, Plus } from "lucide-react";
 import type React from "react";
 import { useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useDebounce } from "@/hooks/useDebounce";
 import { ApiError } from "@/lib/api";
@@ -65,17 +66,6 @@ export const AttendanceSchedulesPage: React.FC = () => {
 	const { data: allClasses = [] } = useAttendanceScheduleClasses();
 	const { data: scheduleOptions = [] } = useAttendanceScheduleOptions();
 
-	// Default academic year to active year
-	useEffect(() => {
-		if (!academicYearId && academicYears.length > 0) {
-			const activeYear =
-				academicYears.find((y) => y.is_active) ?? academicYears[0];
-			if (activeYear) {
-				setAcademicYearId(activeYear.id);
-			}
-		}
-	}, [academicYearId, academicYears]);
-
 	const filteredClasses = useMemo(() => {
 		if (!academicYearId) return allClasses;
 		return allClasses.filter((c) => c.academic_year_id === academicYearId);
@@ -122,16 +112,17 @@ export const AttendanceSchedulesPage: React.FC = () => {
 		try {
 			if (editingItem) {
 				await updateMutation.mutateAsync({ id: editingItem.id, payload });
-				setNotice({
-					kind: "success",
-					message: "Jadwal absensi berhasil diperbarui.",
-				});
+				const msg = "Jadwal absensi berhasil diperbarui.";
+				setNotice({ kind: "success", message: msg });
+				toast.success(msg);
 			} else {
-				await createMutation.mutateAsync(payload);
-				setNotice({
-					kind: "success",
-					message: "Jadwal absensi baru berhasil ditambahkan.",
-				});
+				const res = await createMutation.mutateAsync(payload);
+				const msg =
+					res && "createdCount" in res
+						? `Jadwal absensi berhasil dibuat untuk ${res.createdCount} kelas.`
+						: "Jadwal absensi baru berhasil ditambahkan.";
+				setNotice({ kind: "success", message: msg });
+				toast.success(msg);
 			}
 			setDialogOpen(false);
 		} catch (err) {
@@ -196,9 +187,7 @@ export const AttendanceSchedulesPage: React.FC = () => {
 	};
 
 	const handleReset = () => {
-		const activeYear =
-			academicYears.find((y) => y.is_active) ?? academicYears[0];
-		setAcademicYearId(activeYear?.id ?? "");
+		setAcademicYearId("");
 		setClassId("");
 		setScheduleType("");
 		setIsActive("");
@@ -346,7 +335,6 @@ export const AttendanceSchedulesPage: React.FC = () => {
 				academicYears={academicYears}
 				classes={allClasses}
 				schedules={scheduleOptions}
-				defaultAcademicYearId={academicYearId}
 				isSubmitting={createMutation.isPending || updateMutation.isPending}
 				onOpenChange={setDialogOpen}
 				onSubmit={handleSave}

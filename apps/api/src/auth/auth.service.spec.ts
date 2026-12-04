@@ -315,3 +315,91 @@ describe("AuthService login", () => {
     ).rejects.toBeInstanceOf(ServiceUnavailableException);
   });
 });
+
+describe("AuthService refresh", () => {
+  let service: AuthService;
+  let jwtService: jest.Mocked<Pick<JwtService, "verifyAsync" | "signAsync">>;
+
+  beforeEach(() => {
+    jwtService = {
+      verifyAsync: jest.fn(),
+      signAsync: jest
+        .fn()
+        .mockResolvedValueOnce("new-access-token")
+        .mockResolvedValueOnce("new-refresh-token"),
+    };
+    service = new AuthService(
+      {} as PrismaService,
+      jwtService as unknown as JwtService,
+    );
+  });
+
+  afterEach(() => jest.restoreAllMocks());
+
+  it("rejects an invalid or expired refresh token", async () => {
+    jwtService.verifyAsync.mockRejectedValue(new Error("expired"));
+
+    await expect(service.refresh("bad-token")).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
+  });
+
+  it("rejects tokens whose tokenType is not refresh", async () => {
+    jwtService.verifyAsync.mockResolvedValue({
+      sub: "user-1",
+      tokenType: "access",
+    });
+
+    await expect(service.refresh("access-token")).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
+  });
+
+  it("rejects refresh when user has no active session (e.g. logged out)", async () => {
+    jwtService.verifyAsync.mockResolvedValue({
+      sub: "user-1",
+      tokenType: "refresh",
+    });
+    jest
+      .spyOn(AuthRepository.prototype, "findActiveUserWithSessionById")
+      .mockResolvedValue(null);
+
+    await expect(service.refresh("valid-refresh")).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
+  });
+
+  it("issues new access and refresh tokens when refresh token and session are valid", async () => {
+    jwtService.verifyAsync.mockResolvedValue({
+      sub: "user-1",
+      email: "admin@example.com",
+      tokenType: "refresh",
+    });
+    jest
+      .spyOn(AuthRepository.prototype, "findActiveUserWithSessionById")
+      .mockResolvedValue({
+        id: "user-1",
+        email: "admin@example.com",
+      } as never);
+    jest
+      .spyOn(AuthRepository.prototype, "updateAccessToken")
+      .mockResolvedValue({ id: "user-1" } as never);
+    const { ProfileRepository } = await import(
+      "@repo/shared/infrastructure/repository/profile.repository"
+    );
+    jest.spyOn(ProfileRepository.prototype, "findByUserId").mockResolvedValue({
+      id: "profile-1",
+      institutionId: "inst-1",
+      role: { name: "Admin" },
+    } as never);
+
+    const result = await service.refresh("valid-refresh");
+
+    expect(result).toEqual({
+      accessToken: "new-access-token",
+      refreshToken: "new-refresh-token",
+      tokenType: "Bearer",
+      expiresIn: expect.any(Number),
+    });
+  });
+});

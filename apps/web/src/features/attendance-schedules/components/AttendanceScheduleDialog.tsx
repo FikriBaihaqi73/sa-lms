@@ -38,7 +38,6 @@ interface AttendanceScheduleDialogProps {
 	academicYears: AttendanceScheduleAcademicYear[];
 	classes: AttendanceScheduleClass[];
 	schedules: ScheduleOptionItem[];
-	defaultAcademicYearId?: string;
 	isSubmitting?: boolean;
 	onOpenChange: (open: boolean) => void;
 	onSubmit: (payload: UpsertAttendanceSchedulePayload) => Promise<void>;
@@ -69,25 +68,15 @@ export const AttendanceScheduleDialog: React.FC<
 	academicYears,
 	classes,
 	schedules,
-	defaultAcademicYearId,
 	isSubmitting = false,
 	onOpenChange,
 	onSubmit,
 }) => {
-	const activeYearId = useMemo(
-		() =>
-			defaultAcademicYearId ||
-			academicYears.find((y) => y.is_active)?.id ||
-			academicYears[0]?.id ||
-			"",
-		[defaultAcademicYearId, academicYears],
-	);
-
 	const form = useForm<AttendanceScheduleFormValues>({
 		resolver: zodResolver(attendanceScheduleFormSchema),
 		defaultValues: {
-			academicYearId: activeYearId,
-			classId: "",
+			academicYearId: "all",
+			classId: "all",
 			scheduleType: "STANDALONE",
 			scheduleId: null,
 			title: "",
@@ -126,12 +115,9 @@ export const AttendanceScheduleDialog: React.FC<
 				notes: editingItem.notes ?? "",
 			});
 		} else {
-			const firstClassForYear = classes.find(
-				(c) => !activeYearId || c.academic_year_id === activeYearId,
-			);
 			form.reset({
-				academicYearId: activeYearId,
-				classId: firstClassForYear?.id ?? "",
+				academicYearId: "all",
+				classId: "all",
 				scheduleType: "STANDALONE",
 				scheduleId: null,
 				title: "",
@@ -143,12 +129,25 @@ export const AttendanceScheduleDialog: React.FC<
 				notes: "",
 			});
 		}
-	}, [open, editingItem, activeYearId, classes, form]);
+	}, [open, editingItem, form]);
 
 	const filteredClasses = useMemo(() => {
-		if (!watchedAcademicYearId) return classes;
+		if (!watchedAcademicYearId || watchedAcademicYearId === "all") {
+			const activeYearIds = new Set(
+				academicYears.filter((y) => y.is_active).map((y) => y.id),
+			);
+			if (activeYearIds.size > 0) {
+				return classes.filter((c) => activeYearIds.has(c.academic_year_id));
+			}
+			return classes;
+		}
 		return classes.filter((c) => c.academic_year_id === watchedAcademicYearId);
-	}, [classes, watchedAcademicYearId]);
+	}, [classes, academicYears, watchedAcademicYearId]);
+
+	const isBulkMode =
+		!editingItem &&
+		(watchedAcademicYearId === "all" || watchedClassId === "all");
+	const targetClassCount = isBulkMode ? filteredClasses.length : 1;
 
 	const filteredSchedules = useMemo(() => {
 		if (!watchedClassId) return schedules;
@@ -291,17 +290,27 @@ export const AttendanceScheduleDialog: React.FC<
 									form.setValue("academicYearId", val, {
 										shouldValidate: true,
 									});
-									const firstInYear = classes.find(
-										(c) => c.academic_year_id === val,
-									);
-									form.setValue("classId", firstInYear?.id ?? "", {
-										shouldValidate: true,
-									});
+									if (val === "all") {
+										form.setValue("classId", "all", {
+											shouldValidate: true,
+										});
+									} else if (!editingItem) {
+										form.setValue("classId", "all", {
+											shouldValidate: true,
+										});
+									} else {
+										form.setValue("classId", "", {
+											shouldValidate: false,
+										});
+									}
 									form.setValue("scheduleId", null);
 								}}
 								className="mt-1.5 dark:bg-[#0B1220] dark:border-slate-700 dark:text-slate-100"
 							>
-								<option value="">Pilih Tahun Ajaran</option>
+								{!editingItem && (
+									<option value="all">Semua Tahun Ajaran</option>
+								)}
+								{editingItem && <option value="">Pilih Tahun Ajaran</option>}
 								{academicYears.map((ay) => (
 									<option key={ay.id} value={ay.id}>
 										{ay.academic_year} {ay.is_active ? "(Aktif)" : ""}
@@ -319,6 +328,7 @@ export const AttendanceScheduleDialog: React.FC<
 							<Label htmlFor="dialog-class">Kelas</Label>
 							<Select
 								id="dialog-class"
+								disabled={!watchedAcademicYearId}
 								value={watchedClassId}
 								onChange={(e) => {
 									form.setValue("classId", e.target.value, {
@@ -328,12 +338,20 @@ export const AttendanceScheduleDialog: React.FC<
 								}}
 								className="mt-1.5 dark:bg-[#0B1220] dark:border-slate-700 dark:text-slate-100"
 							>
-								<option value="">Pilih Kelas</option>
-								{filteredClasses.map((cls) => (
-									<option key={cls.id} value={cls.id}>
-										{cls.name}
+								{!editingItem && <option value="all">Semua Kelas</option>}
+								{editingItem && (
+									<option value="">
+										{watchedAcademicYearId
+											? "Pilih Kelas"
+											: "Pilih tahun ajaran terlebih dahulu"}
 									</option>
-								))}
+								)}
+								{watchedAcademicYearId !== "all" &&
+									filteredClasses.map((cls) => (
+										<option key={cls.id} value={cls.id}>
+											{cls.name}
+										</option>
+									))}
 							</Select>
 							{form.formState.errors.classId && (
 								<p className="mt-1 text-xs text-rose-500">
@@ -342,6 +360,16 @@ export const AttendanceScheduleDialog: React.FC<
 							)}
 						</div>
 					</div>
+
+					{isBulkMode && (
+						<p
+							role="note"
+							className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-700 dark:border-blue-500/30 dark:bg-blue-950/30 dark:text-blue-300"
+						>
+							Jadwal akan dibuat untuk <strong>{targetClassCount}</strong> kelas
+							sekaligus.
+						</p>
+					)}
 
 					{/* Jadwal Pelajaran Selector when FROM_SCHEDULE */}
 					{watchedScheduleType === "FROM_SCHEDULE" && (

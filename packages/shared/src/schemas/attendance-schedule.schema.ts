@@ -112,8 +112,22 @@ const baseAttendanceScheduleObject = z.object({
     .describe("Catatan tambahan jadwal absensi"),
 });
 
-export const createAttendanceScheduleSchema =
-  baseAttendanceScheduleObject.superRefine((data, ctx) => {
+export const createAttendanceScheduleSchema = baseAttendanceScheduleObject
+  .extend({
+    academicYearId: z
+      .union([
+        z.literal("all"),
+        z.string().uuid("ID tahun ajaran harus berupa UUID valid"),
+      ])
+      .describe("ID tahun ajaran atau 'all' untuk semua tahun ajaran aktif"),
+    classId: z
+      .union([
+        z.literal("all"),
+        z.string().uuid("ID kelas harus berupa UUID valid"),
+      ])
+      .describe("ID kelas atau 'all' untuk semua kelas"),
+  })
+  .superRefine((data, ctx) => {
     if (data.scheduleType === "FROM_SCHEDULE" && !data.scheduleId) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -173,11 +187,7 @@ export const listAttendanceScheduleQuerySchema = z.object({
     .uuid()
     .optional()
     .describe("Filter berdasarkan tahun ajaran"),
-  classId: z
-    .string()
-    .uuid()
-    .optional()
-    .describe("Filter berdasarkan kelas"),
+  classId: z.string().uuid().optional().describe("Filter berdasarkan kelas"),
   scheduleType: attendanceScheduleTypeEnum.optional(),
   isActive: z
     .enum(["true", "false"])
@@ -187,12 +197,7 @@ export const listAttendanceScheduleQuerySchema = z.object({
     .string()
     .optional()
     .describe("Pencarian berdasarkan judul atau mata pelajaran"),
-  page: z.coerce
-    .number()
-    .int()
-    .min(1)
-    .default(1)
-    .describe("Nomor halaman"),
+  page: z.coerce.number().int().min(1).default(1).describe("Nomor halaman"),
   limit: z.coerce
     .number()
     .int()

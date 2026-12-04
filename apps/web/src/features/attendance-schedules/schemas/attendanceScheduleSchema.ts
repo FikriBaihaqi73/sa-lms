@@ -47,10 +47,11 @@ function toMinutes(val: string): number | null {
 export const attendanceScheduleFormSchema = z
 	.object({
 		academicYearId: z
-			.string()
-			.uuid("Tahun ajaran wajib dipilih")
+			.union([z.literal("all"), z.string().uuid("Tahun ajaran wajib dipilih")])
 			.describe("Tahun ajaran"),
-		classId: z.string().uuid("Kelas wajib dipilih").describe("Kelas"),
+		classId: z
+			.union([z.literal("all"), z.string().uuid("Kelas wajib dipilih")])
+			.describe("Kelas"),
 		scheduleType: z.enum(["FROM_SCHEDULE", "STANDALONE"]),
 		scheduleId: z.string().nullable().optional(),
 		title: z

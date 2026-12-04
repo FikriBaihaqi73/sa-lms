@@ -13,8 +13,16 @@ import type {
   ListAttendanceScheduleQueryDto,
   UpdateAttendanceScheduleDto,
 } from "@repo/shared/schemas/attendance-schedule.schema";
-import type { AttendanceScheduleEntity } from "@repo/shared/selects/attendance-schedule.select";
+import {
+  type AttendanceScheduleEntity,
+  attendanceScheduleSelect,
+} from "@repo/shared/selects/attendance-schedule.select";
 import { PrismaService } from "../prisma/prisma.service";
+
+export interface BulkCreateAttendanceScheduleResult {
+  createdCount: number;
+  items: AttendanceScheduleEntity[];
+}
 
 const TIME_PATTERN = /^([01]\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?$/;
 
@@ -170,17 +178,10 @@ export class AttendanceScheduleService {
   async create(
     userId: string,
     dto: CreateAttendanceScheduleDto,
-  ): Promise<AttendanceScheduleEntity> {
+  ): Promise<AttendanceScheduleEntity | BulkCreateAttendanceScheduleResult> {
     const institutionId = await this.institutionIdFor(userId);
     const scheduleId =
       dto.scheduleType === "STANDALONE" ? null : (dto.scheduleId ?? null);
-
-    await this.validateRelations(institutionId, {
-      academicYearId: dto.academicYearId,
-      classId: dto.classId,
-      scheduleId,
-      scheduleType: dto.scheduleType,
-    });
 
     const startTime = parseTimeToDate(dto.startTime);
     const endTime = parseTimeToDate(dto.endTime);
@@ -190,19 +191,96 @@ export class AttendanceScheduleService {
       );
     }
 
-    return this.repository.create({
-      academicYearId: dto.academicYearId,
-      classId: dto.classId,
-      scheduleId,
-      title: dto.title.trim(),
-      scheduleType: dto.scheduleType,
-      activeDays: dto.activeDays,
-      specificDate: parseDateOnly(dto.specificDate),
-      startTime,
-      endTime,
-      isActive: dto.isActive,
-      notes: dto.notes ?? null,
+    const isBulkYear = dto.academicYearId === "all";
+    const isBulkClass = dto.classId === "all";
+
+    if (!isBulkYear && !isBulkClass) {
+      await this.validateRelations(institutionId, {
+        academicYearId: dto.academicYearId,
+        classId: dto.classId,
+        scheduleId,
+        scheduleType: dto.scheduleType,
+      });
+
+      return this.repository.create({
+        academicYearId: dto.academicYearId,
+        classId: dto.classId,
+        scheduleId,
+        title: dto.title.trim(),
+        scheduleType: dto.scheduleType,
+        activeDays: dto.activeDays,
+        specificDate: parseDateOnly(dto.specificDate),
+        startTime,
+        endTime,
+        isActive: dto.isActive,
+        notes: dto.notes ?? null,
+      });
+    }
+
+    if (!isBulkYear) {
+      const academicYear = await this.prisma.client.academicYears.findFirst({
+        where: {
+          id: dto.academicYearId,
+          deleted_at: null,
+          OR: [{ institution_id: institutionId }, { institution_id: null }],
+        },
+        select: { id: true },
+      });
+      if (!academicYear) {
+        throw new NotFoundException("Tahun ajaran tidak ditemukan");
+      }
+    }
+
+    const targetClasses = await this.prisma.client.classes.findMany({
+      where: {
+        institution_id: institutionId,
+        deleted_at: null,
+        ...(isBulkYear
+          ? { academic_year: { deleted_at: null, is_active: true } }
+          : { academic_year_id: dto.academicYearId }),
+        ...(!isBulkClass ? { id: dto.classId } : {}),
+      },
+      select: { id: true, academic_year_id: true },
     });
+
+    if (targetClasses.length === 0) {
+      throw new BadRequestException(
+        "Tidak ada kelas yang ditemukan untuk tahun ajaran yang dipilih",
+      );
+    }
+
+    const specificDate = parseDateOnly(dto.specificDate);
+    const title = dto.title.trim();
+    const notes = dto.notes ?? null;
+
+    const createdItems = await this.prisma.client.$transaction(async (tx) => {
+      const results: AttendanceScheduleEntity[] = [];
+      for (const cls of targetClasses) {
+        const created = await tx.attendanceSchedules.create({
+          data: {
+            academicYearId: cls.academic_year_id,
+            classId: cls.id,
+            scheduleId,
+            title,
+            scheduleType: dto.scheduleType,
+            activeDays: dto.activeDays,
+            specificDate,
+            startTime,
+            endTime,
+            isActive: dto.isActive,
+            notes,
+          },
+          select: attendanceScheduleSelect,
+        });
+        results.push(created);
+      }
+      return results;
+    });
+
+    return {
+      createdCount: createdItems.length,
+      items: createdItems,
+    };
   }
 
   async update(

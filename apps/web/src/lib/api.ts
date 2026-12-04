@@ -85,10 +85,81 @@ function parseApiError(status: number, body: unknown): ApiError {
 	return new ApiError(message, { status, fieldErrors });
 }
 
+let refreshPromise: Promise<string | null> | null = null;
+
+function isAuthBypassEndpoint(endpoint: string): boolean {
+	return (
+		endpoint.includes("/auth/login") ||
+		endpoint.includes("/auth/register") ||
+		endpoint.includes("/auth/refresh")
+	);
+}
+
+function clearAuthAndNotify(endpoint: string): void {
+	if (typeof window === "undefined") return;
+	localStorage.removeItem("access_token");
+	localStorage.removeItem("token");
+	localStorage.removeItem("refresh_token");
+	window.dispatchEvent(
+		new CustomEvent("auth:unauthorized", {
+			detail: { endpoint, status: 401 },
+		}),
+	);
+}
+
+async function performTokenRefresh(): Promise<string | null> {
+	if (typeof window === "undefined") return null;
+	const refreshToken = localStorage.getItem("refresh_token");
+	if (!refreshToken) return null;
+
+	try {
+		const res = await fetch(`${config.apiUrl}/auth/refresh`, {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ refreshToken }),
+		});
+		if (!res.ok) return null;
+
+		const json = (await res.json().catch(() => null)) as {
+			data?: { accessToken?: unknown; refreshToken?: unknown };
+		} | null;
+
+		const nextAccessToken =
+			typeof json?.data?.accessToken === "string"
+				? json.data.accessToken
+				: null;
+		if (!nextAccessToken) return null;
+
+		localStorage.setItem("access_token", nextAccessToken);
+		localStorage.setItem("token", nextAccessToken);
+
+		if (typeof json?.data?.refreshToken === "string") {
+			localStorage.setItem("refresh_token", json.data.refreshToken);
+		}
+		return nextAccessToken;
+	} catch {
+		return null;
+	}
+}
+
+async function refreshAccessToken(): Promise<string | null> {
+	if (!refreshPromise) {
+		refreshPromise = performTokenRefresh().finally(() => {
+			refreshPromise = null;
+		});
+	}
+	return refreshPromise;
+}
+
 /**
- * Standard fetch wrapper that prepends the base API URL and attaches Authorization header
+ * Standard fetch wrapper that prepends the base API URL and attaches Authorization header.
+ * Automatically performs a single-flight silent token refresh on 401 Unauthorized.
  */
-export async function apiFetch(endpoint: string, options: RequestInit = {}) {
+export async function apiFetch(
+	endpoint: string,
+	options: RequestInit = {},
+	hasRetried = false,
+) {
 	if (!config.apiUrl) {
 		throw new Error("VITE_API_URL belum dikonfigurasi.");
 	}
@@ -112,16 +183,20 @@ export async function apiFetch(endpoint: string, options: RequestInit = {}) {
 	if (!response.ok) {
 		if (
 			response.status === 401 &&
-			!endpoint.includes("/auth/login") &&
+			!isAuthBypassEndpoint(endpoint) &&
+			!hasRetried &&
 			typeof window !== "undefined"
 		) {
-			localStorage.removeItem("access_token");
-			localStorage.removeItem("token");
-			window.dispatchEvent(
-				new CustomEvent("auth:unauthorized", {
-					detail: { endpoint, status: 401 },
-				}),
-			);
+			const nextToken = await refreshAccessToken();
+			if (nextToken) {
+				return apiFetch(endpoint, options, true);
+			}
+			clearAuthAndNotify(endpoint);
+		} else if (
+			response.status === 401 &&
+			(hasRetried || endpoint.includes("/auth/refresh"))
+		) {
+			clearAuthAndNotify(endpoint);
 		}
 		const body: unknown = await response.json().catch(() => null);
 		throw parseApiError(response.status, body);

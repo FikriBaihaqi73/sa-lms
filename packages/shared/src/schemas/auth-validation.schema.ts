@@ -65,3 +65,10 @@ export const LoginSchema = z.object({
 export const LogoutSchema = z
   .object({})
   .describe("Empty body for logout request");
+
+export const RefreshTokenSchema = z.object({
+  refreshToken: z
+    .string()
+    .min(1, "Refresh token is required")
+    .describe("Valid JWT refresh token"),
+});

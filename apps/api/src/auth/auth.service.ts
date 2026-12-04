@@ -5,7 +5,7 @@ import {
   ServiceUnavailableException,
   UnauthorizedException,
 } from "@nestjs/common";
-import { JwtService } from "@nestjs/jwt";
+import { JwtService, type JwtSignOptions } from "@nestjs/jwt";
 import { AuthRepository } from "@repo/shared/infrastructure/repository/auth.repository";
 import { ProfileRepository } from "@repo/shared/infrastructure/repository/profile.repository";
 import type { LoginDto, RegisterDto } from "@repo/shared/schemas/auth.schema";
@@ -14,6 +14,35 @@ import { PrismaService } from "../prisma/prisma.service";
 
 interface AccessTokenPayload {
   sub?: unknown;
+}
+
+interface RefreshTokenPayload {
+  sub?: unknown;
+  email?: unknown;
+  role?: unknown;
+  tokenType?: unknown;
+}
+
+function parseExpiresInSeconds(
+  raw: string | undefined,
+  fallback: number,
+): number {
+  if (!raw) return fallback;
+  const trimmed = raw.trim();
+  if (/^\d+$/.test(trimmed)) {
+    return Number(trimmed);
+  }
+  const match = /^(\d+)([smhd])$/i.exec(trimmed);
+  if (!match) return fallback;
+  const value = Number(match[1]);
+  const unit = match[2]?.toLowerCase() ?? "s";
+  const multipliers: Record<string, number> = {
+    s: 1,
+    m: 60,
+    h: 3600,
+    d: 86400,
+  };
+  return value * (multipliers[unit] ?? 1);
 }
 
 function isUniqueConstraintViolation(error: unknown): boolean {
@@ -125,20 +154,14 @@ export class AuthService {
       const profile = await this.profileRepository.findByUserId(user.id);
       const role = profile?.role?.name?.trim().toLowerCase() ?? null;
 
-      const accessToken = await this.jwtService.signAsync({
-        sub: user.id,
-        email: user.email,
-        ...(role ? { role } : {}),
-      });
+      const tokens = await this.issueSessionTokens(user.id, user.email, role);
       const updatedUser = await this.authRepository.updateAccessToken(
         user.id,
-        accessToken,
+        tokens.accessToken,
       );
 
       return {
-        accessToken,
-        tokenType: "Bearer",
-        expiresIn: 900,
+        ...tokens,
         user: {
           ...updatedUser,
           ...(role
@@ -188,6 +211,68 @@ export class AuthService {
 
     await this.authRepository.clearAccessToken(user.id);
     return { success: true };
+  }
+
+  async refresh(refreshToken: string) {
+    let payload: RefreshTokenPayload;
+    try {
+      payload =
+        await this.jwtService.verifyAsync<RefreshTokenPayload>(refreshToken);
+    } catch {
+      throw new UnauthorizedException("Invalid or expired refresh token");
+    }
+
+    if (payload.tokenType !== "refresh" || typeof payload.sub !== "string") {
+      throw new UnauthorizedException("Invalid or expired refresh token");
+    }
+
+    const user = await this.authRepository.findActiveUserWithSessionById(
+      payload.sub,
+    );
+    if (!user) {
+      throw new UnauthorizedException("Invalid or expired refresh token");
+    }
+
+    const profile = await this.profileRepository.findByUserId(user.id);
+    const role = profile?.role?.name?.trim().toLowerCase() ?? null;
+
+    const tokens = await this.issueSessionTokens(user.id, user.email, role);
+    await this.authRepository.updateAccessToken(user.id, tokens.accessToken);
+
+    return tokens;
+  }
+
+  private async issueSessionTokens(
+    userId: string,
+    email: string,
+    role: string | null,
+  ) {
+    const accessExpiresInRaw = process.env.JWT_EXPIRES_IN ?? "1h";
+    const refreshExpiresInRaw = process.env.JWT_REFRESH_EXPIRES_IN ?? "7d";
+    const basePayload = {
+      sub: userId,
+      email,
+      ...(role ? { role } : {}),
+    };
+
+    const [accessToken, refreshToken] = await Promise.all([
+      this.jwtService.signAsync({ ...basePayload, tokenType: "access" }),
+      this.jwtService.signAsync(
+        { ...basePayload, tokenType: "refresh" },
+        {
+          expiresIn: refreshExpiresInRaw as NonNullable<
+            JwtSignOptions["expiresIn"]
+          >,
+        },
+      ),
+    ]);
+
+    return {
+      accessToken,
+      refreshToken,
+      tokenType: "Bearer" as const,
+      expiresIn: parseExpiresInSeconds(accessExpiresInRaw, 3600),
+    };
   }
 
   private extractAccessToken(authorization?: string): string {

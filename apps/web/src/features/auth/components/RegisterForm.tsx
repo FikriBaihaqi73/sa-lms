@@ -5,9 +5,9 @@ import {
 	Eye,
 	EyeOff,
 	GraduationCap,
+	KeyRound,
 	Lock,
 	Mail,
-	KeyRound,
 	School,
 	Sparkles,
 	UserPlus,
@@ -72,7 +72,9 @@ export function RegisterForm({ onLoginClick }: { onLoginClick: () => void }) {
 				institutionName: data.institutionName,
 				referralCode: data.referralCode,
 			});
-			toast.success("Akun berhasil dibuat! Silakan masuk dengan akun baru Anda.");
+			toast.success(
+				"Akun berhasil dibuat! Silakan masuk dengan akun baru Anda.",
+			);
 			onLoginClick();
 		} catch (err: unknown) {
 			setError(
@@ -151,10 +153,10 @@ export function RegisterForm({ onLoginClick }: { onLoginClick: () => void }) {
 						)}
 					</div>
 
-						{/* Two-column grid for both registration roles. */}
-						<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-							{/* Email is always the left column in the first row. */}
-							<div className="space-y-1.5 sm:col-span-1">
+					{/* Two-column grid for both registration roles. */}
+					<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+						{/* Email is always the left column in the first row. */}
+						<div className="space-y-1.5 sm:col-span-1">
 							<Label
 								htmlFor="email"
 								className="text-xs font-semibold text-slate-700 dark:text-slate-300"

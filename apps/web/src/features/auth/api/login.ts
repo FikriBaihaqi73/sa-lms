@@ -93,6 +93,9 @@ export const loginApi = async (
 		localStorage.setItem("access_token", response.data.accessToken);
 		localStorage.setItem("token", response.data.accessToken);
 	}
+	if (response.data?.refreshToken) {
+		localStorage.setItem("refresh_token", response.data.refreshToken);
+	}
 
 	const user = response.data?.user || response.data;
 	const accessToken: string | null = response.data?.accessToken ?? null;
