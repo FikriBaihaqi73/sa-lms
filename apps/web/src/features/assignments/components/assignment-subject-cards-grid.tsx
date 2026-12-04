@@ -1,78 +1,6 @@
 import { ArrowRight, BookOpen, FileText, Layers, Users } from "lucide-react";
 import type React from "react";
-import type { AssignmentItem } from "../types";
-
-export interface SubjectAssignmentSummary {
-	subjectKey: string;
-	subjectName: string;
-	subjectCode?: string | null;
-	teacherName: string;
-	classNames: string[];
-	assignments: AssignmentItem[];
-	totalSubmitted: number;
-	totalExpected: number;
-}
-
-export function groupAssignmentsBySubject(
-	assignments: AssignmentItem[],
-	submissionsCountMap: Record<
-		string,
-		{ submitted: number; total: number; pendingGrading: number }
-	> = {},
-	fallbackClassName = "Kelas Terpilih",
-): SubjectAssignmentSummary[] {
-	const map = new Map<
-		string,
-		SubjectAssignmentSummary & { classSet: Set<string> }
-	>();
-
-	for (const asg of assignments) {
-		const subj = asg.module?.class_subject?.subject;
-		const subjectKey = subj?.id || `subject-${asg.module?.id || asg.id}`;
-		const subjectName = subj?.name || asg.module?.title || "Mata Pelajaran";
-		const subjectCode = subj?.code ?? null;
-		const teacherName =
-			asg.module?.class_subject?.teacher?.profile?.fullName || "Guru Pengampu";
-		const clsName = asg.module?.class_subject?.class?.name || fallbackClassName;
-		const counts = submissionsCountMap[asg.id] ?? {
-			submitted: 0,
-			total: 0,
-			pendingGrading: 0,
-		};
-
-		let group = map.get(subjectKey);
-		if (!group) {
-			group = {
-				subjectKey,
-				subjectName,
-				subjectCode,
-				teacherName,
-				classNames: [],
-				assignments: [],
-				totalSubmitted: 0,
-				totalExpected: 0,
-				classSet: new Set<string>(),
-			};
-			map.set(subjectKey, group);
-		}
-
-		group.assignments.push(asg);
-		if (clsName) group.classSet.add(clsName);
-		group.totalSubmitted += counts.submitted;
-		group.totalExpected += counts.total;
-	}
-
-	return Array.from(map.values()).map((g) => ({
-		subjectKey: g.subjectKey,
-		subjectName: g.subjectName,
-		subjectCode: g.subjectCode,
-		teacherName: g.teacherName,
-		classNames: Array.from(g.classSet),
-		assignments: g.assignments,
-		totalSubmitted: g.totalSubmitted,
-		totalExpected: g.totalExpected,
-	}));
-}
+import type { SubjectAssignmentSummary } from "../utils/group-assignments-by-subject";
 
 interface AssignmentSubjectCardsGridProps {
 	subjects: SubjectAssignmentSummary[];
@@ -172,7 +100,9 @@ export const AssignmentSubjectCardsGrid: React.FC<
 							<div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs dark:border-slate-800/80">
 								<span className="inline-flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
 									<Users className="size-3.5" />
-									{subj.totalSubmitted}/{subj.totalExpected} Submisi
+					{subj.totalSubmitted === null || subj.totalExpected === null
+						? "—"
+						: `${subj.totalSubmitted}/${subj.totalExpected}`} Submisi
 								</span>
 								<span className="inline-flex items-center gap-1 font-semibold text-blue-600 transition-transform group-hover:translate-x-0.5 dark:text-blue-400">
 									Lihat Data Santri

@@ -48,6 +48,8 @@ function mapSubmissionStatus(
 export interface LiveSubmittedResultsState {
 	kind: "loading" | "error" | "ready";
 	rows: SubmissionRow[];
+	years?: { id: string; name: string }[];
+	classes?: { id: string; name: string; yearId: string }[];
 }
 
 export function useLiveSubmittedResults(
@@ -64,18 +66,23 @@ export function useLiveSubmittedResults(
 			return {
 				kind: "ready",
 				rows: [],
+				years: [],
+				classes: [],
 			};
 		}
 		if (isLoading) {
-			return { kind: "loading", rows: [] };
+			return { kind: "loading", rows: [], years: [], classes: [] };
 		}
 		if (isError || !data) {
-			return { kind: "error", rows: [] };
+			return { kind: "error", rows: [], years: [], classes: [] };
 		}
 
 		const assignmentMap = new Map(data.assignments.map((a) => [a.id, a]));
 		const classByStudentId = new Map<string, string>();
 		const classMap = new Map(data.classes.map((c) => [c.id, c.name]));
+		const classYearMap = new Map(
+			data.classes.map((c) => [c.id, c.academic_year_id]),
+		);
 
 		for (const cs of data.classStudents) {
 			if (cs.studentId && cs.classId) {
@@ -97,6 +104,10 @@ export function useLiveSubmittedResults(
 				return {
 					id: sub.id,
 					studentId: sub.studentId,
+					classId: cs?.class_id ?? undefined,
+					yearId:
+						cs?.academic_year_id ??
+						(cs?.class_id ? classYearMap.get(cs.class_id) : undefined),
 					fullName: sub.student?.profile?.fullName || "Santri",
 					studentNumber: sub.student?.studentNumber ?? null,
 					className,
@@ -127,6 +138,15 @@ export function useLiveSubmittedResults(
 		return {
 			kind: "ready",
 			rows: realRows,
+			years: data.years.map((year) => ({
+				id: year.id,
+				name: year.academic_year,
+			})),
+			classes: data.classes.map((cls) => ({
+				id: cls.id,
+				name: cls.name,
+				yearId: cls.academic_year_id,
+			})),
 		};
 	}, [enabled, isLoading, isError, data]);
 }
