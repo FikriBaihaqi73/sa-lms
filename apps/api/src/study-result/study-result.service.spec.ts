@@ -219,6 +219,60 @@ describe("StudyResultService", () => {
     await expect(service.create(dto)).rejects.toBeInstanceOf(ConflictException);
   });
 
+  it("maps a Prisma unique error during create to a clear conflict", async () => {
+    mockPrismaService.client.student.findFirst.mockResolvedValue({
+      id: "student-1",
+    });
+    mockPrismaService.client.academicYears.findFirst.mockResolvedValue({
+      id: "ay-1",
+    });
+    mockPrismaService.client.semesters.findFirst.mockResolvedValue({
+      id: "sem-1",
+    });
+    jest
+      .spyOn(StudyResultRepository.prototype, "findByUniqueCombination")
+      .mockResolvedValue(null);
+    jest
+      .spyOn(StudyResultRepository.prototype, "create")
+      .mockRejectedValue({ code: "P2002" });
+
+    await expect(
+      service.create({
+        studentId: "student-1",
+        academicYearId: "ay-1",
+        semesterId: "sem-1",
+      }),
+    ).rejects.toThrow(
+      "Rekap nilai untuk siswa, tahun ajaran, dan semester ini sudah ada.",
+    );
+  });
+
+  it("maps a Prisma relation error during create to a bad request", async () => {
+    mockPrismaService.client.student.findFirst.mockResolvedValue({
+      id: "student-1",
+    });
+    mockPrismaService.client.academicYears.findFirst.mockResolvedValue({
+      id: "ay-1",
+    });
+    mockPrismaService.client.semesters.findFirst.mockResolvedValue({
+      id: "sem-1",
+    });
+    jest
+      .spyOn(StudyResultRepository.prototype, "findByUniqueCombination")
+      .mockResolvedValue(null);
+    jest
+      .spyOn(StudyResultRepository.prototype, "create")
+      .mockRejectedValue({ code: "P2003" });
+
+    await expect(
+      service.create({
+        studentId: "student-1",
+        academicYearId: "ay-1",
+        semesterId: "sem-1",
+      }),
+    ).rejects.toThrow("Relasi data rekap nilai tidak valid.");
+  });
+
   it("updates an existing study result record", async () => {
     jest
       .spyOn(StudyResultRepository.prototype, "findById")
@@ -231,6 +285,19 @@ describe("StudyResultService", () => {
 
     const result = await service.update("sr-1", dto);
     expect(result).toEqual({ ...mockRecord, semesterGpa: 3.95 });
+  });
+
+  it("maps a Prisma unique error during update to a clear conflict", async () => {
+    jest
+      .spyOn(StudyResultRepository.prototype, "findById")
+      .mockResolvedValue(mockRecord as never);
+    jest
+      .spyOn(StudyResultRepository.prototype, "update")
+      .mockRejectedValue({ code: "P2002" });
+
+    await expect(service.update("sr-1", { semesterGpa: 3.95 })).rejects.toThrow(
+      "Rekap nilai untuk siswa, tahun ajaran, dan semester ini sudah ada.",
+    );
   });
 
   it("soft deletes a study result record", async () => {

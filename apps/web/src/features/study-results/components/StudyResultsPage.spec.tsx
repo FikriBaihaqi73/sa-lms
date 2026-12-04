@@ -8,6 +8,7 @@ import {
 	waitFor,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ApiError } from "@/lib/api";
 import * as api from "../api/study-results";
 import type {
 	AcademicStatusOption,
@@ -256,6 +257,7 @@ describe("StudyResultsPage", () => {
 		});
 
 		renderStudyResultsPage();
+		fireEvent.click(await screen.findByRole("button", { name: /Tambah Rekap Nilai/i }));
 
 		await waitFor(() => {
 			expect(screen.getByText("Belum ada data rekap nilai siswa")).toBeTruthy();
@@ -348,6 +350,27 @@ describe("StudyResultsPage", () => {
 				"Kartu Hasil Studi (KHS) dan pencapaian akademik per semester.",
 			),
 		).toBeTruthy();
+	});
+
+	it("shows the server duplicate message when create is rejected", async () => {
+		vi.mocked(api.createStudyResultApi).mockRejectedValue(
+			new ApiError(
+				"Rekap nilai untuk siswa, tahun ajaran, dan semester ini sudah ada.",
+				{ status: 409 },
+			),
+		);
+
+		renderStudyResultsPage();
+		fireEvent.click(await screen.findByRole("button", { name: /Tambah Rekap Nilai/i }));
+		fireEvent.click(screen.getByRole("button", { name: /Buat Rekap Nilai/i }));
+
+		await waitFor(() => {
+			expect(
+				screen.getByText(
+					"Rekap nilai untuk siswa, tahun ajaran, dan semester ini sudah ada.",
+				),
+			).toBeTruthy();
+		});
 	});
 
 	it("opens edit dialog and submits update", async () => {
@@ -452,5 +475,55 @@ describe("StudyResultsPage", () => {
 		await waitFor(() => {
 			expect(deptSelect.value).toBe("");
 		});
+	});
+
+	it("shows a retry action when students cannot be loaded", async () => {
+		vi.mocked(api.getStudentsOptionsApi)
+			.mockRejectedValueOnce(new Error("Gagal memuat siswa"))
+			.mockResolvedValue(mockStudents);
+
+		renderStudyResultsPage();
+		fireEvent.click(await screen.findByRole("button", { name: /Tambah Rekap Nilai/i }));
+
+		await waitFor(() => {
+			expect(screen.getByText("Gagal memuat siswa")).toBeTruthy();
+		});
+		fireEvent.click(screen.getByRole("button", { name: "Coba lagi" }));
+		await waitFor(() => {
+			expect(api.getStudentsOptionsApi).toHaveBeenCalledTimes(2);
+		});
+	});
+
+	it("shows the student loading state while options are pending", async () => {
+		let resolveStudents: (students: StudentOption[]) => void = () => undefined;
+		const studentsPromise = new Promise<StudentOption[]>((resolve) => {
+			resolveStudents = resolve;
+		});
+		vi.mocked(api.getStudentsOptionsApi).mockReturnValue(studentsPromise);
+
+		renderStudyResultsPage();
+		fireEvent.click(await screen.findByRole("button", { name: /Tambah Rekap Nilai/i }));
+
+		expect(screen.getByText("Memuat siswa...")).toBeTruthy();
+		resolveStudents(mockStudents);
+		await waitFor(() => expect(screen.getByText("Ahmad Dahlan")).toBeTruthy());
+	});
+
+	it("shows an empty state and disables save when no students exist", async () => {
+		vi.mocked(api.getStudentsOptionsApi).mockResolvedValue([]);
+
+		renderStudyResultsPage();
+		fireEvent.click(await screen.findByRole("button", { name: /Tambah Rekap Nilai/i }));
+
+		await waitFor(() => {
+			expect(screen.getByText(/Belum ada siswa/)).toBeTruthy();
+			expect(
+				screen.getByRole("link", { name: "Data Siswa" }).getAttribute("href"),
+			).toBe("/students");
+		});
+		expect(
+			(screen.getByRole("button", { name: "Buat Rekap Nilai" }) as HTMLButtonElement)
+				.disabled,
+		).toBe(true);
 	});
 });

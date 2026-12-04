@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -115,15 +116,19 @@ export class StudyResultService {
       );
     }
 
-    return this.repository.create({
-      studentId: dto.studentId,
-      academicYearId: dto.academicYearId,
-      semesterId: dto.semesterId,
-      totalCredits: dto.totalCredits,
-      semesterGpa: dto.semesterGpa,
-      cumulativeGpa: dto.cumulativeGpa,
-      academicStatusId: dto.academicStatusId,
-    });
+    try {
+      return await this.repository.create({
+        studentId: dto.studentId,
+        academicYearId: dto.academicYearId,
+        semesterId: dto.semesterId,
+        totalCredits: dto.totalCredits,
+        semesterGpa: dto.semesterGpa,
+        cumulativeGpa: dto.cumulativeGpa,
+        academicStatusId: dto.academicStatusId,
+      });
+    } catch (error: unknown) {
+      throw this.mapPrismaError(error);
+    }
   }
 
   async update(id: string, dto: UpdateStudyResultDto) {
@@ -196,29 +201,52 @@ export class StudyResultService {
       }
     }
 
-    return this.repository.update(id, {
-      ...(dto.studentId !== undefined ? { studentId: dto.studentId } : {}),
-      ...(dto.academicYearId !== undefined
-        ? { academicYearId: dto.academicYearId }
-        : {}),
-      ...(dto.semesterId !== undefined ? { semesterId: dto.semesterId } : {}),
-      ...(dto.totalCredits !== undefined
-        ? { totalCredits: dto.totalCredits }
-        : {}),
-      ...(dto.semesterGpa !== undefined
-        ? { semesterGpa: dto.semesterGpa }
-        : {}),
-      ...(dto.cumulativeGpa !== undefined
-        ? { cumulativeGpa: dto.cumulativeGpa }
-        : {}),
-      ...(dto.academicStatusId !== undefined
-        ? { academicStatusId: dto.academicStatusId }
-        : {}),
-    });
+    try {
+      return await this.repository.update(id, {
+        ...(dto.studentId !== undefined ? { studentId: dto.studentId } : {}),
+        ...(dto.academicYearId !== undefined
+          ? { academicYearId: dto.academicYearId }
+          : {}),
+        ...(dto.semesterId !== undefined ? { semesterId: dto.semesterId } : {}),
+        ...(dto.totalCredits !== undefined
+          ? { totalCredits: dto.totalCredits }
+          : {}),
+        ...(dto.semesterGpa !== undefined
+          ? { semesterGpa: dto.semesterGpa }
+          : {}),
+        ...(dto.cumulativeGpa !== undefined
+          ? { cumulativeGpa: dto.cumulativeGpa }
+          : {}),
+        ...(dto.academicStatusId !== undefined
+          ? { academicStatusId: dto.academicStatusId }
+          : {}),
+      });
+    } catch (error: unknown) {
+      throw this.mapPrismaError(error);
+    }
   }
 
   async remove(id: string) {
     await this.findOne(id);
     return this.repository.delete(id);
+  }
+
+  private mapPrismaError(error: unknown): Error {
+    const code =
+      typeof error === "object" && error !== null && "code" in error
+        ? (error as { code?: unknown }).code
+        : undefined;
+
+    if (code === "P2002") {
+      return new ConflictException(
+        "Rekap nilai untuk siswa, tahun ajaran, dan semester ini sudah ada.",
+      );
+    }
+    if (code === "P2003") {
+      return new BadRequestException("Relasi data rekap nilai tidak valid.");
+    }
+    return error instanceof Error
+      ? error
+      : new BadRequestException("Operasi rekap nilai gagal.");
   }
 }

@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { toast } from "sonner";
 import { useDebounce } from "@/hooks/useDebounce";
+import { ApiError, type ApiFieldError } from "@/lib/api";
 import {
 	useAcademicStatusesOptions,
 	useAcademicYearsOptions,
@@ -44,6 +45,10 @@ export const StudyResultsPage: React.FC = () => {
 		null,
 	);
 	const [isExporting, setIsExporting] = useState(false);
+	const [serverError, setServerError] = useState<string | undefined>();
+	const [serverFieldErrors, setServerFieldErrors] = useState<ApiFieldError[]>(
+		[],
+	);
 
 	// Queries
 	const studyResultsQuery = useStudyResults({
@@ -88,11 +93,15 @@ export const StudyResultsPage: React.FC = () => {
 	// Handlers
 	const handleOpenAdd = () => {
 		setEditingResult(null);
+		setServerError(undefined);
+		setServerFieldErrors([]);
 		setIsFormOpen(true);
 	};
 
 	const handleOpenEdit = (res: StudyResult) => {
 		setEditingResult(res);
+		setServerError(undefined);
+		setServerFieldErrors([]);
 		setIsFormOpen(true);
 	};
 
@@ -105,6 +114,8 @@ export const StudyResultsPage: React.FC = () => {
 	};
 
 	const handleSaveResult = async (values: StudyResultFormValues) => {
+		setServerError(undefined);
+		setServerFieldErrors([]);
 		try {
 			if (editingResult) {
 				await updateMutation.mutateAsync({
@@ -135,8 +146,18 @@ export const StudyResultsPage: React.FC = () => {
 
 			setIsFormOpen(false);
 			setEditingResult(null);
+			setServerError(undefined);
+			setServerFieldErrors([]);
 			await studyResultsQuery.refetch();
 		} catch (err) {
+			if (err instanceof ApiError) {
+				setServerFieldErrors(err.fieldErrors);
+				if (err.status === 409) {
+					setServerError(err.message);
+					return;
+				}
+				if (err.fieldErrors.length > 0) return;
+			}
 			const msg =
 				err instanceof Error
 					? err.message
@@ -339,6 +360,15 @@ export const StudyResultsPage: React.FC = () => {
 				academicYears={academicYearsQuery.data || []}
 				semesters={semestersQuery.data || []}
 				academicStatuses={academicStatusesQuery.data || []}
+				isStudentsLoading={studentsQuery.isPending}
+				studentsError={
+					studentsQuery.error instanceof Error
+						? studentsQuery.error.message
+						: undefined
+				}
+				onRetryStudents={() => void studentsQuery.refetch()}
+				serverError={serverError}
+				serverFieldErrors={serverFieldErrors}
 				isSaving={createMutation.isPending || updateMutation.isPending}
 				onClose={() => {
 					setIsFormOpen(false);
