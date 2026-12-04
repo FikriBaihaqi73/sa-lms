@@ -20,7 +20,11 @@ describe("teaching journal API", () => {
 		const url = vi.mocked(apiFetch).mock.calls[0][0];
 		const [path, query] = url.split("?");
 		expect(path).toBe("/teaching-journals");
-		expect(Object.fromEntries(new URLSearchParams(query))).toEqual({
+		const parsedParams: Record<string, string> = {};
+		new URLSearchParams(query).forEach((value, key) => {
+			parsedParams[key] = value;
+		});
+		expect(parsedParams).toEqual({
 			page: "2",
 			limit: "10",
 			search: "ipa & matematika",

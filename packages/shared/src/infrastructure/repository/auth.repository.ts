@@ -195,6 +195,18 @@ export class AuthRepository {
     });
   }
 
+  async findActiveUserWithSessionById(id: string): Promise<UserEntity | null> {
+    return this.prisma.users.findFirst({
+      where: {
+        id,
+        access_token: { not: null },
+        is_active: true,
+        deleted_at: null,
+      },
+      select: userSelect,
+    });
+  }
+
   async clearAccessToken(id: string): Promise<UserEntity> {
     return this.prisma.users.update({
       where: { id },

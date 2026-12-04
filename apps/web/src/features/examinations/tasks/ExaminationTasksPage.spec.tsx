@@ -22,7 +22,7 @@ vi.mock("./api", async (importOriginal) => {
 	};
 });
 
-const mockUseExaminationTasks = vi.fn(() => ({
+const mockUseExaminationTasks = vi.fn((..._args: unknown[]) => ({
 	data: {
 		data: [
 			{

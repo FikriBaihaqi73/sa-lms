@@ -72,7 +72,15 @@ const mockRows = [
 		scheduleId: null,
 		title: "Absensi Harian Kelas 1A",
 		scheduleType: "STANDALONE" as const,
-		activeDays: ["SENIN", "SELASA", "RABU"] as const,
+		activeDays: ["SENIN", "SELASA", "RABU"] as (
+			| "SENIN"
+			| "SELASA"
+			| "RABU"
+			| "KAMIS"
+			| "JUMAT"
+			| "SABTU"
+			| "MINGGU"
+		)[],
 		specificDate: null,
 		startTime: "1970-01-01T07:00:00.000Z",
 		endTime: "1970-01-01T08:00:00.000Z",
@@ -224,6 +232,126 @@ describe("AttendanceSchedulesPage", () => {
 					scheduleType: "STANDALONE",
 					isActive: true,
 				}),
+			);
+		});
+	});
+
+	it("defaults main page filters to Semua Tahun Ajaran and Semua Kelas and resets cleanly", async () => {
+		renderPage();
+
+		await waitFor(() => {
+			expect(screen.getByText("Absensi Harian Kelas 1A")).toBeTruthy();
+		});
+
+		const yearFilter = screen.getByLabelText(
+			"Tahun Ajaran",
+		) as HTMLSelectElement;
+		const classFilter = screen.getByLabelText("Kelas") as HTMLSelectElement;
+
+		expect(yearFilter.value).toBe("");
+		expect(classFilter.value).toBe("");
+		expect(apiModule.getAttendanceSchedules).toHaveBeenCalledWith(
+			expect.objectContaining({
+				academicYearId: undefined,
+				classId: undefined,
+			}),
+		);
+
+		fireEvent.change(yearFilter, {
+			target: { value: "11111111-1111-4111-8111-111111111111" },
+		});
+		await waitFor(() => {
+			expect(yearFilter.value).toBe("11111111-1111-4111-8111-111111111111");
+		});
+
+		fireEvent.click(screen.getByTitle("Reset filter"));
+
+		await waitFor(() => {
+			expect(yearFilter.value).toBe("");
+			expect(classFilter.value).toBe("");
+			expect(apiModule.getAttendanceSchedules).toHaveBeenLastCalledWith(
+				expect.objectContaining({
+					academicYearId: undefined,
+					classId: undefined,
+				}),
+			);
+		});
+	});
+
+	it("defaults create modal to Semua Tahun Ajaran ('all') and Semua Kelas ('all') and resets on reopen", async () => {
+		vi.mocked(apiModule.createAttendanceSchedule).mockResolvedValue({
+			createdCount: 1,
+			items: [mockRows[0]],
+		});
+		renderPage();
+
+		await waitFor(() => {
+			expect(screen.getByText("Absensi Harian Kelas 1A")).toBeTruthy();
+		});
+
+		fireEvent.click(
+			screen.getByRole("button", { name: /Tambah Jadwal Absensi/i }),
+		);
+
+		await waitFor(() => {
+			expect(screen.getByText("Tambah Jadwal Absensi Baru")).toBeTruthy();
+		});
+
+		const modalYearSelect = document.getElementById(
+			"dialog-academic-year",
+		) as HTMLSelectElement;
+		const modalClassSelect = document.getElementById(
+			"dialog-class",
+		) as HTMLSelectElement;
+
+		expect(modalYearSelect.value).toBe("all");
+		expect(modalClassSelect.value).toBe("all");
+		expect(modalClassSelect.disabled).toBe(false);
+		expect(screen.getByRole("note").textContent).toContain(
+			"Jadwal akan dibuat untuk 1 kelas sekaligus.",
+		);
+
+		// Change to specific year, close modal, then reopen to verify reset to 'all'
+		fireEvent.change(modalYearSelect, {
+			target: { value: "11111111-1111-4111-8111-111111111111" },
+		});
+		await waitFor(() => {
+			expect(modalYearSelect.value).toBe(
+				"11111111-1111-4111-8111-111111111111",
+			);
+		});
+
+		fireEvent.click(screen.getByRole("button", { name: "Batal" }));
+		fireEvent.click(
+			screen.getByRole("button", { name: /Tambah Jadwal Absensi/i }),
+		);
+
+		await waitFor(() => {
+			expect(
+				(document.getElementById("dialog-academic-year") as HTMLSelectElement)
+					.value,
+			).toBe("all");
+			expect(
+				(document.getElementById("dialog-class") as HTMLSelectElement).value,
+			).toBe("all");
+		});
+
+		const titleInput = screen.getByPlaceholderText(
+			"Contoh: Absensi Harian Kelas 1A",
+		);
+		fireEvent.change(titleInput, { target: { value: "Apel Pagi Massal" } });
+		fireEvent.click(screen.getByRole("button", { name: "Simpan Jadwal" }));
+
+		await waitFor(() => {
+			expect(apiModule.createAttendanceSchedule).toHaveBeenCalledWith(
+				expect.objectContaining({
+					academicYearId: "all",
+					classId: "all",
+					title: "Apel Pagi Massal",
+				}),
+			);
+			expect(screen.getByRole("status").textContent).toContain(
+				"Jadwal absensi berhasil dibuat untuk 1 kelas.",
 			);
 		});
 	});

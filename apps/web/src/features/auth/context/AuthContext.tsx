@@ -88,8 +88,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 		const handleStorage = (event: StorageEvent) => {
 			if (event.key === "access_token" || event.key === "token") {
 				const raw =
-					localStorage.getItem("access_token") ||
-					localStorage.getItem("token");
+					localStorage.getItem("access_token") || localStorage.getItem("token");
 				if (!raw) {
 					setState({ user: null, isAuthenticated: false, isLoading: false });
 					return;
@@ -150,6 +149,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 	const logout = () => {
 		localStorage.removeItem("access_token");
 		localStorage.removeItem("token");
+		localStorage.removeItem("refresh_token");
 		setState({ user: null, isAuthenticated: false, isLoading: false });
 	};
 

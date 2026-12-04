@@ -111,11 +111,17 @@ export const AttendanceSchedulesTable: React.FC<
 													{row.title}
 												</span>
 												{row.scheduleType === "FROM_SCHEDULE" ? (
-													<Badge className="bg-blue-500/15 text-blue-700 border border-blue-500/30 hover:bg-blue-500/20 dark:text-blue-300">
+													<Badge
+														variant="outline"
+														className="bg-blue-100 text-blue-700 border border-blue-200 dark:bg-blue-500/15 dark:text-blue-300 dark:border-blue-500/30"
+													>
 														Dari Jadwal
 													</Badge>
 												) : (
-													<Badge className="bg-purple-500/15 text-purple-700 border border-purple-500/30 hover:bg-purple-500/20 dark:text-purple-300">
+													<Badge
+														variant="outline"
+														className="bg-purple-100 text-purple-700 border border-purple-200 dark:bg-purple-500/15 dark:text-purple-300 dark:border-purple-500/30"
+													>
 														Sesi Mandiri
 													</Badge>
 												)}

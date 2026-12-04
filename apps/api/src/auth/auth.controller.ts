@@ -8,7 +8,11 @@ import {
 } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { ResponseHelper } from "@repo/shared/http/response";
-import { LoginDto, RegisterDto } from "@repo/shared/schemas/auth.schema";
+import {
+  LoginDto,
+  RefreshTokenDto,
+  RegisterDto,
+} from "@repo/shared/schemas/auth.schema";
 import { ZodValidationPipe } from "nestjs-zod";
 import { AuthService } from "./auth.service";
 import { Public } from "./public.decorator";
@@ -40,6 +44,15 @@ export class AuthController {
   async login(@Body(new ZodValidationPipe()) dto: LoginDto) {
     const result = await this.authService.login(dto);
     return ResponseHelper.success(result, "Login successful");
+  }
+
+  @Post("refresh")
+  @Public()
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: "Refresh access token using a valid refresh token" })
+  async refresh(@Body(new ZodValidationPipe()) dto: RefreshTokenDto) {
+    const result = await this.authService.refresh(dto.refreshToken);
+    return ResponseHelper.success(result, "Token refreshed successfully");
   }
 
   @Post("logout")

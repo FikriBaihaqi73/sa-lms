@@ -17,7 +17,7 @@ describe("AttendanceScheduleService", () => {
   const mockPrismaClient = {
     profile: { findFirst: jest.fn() },
     academicYears: { findFirst: jest.fn() },
-    classes: { findFirst: jest.fn() },
+    classes: { findFirst: jest.fn(), findMany: jest.fn() },
     schedule: { findFirst: jest.fn() },
     attendanceSchedules: {
       findMany: jest.fn(),
@@ -26,6 +26,10 @@ describe("AttendanceScheduleService", () => {
       create: jest.fn(),
       update: jest.fn(),
     },
+    $transaction: jest.fn(
+      async (cb: (tx: typeof mockPrismaClient) => Promise<unknown>) =>
+        cb(mockPrismaClient),
+    ),
   };
 
   const mockScheduleRecord = {
@@ -296,5 +300,93 @@ describe("AttendanceScheduleService", () => {
 
     const result = await service.remove("user-1", mockScheduleRecord.id);
     expect(result.deletedAt).not.toBeNull();
+  });
+
+  it("bulk creates schedules for all classes in one academic year", async () => {
+    mockPrismaClient.profile.findFirst.mockResolvedValue({
+      institutionId: "inst-1",
+    });
+    mockPrismaClient.academicYears.findFirst.mockResolvedValue({
+      id: "22222222-2222-4222-8222-222222222222",
+    });
+    mockPrismaClient.classes.findMany.mockResolvedValue([
+      { id: "cls-1", academic_year_id: "22222222-2222-4222-8222-222222222222" },
+      { id: "cls-2", academic_year_id: "22222222-2222-4222-8222-222222222222" },
+    ]);
+    mockPrismaClient.attendanceSchedules.create
+      .mockResolvedValueOnce({
+        ...mockScheduleRecord,
+        id: "s1",
+        classId: "cls-1",
+      })
+      .mockResolvedValueOnce({
+        ...mockScheduleRecord,
+        id: "s2",
+        classId: "cls-2",
+      });
+
+    const res = await service.create("user-1", {
+      academicYearId: "22222222-2222-4222-8222-222222222222",
+      classId: "all",
+      title: "Absen Apel Pagi",
+      scheduleType: "STANDALONE",
+      activeDays: ["SENIN"],
+      isActive: true,
+    });
+
+    expect(res).toEqual(
+      expect.objectContaining({
+        createdCount: 2,
+      }),
+    );
+    expect(mockPrismaClient.$transaction).toHaveBeenCalled();
+    expect(mockPrismaClient.attendanceSchedules.create).toHaveBeenCalledTimes(
+      2,
+    );
+  });
+
+  it("bulk creates schedules for all active academic years and all classes, and throws if none found", async () => {
+    mockPrismaClient.profile.findFirst.mockResolvedValue({
+      institutionId: "inst-1",
+    });
+    mockPrismaClient.classes.findMany.mockResolvedValue([]);
+
+    await expect(
+      service.create("user-1", {
+        academicYearId: "all",
+        classId: "all",
+        title: "Absen Apel",
+        scheduleType: "STANDALONE",
+        activeDays: ["SENIN"],
+        isActive: true,
+      }),
+    ).rejects.toThrow(BadRequestException);
+
+    mockPrismaClient.classes.findMany.mockResolvedValue([
+      { id: "cls-1", academic_year_id: "ay-1" },
+    ]);
+    mockPrismaClient.attendanceSchedules.create.mockResolvedValueOnce({
+      ...mockScheduleRecord,
+      id: "s1",
+      classId: "cls-1",
+    });
+
+    const res = await service.create("user-1", {
+      academicYearId: "all",
+      classId: "all",
+      title: "Absen Apel",
+      scheduleType: "STANDALONE",
+      activeDays: ["SENIN"],
+      isActive: true,
+    });
+    expect(res).toEqual(expect.objectContaining({ createdCount: 1 }));
+    expect(mockPrismaClient.classes.findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          institution_id: "inst-1",
+          academic_year: { deleted_at: null, is_active: true },
+        }),
+      }),
+    );
   });
 });
