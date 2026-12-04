@@ -6,6 +6,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import {
+  type BulkCreateExaminationResult,
   type ExaminationPaginationResult,
   ExaminationRepository,
   type ExaminationResponse,
@@ -46,29 +47,79 @@ export class ExaminationService {
   async create(
     data: CreateExaminationDto,
     user: ExaminationUser,
-  ): Promise<ExaminationResponse> {
+  ): Promise<ExaminationResponse | BulkCreateExaminationResult> {
     const institutionId = await this.institutionIdFor(user.sub);
-    await this.requireClassSubject(data.classSubjectId, institutionId);
-    if (data.assignmentTypeId !== undefined)
+    if (data.assignmentTypeId)
       await this.requireAssignmentType(data.assignmentTypeId);
+
+    const commonPayload = {
+      createdBy: user.sub,
+      ...(data.assignmentTypeId !== undefined && {
+        assignmentTypeId: data.assignmentTypeId,
+      }),
+      title: data.title,
+      ...(data.description !== undefined && {
+        description: data.description,
+      }),
+      ...(data.examinationDate !== undefined && {
+        examinationDate: data.examinationDate
+          ? new Date(data.examinationDate)
+          : null,
+      }),
+      ...(data.duration !== undefined && { duration: data.duration }),
+      ...(data.maximumScore !== undefined && {
+        maximumScore: data.maximumScore,
+      }),
+    };
+
+    if (data.applyToAllClasses) {
+      if (!data.subjectId) {
+        throw new BadRequestException(
+          "Mata pelajaran wajib dipilih untuk pembuatan massal.",
+        );
+      }
+
+      const matchingClassSubjects =
+        await this.prisma.client.classSubjects.findMany({
+          where: {
+            deleted_at: null,
+            subject_id: data.subjectId,
+            class: {
+              institution_id: institutionId,
+              deleted_at: null,
+              ...(data.academicYearId && data.academicYearId !== "all"
+                ? { academic_year_id: data.academicYearId }
+                : { academic_year: { is_active: true, deleted_at: null } }),
+            },
+          },
+          select: { id: true },
+        });
+
+      if (matchingClassSubjects.length === 0) {
+        throw new BadRequestException(
+          "Tidak ada kelas yang memiliki mata pelajaran tersebut pada tahun ajaran terpilih.",
+        );
+      }
+
+      try {
+        return await this.repository.createManyForClassSubjects(
+          matchingClassSubjects.map((item) => item.id),
+          commonPayload,
+        );
+      } catch (error) {
+        throw this.mapPrismaError(error);
+      }
+    }
+
+    if (!data.classSubjectId) {
+      throw new BadRequestException("Mata pelajaran kelas wajib dipilih.");
+    }
+
+    await this.requireClassSubject(data.classSubjectId, institutionId);
     try {
       return await this.repository.create({
-        createdBy: user.sub,
+        ...commonPayload,
         classSubjectId: data.classSubjectId,
-        ...(data.assignmentTypeId !== undefined && {
-          assignmentTypeId: data.assignmentTypeId,
-        }),
-        title: data.title,
-        ...(data.description !== undefined && {
-          description: data.description,
-        }),
-        ...(data.examinationDate !== undefined && {
-          examinationDate: new Date(data.examinationDate),
-        }),
-        ...(data.duration !== undefined && { duration: data.duration }),
-        ...(data.maximumScore !== undefined && {
-          maximumScore: data.maximumScore,
-        }),
       });
     } catch (error) {
       throw this.mapPrismaError(error);
@@ -134,7 +185,7 @@ export class ExaminationService {
     if (!classSubjectId)
       throw new NotFoundException("Mata pelajaran kelas tidak ditemukan.");
     await this.requireClassSubject(classSubjectId, institutionId);
-    if (data.assignmentTypeId !== undefined)
+    if (data.assignmentTypeId)
       await this.requireAssignmentType(data.assignmentTypeId);
     try {
       return await this.repository.update(id, {
@@ -150,7 +201,9 @@ export class ExaminationService {
           description: data.description,
         }),
         ...(data.examinationDate !== undefined && {
-          examinationDate: new Date(data.examinationDate),
+          examinationDate: data.examinationDate
+            ? new Date(data.examinationDate)
+            : null,
         }),
         ...(data.duration !== undefined && { duration: data.duration }),
         ...(data.maximumScore !== undefined && {

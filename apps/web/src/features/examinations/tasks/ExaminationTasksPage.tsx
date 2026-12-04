@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { useAssignmentTypes } from "@/features/assignment-types/hooks/useAssignmentTypes";
 import { useDebounce } from "@/hooks/useDebounce";
 import { ApiError } from "@/lib/api";
 import { openExaminationTaskFileApi } from "./api";
@@ -96,6 +97,7 @@ export function ExaminationTasksPage({
 
 	const debouncedSearch = useDebounce(search, 350);
 	const examQuery = useExaminationDetail(examinationId);
+	const typesQuery = useAssignmentTypes();
 	const tasksQuery = useExaminationTasks(examinationId, {
 		page,
 		limit,
@@ -388,8 +390,9 @@ export function ExaminationTasksPage({
 								<thead className="border-b border-slate-200 bg-slate-100/80 text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:border-slate-800 dark:bg-[#080d18] dark:text-slate-400">
 									<tr>
 										<th className="px-4 py-3">Judul &amp; Instruksi</th>
+										<th className="px-4 py-3">Jenis Tugas</th>
 										<th className="px-4 py-3">Berkas Soal</th>
-										<th className="px-4 py-3">Tenggat Waktu</th>
+										<th className="px-4 py-3">Jadwal &amp; Durasi</th>
 										<th className="px-4 py-3">Nilai Maks.</th>
 										<th className="px-4 py-3">Status Publikasi</th>
 										<th className="px-4 py-3 text-right">Aksi</th>
@@ -408,6 +411,17 @@ export function ExaminationTasksPage({
 												<p className="mt-0.5 line-clamp-2 text-[11px] text-slate-500 dark:text-slate-400">
 													{row.instructions || "Tidak ada instruksi tambahan."}
 												</p>
+											</td>
+											<td className="px-4 py-3">
+												{row.assignmentType?.name ? (
+													<span className="inline-flex rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-700 dark:border-slate-700/70 dark:bg-slate-800/70 dark:text-slate-200">
+														{row.assignmentType.name}
+													</span>
+												) : (
+													<span className="text-[11px] text-slate-400 dark:text-slate-500">
+														-
+													</span>
+												)}
 											</td>
 											<td className="px-4 py-3">
 												{row.file ? (
@@ -429,7 +443,14 @@ export function ExaminationTasksPage({
 													</span>
 												)}
 											</td>
-											<td className="px-4 py-3">{formatDate(row.dueDate)}</td>
+											<td className="px-4 py-3">
+												<p>{formatDate(row.scheduledAt ?? row.dueDate)}</p>
+												{row.durationMinutes ? (
+													<p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+														{row.durationMinutes} menit
+													</p>
+												) : null}
+											</td>
 											<td className="px-4 py-3">{row.maximumScore ?? "-"}</td>
 											<td className="px-4 py-3">
 												<div className="flex items-center gap-2">
@@ -562,6 +583,7 @@ export function ExaminationTasksPage({
 				<ExaminationTaskDialog
 					open={editing !== undefined}
 					item={editing}
+					assignmentTypes={typesQuery.data ?? []}
 					isSaving={createMutation.isPending || updateMutation.isPending}
 					onClose={() => setEditing(undefined)}
 					onSave={handleSave}

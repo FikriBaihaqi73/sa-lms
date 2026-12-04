@@ -1,5 +1,7 @@
 import { apiFetch } from "@/lib/api";
 import type {
+	BulkCreateExaminationResult,
+	Examination,
 	ExaminationFilters,
 	ExaminationInput,
 	ExaminationListResult,
@@ -44,11 +46,13 @@ export async function getExaminationStatsApi(): Promise<ExaminationStats> {
 	return response.data;
 }
 
-export async function createExaminationApi(input: ExaminationInput) {
+export async function createExaminationApi(
+	input: ExaminationInput,
+): Promise<Examination | BulkCreateExaminationResult> {
 	const response = (await apiFetch("/examinations", {
 		method: "POST",
 		body: JSON.stringify(input),
-	})) as ApiResponse<unknown>;
+	})) as ApiResponse<Examination | BulkCreateExaminationResult>;
 	return response.data;
 }
 

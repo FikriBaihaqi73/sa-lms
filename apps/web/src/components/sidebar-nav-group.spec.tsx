@@ -34,45 +34,56 @@ describe("SidebarNavGroup", () => {
 	it("starts closed when no child route is active", () => {
 		renderGroup();
 
-		expect(
-			screen
-				.getByRole("button", { name: "Pengguna" })
-				.getAttribute("aria-expanded"),
-		).toBe("false");
-		expect(
-			screen.getByText("Data Pengguna").parentElement?.hasAttribute("hidden"),
-		).toBe(true);
+		const header = screen.getByRole("button", { name: "Pengguna" });
+		const groupRegion = document.getElementById(
+			header.getAttribute("aria-controls") ?? "",
+		);
+
+		expect(header.getAttribute("aria-expanded")).toBe("false");
+		expect(groupRegion?.getAttribute("aria-hidden")).toBe("true");
+		expect(groupRegion?.hasAttribute("inert")).toBe(true);
+		expect(groupRegion?.className).toContain("grid-rows-[0fr]");
+		expect(groupRegion?.className).toContain("opacity-0");
+		expect(groupRegion?.className).toContain("pointer-events-none");
 	});
 
 	it("starts open when a nested child route is active", () => {
 		locationMock.mockReturnValue({ pathname: "/users/123" });
 		renderGroup();
 
-		expect(
-			screen
-				.getByRole("button", { name: "Pengguna" })
-				.getAttribute("aria-expanded"),
-		).toBe("true");
-		expect(
-			screen.getByText("Data Pengguna").parentElement?.hasAttribute("hidden"),
-		).toBe(false);
+		const header = screen.getByRole("button", { name: "Pengguna" });
+		const groupRegion = document.getElementById(
+			header.getAttribute("aria-controls") ?? "",
+		);
+
+		expect(header.getAttribute("aria-expanded")).toBe("true");
+		expect(groupRegion?.getAttribute("aria-hidden")).toBe("false");
+		expect(groupRegion?.hasAttribute("inert")).toBe(false);
+		expect(groupRegion?.className).toContain("grid-rows-[1fr]");
+		expect(groupRegion?.className).toContain("opacity-100");
 	});
 
-	it("toggles visibility and aria-expanded when the header is clicked", () => {
+	it("toggles visibility, chevron rotation, and aria-expanded when the header is clicked", () => {
 		renderGroup();
 		const header = screen.getByRole("button", { name: "Pengguna" });
+		const groupRegion = document.getElementById(
+			header.getAttribute("aria-controls") ?? "",
+		);
+		const chevron = header.querySelector("svg");
+
+		expect(chevron?.getAttribute("class")).toContain("rotate-0");
 
 		act(() => fireEvent.click(header));
 		expect(header.getAttribute("aria-expanded")).toBe("true");
-		expect(
-			screen.getByText("Data Pengguna").parentElement?.hasAttribute("hidden"),
-		).toBe(false);
+		expect(groupRegion?.getAttribute("aria-hidden")).toBe("false");
+		expect(groupRegion?.className).toContain("grid-rows-[1fr]");
+		expect(chevron?.getAttribute("class")).toContain("rotate-90");
 
 		act(() => fireEvent.click(header));
 		expect(header.getAttribute("aria-expanded")).toBe("false");
-		expect(
-			screen.getByText("Data Pengguna").parentElement?.hasAttribute("hidden"),
-		).toBe(true);
+		expect(groupRegion?.getAttribute("aria-hidden")).toBe("true");
+		expect(groupRegion?.className).toContain("grid-rows-[0fr]");
+		expect(chevron?.getAttribute("class")).toContain("rotate-0");
 	});
 
 	it("opens when navigation changes to a child route", () => {
@@ -101,11 +112,11 @@ describe("SidebarNavGroup", () => {
 		expect(container.innerHTML).toBe("");
 	});
 
-	it("keeps closed children out of the focus order", () => {
+	it("keeps closed children out of the focus and pointer order", () => {
 		renderGroup();
 		const child = screen.getByText("Data Pengguna") as HTMLAnchorElement;
-		child.focus();
 
-		expect(child.closest("[hidden]")).not.toBeNull();
+		expect(child.closest("[inert]")).not.toBeNull();
+		expect(child.closest(".pointer-events-none")).not.toBeNull();
 	});
 });

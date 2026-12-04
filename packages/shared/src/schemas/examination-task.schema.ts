@@ -11,12 +11,25 @@ const maximumScoreSchema = z
   .max(1000, "Nilai maksimum tidak boleh lebih dari 1000.")
   .describe("Bobot nilai maksimum tugas ujian");
 
+const durationMinutesSchema = z
+  .number()
+  .int("Durasi harus berupa bilangan bulat.")
+  .min(1, "Durasi minimal 1 menit.")
+  .max(2_147_483_647, "Durasi melebihi batas teknis.")
+  .describe("Durasi pengerjaan tugas ujian dalam menit");
+
 export const createExaminationTaskSchema = z.object({
   examinationId: z
     .string()
     .uuid("ID ujian tidak valid.")
     .optional()
     .describe("ID ujian yang terkait dengan tugas ini"),
+  assignmentTypeId: z
+    .string()
+    .uuid("Jenis tugas tidak valid.")
+    .optional()
+    .nullable()
+    .describe("ID jenis tugas dari master Jenis Tugas"),
   title: z
     .string()
     .trim()
@@ -34,10 +47,15 @@ export const createExaminationTaskSchema = z.object({
     .optional()
     .nullable()
     .describe("ID berkas lampiran soal ujian"),
+  scheduledAt: isoDateTimeSchema
+    .optional()
+    .nullable()
+    .describe("Tanggal dan jam pelaksanaan tugas ujian dalam format ISO 8601"),
   dueDate: isoDateTimeSchema
     .optional()
     .nullable()
     .describe("Tenggat waktu pengumpulan tugas ujian dalam format ISO 8601"),
+  durationMinutes: durationMinutesSchema.optional().nullable(),
   maximumScore: maximumScoreSchema.optional().nullable(),
   isPublished: z
     .boolean()

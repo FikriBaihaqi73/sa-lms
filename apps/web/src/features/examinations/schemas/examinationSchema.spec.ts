@@ -17,51 +17,12 @@ describe("examinationFormSchema", () => {
 			);
 	});
 
-	it("rejects duration and maximum score outside the backend limits", () => {
+	it("accepts minimal parent examination payload without execution fields", () => {
 		const result = examinationFormSchema.safeParse({
 			classSubjectId: "11111111-1111-4111-8111-111111111111",
-			title: "Ujian",
-			duration: -1,
-			maximumScore: 1000,
+			title: "UTS Web Developer Semester 1",
+			description: "Wadah ujian semester 1",
 		});
-		expect(result.success).toBe(false);
-		if (!result.success)
-			expect(result.error.issues.map((issue) => issue.message)).toEqual(
-				expect.arrayContaining([
-					"Durasi tidak boleh negatif.",
-					"Nilai maksimum tidak boleh lebih dari 999,99.",
-				]),
-			);
-	});
-
-	it("requires both examination date parts together", () => {
-		const base = {
-			classSubjectId: "11111111-1111-4111-8111-111111111111",
-			title: "Ujian",
-		};
-		const dateOnly = examinationFormSchema.safeParse({
-			...base,
-			examinationDate: "2026-12-01",
-		});
-		const timeOnly = examinationFormSchema.safeParse({
-			...base,
-			examinationTime: "08:30",
-		});
-		expect(dateOnly.success).toBe(false);
-		expect(timeOnly.success).toBe(false);
-		if (!dateOnly.success)
-			expect(dateOnly.error.issues).toContainEqual(
-				expect.objectContaining({
-					path: ["examinationTime"],
-					message: "Jam pelaksanaan wajib diisi jika tanggal dipilih.",
-				}),
-			);
-		if (!timeOnly.success)
-			expect(timeOnly.error.issues).toContainEqual(
-				expect.objectContaining({
-					path: ["examinationDate"],
-					message: "Tanggal pelaksanaan wajib diisi jika jam dipilih.",
-				}),
-			);
+		expect(result.success).toBe(true);
 	});
 });
