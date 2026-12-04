@@ -24,6 +24,25 @@ interface ApiResponse<T> {
 	};
 }
 
+function responseArray<T>(payload: unknown): T[] {
+	let current = payload;
+	while (current && typeof current === "object") {
+		if (Array.isArray(current)) return current as T[];
+		if (!("data" in current)) return [];
+		current = (current as { data: unknown }).data;
+	}
+	return [];
+}
+
+function responseTotalPages(payload: unknown): number | undefined {
+	if (!payload || typeof payload !== "object") return undefined;
+	const record = payload as {
+		meta?: { totalPages?: number };
+		data?: { meta?: { totalPages?: number } };
+	};
+	return record.meta?.totalPages ?? record.data?.meta?.totalPages;
+}
+
 export async function getAssignmentsApi(
 	params: AssignmentFilters = {},
 ): Promise<{
@@ -51,7 +70,9 @@ export async function getAssignmentsApi(
 		data: list,
 		meta: {
 			totalData: response.meta?.totalData ?? list.length,
-			totalPages: response.meta?.totalPages ?? 1,
+			totalPages:
+				response.meta?.totalPages ??
+				(list.length >= limit ? page + 1 : page),
 			currentPage: response.meta?.currentPage ?? page,
 			perPage: response.meta?.perPage ?? limit,
 		},
@@ -100,16 +121,22 @@ export async function deleteAssignmentApi(
 export async function getAssignmentSubmissionsApi(
 	params: { assignmentId?: string; search?: string } = {},
 ): Promise<AssignmentSubmissionItem[]> {
-	const query = new URLSearchParams();
-	query.set("page", "1");
-	query.set("limit", "100");
-	if (params.search) query.set("search", params.search);
+	const limit = 100;
+	const list: AssignmentSubmissionItem[] = [];
+	let page = 1;
+	let hasMorePages = true;
+	while (hasMorePages) {
+		const query = new URLSearchParams({ page: String(page), limit: String(limit) });
+		if (params.search) query.set("search", params.search);
+		const response: unknown = await apiFetch(
+			`/assignment-submissions?${query.toString()}`,
+		);
+		list.push(...responseArray<AssignmentSubmissionItem>(response));
+		const totalPages = responseTotalPages(response);
+		hasMorePages = totalPages !== undefined ? page < totalPages : list.length >= page * limit;
+		page += 1;
+	}
 
-	const response = (await apiFetch(
-		`/assignment-submissions?${query.toString()}`,
-	)) as ApiResponse<AssignmentSubmissionItem[]>;
-
-	const list = Array.isArray(response.data) ? response.data : [];
 	if (params.assignmentId) {
 		return list.filter((s) => s.assignmentId === params.assignmentId);
 	}
@@ -120,10 +147,17 @@ export async function getAssignmentTypesOptionsApi(): Promise<
 	AssignmentTypeItem[]
 > {
 	try {
-		const response = (await apiFetch(
-			"/assignment-types?page=1&limit=50",
-		)) as ApiResponse<AssignmentTypeItem[]>;
-		return Array.isArray(response.data) ? response.data : [];
+		const items: AssignmentTypeItem[] = [];
+		let page = 1;
+		let hasMorePages = true;
+		while (hasMorePages) {
+			const response: unknown = await apiFetch(`/assignment-types?page=${page}&limit=100`);
+			items.push(...responseArray<AssignmentTypeItem>(response));
+			const totalPages = responseTotalPages(response);
+			hasMorePages = totalPages !== undefined ? page < totalPages : items.length >= page * 100;
+			page += 1;
+		}
+		return items;
 	} catch {
 		return [];
 	}
@@ -131,10 +165,17 @@ export async function getAssignmentTypesOptionsApi(): Promise<
 
 export async function getModulesOptionsApi(): Promise<LearningModuleOption[]> {
 	try {
-		const response = (await apiFetch(
-			"/modules?page=1&limit=100",
-		)) as ApiResponse<LearningModuleOption[]>;
-		return Array.isArray(response.data) ? response.data : [];
+		const items: LearningModuleOption[] = [];
+		let page = 1;
+		let hasMorePages = true;
+		while (hasMorePages) {
+			const response: unknown = await apiFetch(`/modules?page=${page}&limit=100`);
+			items.push(...responseArray<LearningModuleOption>(response));
+			const totalPages = responseTotalPages(response);
+			hasMorePages = totalPages !== undefined ? page < totalPages : items.length >= page * 100;
+			page += 1;
+		}
+		return items;
 	} catch {
 		return [];
 	}
@@ -144,22 +185,25 @@ export async function getClassesOptionsApi(
 	academicYearId?: string,
 ): Promise<ClassOption[]> {
 	try {
-		const query = new URLSearchParams();
-		query.set("page", "1");
-		query.set("limit", "100");
-		if (academicYearId) query.set("academic_year_id", academicYearId);
-
-		const response = (await apiFetch(`/classes?${query.toString()}`)) as {
-			data?: Array<{
+		const items: Array<{
 				id: string;
 				name: string;
 				academic_year_id?: string | null;
 				academicYearId?: string | null;
 				academic_year?: { id?: string | null } | null;
 				department?: { name?: string | null } | null;
-			}>;
-		};
-		const items = Array.isArray(response.data) ? response.data : [];
+			}> = [];
+		let page = 1;
+		let hasMorePages = true;
+		while (hasMorePages) {
+			const query = new URLSearchParams({ page: String(page), limit: "100" });
+			if (academicYearId) query.set("academic_year_id", academicYearId);
+			const response: unknown = await apiFetch(`/classes?${query.toString()}`);
+			items.push(...responseArray<(typeof items)[number]>(response));
+			const totalPages = responseTotalPages(response);
+			hasMorePages = totalPages !== undefined ? page < totalPages : items.length >= page * 100;
+			page += 1;
+		}
 		return items.map((c) => {
 			const ayId =
 				c.academic_year_id ?? c.academicYearId ?? c.academic_year?.id ?? null;
@@ -180,10 +224,16 @@ export async function getAcademicYearsOptionsApi(): Promise<
 	AcademicYearOption[]
 > {
 	try {
-		const response = (await apiFetch("/academic-years?page=1&limit=50")) as {
-			data?: Array<{ id: string; academic_year: string; is_active: boolean }>;
-		};
-		const items = Array.isArray(response.data) ? response.data : [];
+		const items: Array<{ id: string; academic_year: string; is_active: boolean }> = [];
+		let page = 1;
+		let hasMorePages = true;
+		while (hasMorePages) {
+			const response: unknown = await apiFetch(`/academic-years?page=${page}&limit=100`);
+			items.push(...responseArray<(typeof items)[number]>(response));
+			const totalPages = responseTotalPages(response);
+			hasMorePages = totalPages !== undefined ? page < totalPages : items.length >= page * 100;
+			page += 1;
+		}
 		return items.map((ay) => ({
 			id: ay.id,
 			academic_year: ay.academic_year,
@@ -206,49 +256,44 @@ export async function getClassStudentsOptionsApi(classId?: string): Promise<
 	}>
 > {
 	if (!classId) return [];
-	try {
-		const query = new URLSearchParams();
-		query.set("page", "1");
-		query.set("limit", "100");
-		query.set("classId", classId);
-
-		const response = (await apiFetch(
-			`/class-students?${query.toString()}`,
-		)) as {
-			data?: Array<{
-				id: string;
-				classId?: string;
-				class_id?: string;
-				student_id?: string;
-				studentId?: string;
-				student?: {
-					id: string;
-					studentNumber?: string;
-					profile?: { fullName?: string; email?: string };
-				};
-				class?: { id?: string; name?: string };
-			}>;
+	const items: Array<{
+		id: string;
+		classId?: string;
+		class_id?: string;
+		student_id?: string;
+		studentId?: string;
+		student?: {
+			id: string;
+			studentNumber?: string;
+			profile?: { fullName?: string; email?: string };
 		};
-
-		const items = Array.isArray(response.data) ? response.data : [];
-		const matchingItems = items.filter((cs) => {
-			const csClassId = cs.classId ?? cs.class_id ?? cs.class?.id;
-			return !csClassId || csClassId === classId;
-		});
-		return matchingItems.map((cs) => {
-			const stId = cs.student?.id || cs.student_id || cs.studentId || cs.id;
-			return {
-				id: cs.id,
-				studentId: stId,
-				fullName:
-					cs.student?.profile?.fullName ||
-					`Siswa #${cs.student?.studentNumber || cs.id.slice(0, 4)}`,
-				studentNumber: cs.student?.studentNumber || "-",
-				email: cs.student?.profile?.email || "-",
-				className: cs.class?.name || "Kelas",
-			};
-		});
-	} catch {
-		return [];
+		class?: { id?: string; name?: string };
+	}> = [];
+	let page = 1;
+	let hasMorePages = true;
+	while (hasMorePages) {
+		const query = new URLSearchParams({ page: String(page), limit: "100", classId });
+		const response: unknown = await apiFetch(`/class-students?${query.toString()}`);
+		items.push(...responseArray<(typeof items)[number]>(response));
+		const totalPages = responseTotalPages(response);
+		hasMorePages = totalPages !== undefined ? page < totalPages : items.length >= page * 100;
+		page += 1;
 	}
+	const matchingItems = items.filter((cs) => {
+		const csClassId = cs.classId ?? cs.class_id ?? cs.class?.id;
+		return !csClassId || csClassId === classId;
+	});
+	return matchingItems.map((cs) => {
+		const stId = cs.student?.id || cs.student_id || cs.studentId || cs.id;
+		return {
+			id: cs.id,
+			studentId: stId,
+			fullName:
+				cs.student?.profile?.fullName ||
+				`Siswa #${cs.student?.studentNumber || cs.id.slice(0, 4)}`,
+			studentNumber: cs.student?.studentNumber || "-",
+			email: cs.student?.profile?.email || "-",
+			className: cs.class?.name || "Kelas",
+		};
+	});
 }

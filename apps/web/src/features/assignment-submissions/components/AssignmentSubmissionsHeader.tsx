@@ -1,15 +1,7 @@
-import { Download, FileCheck2 } from "lucide-react";
+import { FileCheck2 } from "lucide-react";
 import type React from "react";
-import { Button } from "@/components/ui/button";
 
-interface AssignmentSubmissionsHeaderProps {
-	onExport?: () => void;
-	canExport?: boolean;
-}
-
-export const AssignmentSubmissionsHeader: React.FC<
-	AssignmentSubmissionsHeaderProps
-> = ({ onExport, canExport = false }) => {
+export const AssignmentSubmissionsHeader: React.FC = () => {
 	return (
 		<header className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
 			<div className="flex items-start gap-3">
@@ -29,18 +21,6 @@ export const AssignmentSubmissionsHeader: React.FC<
 					</p>
 				</div>
 			</div>
-
-			{canExport && onExport ? (
-				<div className="flex shrink-0 items-center gap-2">
-					<Button
-						type="button"
-						onClick={onExport}
-						className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white shadow hover:bg-blue-700"
-					>
-						<Download className="size-3.5" /> Unduh Laporan
-					</Button>
-				</div>
-			) : null}
 		</header>
 	);
 };

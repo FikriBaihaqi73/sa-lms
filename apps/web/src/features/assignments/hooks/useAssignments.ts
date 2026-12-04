@@ -26,7 +26,20 @@ export const ASSIGNMENT_SUBMISSIONS_QUERY_KEY = [
 export function useAssignments(filters: AssignmentFilters = {}) {
 	return useQuery({
 		queryKey: [...ASSIGNMENTS_QUERY_KEY, filters],
-		queryFn: () => getAssignmentsApi(filters),
+		queryFn: async () => {
+			const limit = 100;
+			const firstPage = await getAssignmentsApi({ ...filters, page: 1, limit });
+			const pages = await Promise.all(
+				Array.from({ length: Math.max(0, firstPage.meta.totalPages - 1) }, (_, i) =>
+					getAssignmentsApi({ ...filters, page: i + 2, limit }),
+				),
+			);
+			const data = [firstPage, ...pages].flatMap((page) => page.data);
+			return {
+				data,
+				meta: { ...firstPage.meta, totalData: firstPage.meta.totalData },
+			};
+		},
 	});
 }
 

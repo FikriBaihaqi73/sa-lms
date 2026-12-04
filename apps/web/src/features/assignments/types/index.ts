@@ -76,6 +76,10 @@ export interface AssignmentSubmissionItem {
 		id: string;
 		name?: string;
 		email?: string;
+		profile?:
+			| { fullName?: string }
+			| Array<{ fullName?: string }>
+			| null;
 	} | null;
 }
 

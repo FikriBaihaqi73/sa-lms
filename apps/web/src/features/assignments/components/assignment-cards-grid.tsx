@@ -66,11 +66,7 @@ export const AssignmentCardsGrid: React.FC<AssignmentCardsGridProps> = ({
 				<div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 lg:grid-cols-3">
 					{assignments.map((asg) => {
 						const isSelected = asg.id === selectedAssignmentId;
-						const countData = submissionsCountMap[asg.id] || {
-							submitted: 0,
-							total: 5,
-							pendingGrading: 0,
-						};
+						const countData = submissionsCountMap[asg.id];
 
 						const subjectName =
 							asg.module?.class_subject?.subject?.name || "Mata Pelajaran";
@@ -159,10 +155,12 @@ export const AssignmentCardsGrid: React.FC<AssignmentCardsGridProps> = ({
 										<span className="text-slate-600 dark:text-slate-300">
 											Terkumpul:{" "}
 											<strong className="text-slate-900 dark:text-white">
-												{countData.submitted}/{countData.total} Siswa
+												{countData ? `${countData.submitted}/${countData.total}` : "—"} Siswa
 											</strong>
 										</span>
-										{countData.submitted === 0 ? (
+										{!countData ? (
+							<span className="text-[10px] text-slate-400 dark:text-slate-500">Data progres belum tersedia</span>
+										) : countData.submitted === 0 ? (
 											<span className="text-[10px] text-slate-400 dark:text-slate-500">
 												0 Submisi
 											</span>
@@ -186,7 +184,7 @@ export const AssignmentCardsGrid: React.FC<AssignmentCardsGridProps> = ({
 											style={{
 												width: `${Math.min(
 													100,
-													countData.total > 0
+													countData && countData.total > 0
 														? (countData.submitted / countData.total) * 100
 														: 0,
 												)}%`,

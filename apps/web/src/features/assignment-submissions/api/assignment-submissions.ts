@@ -14,6 +14,15 @@ export interface GetAssignmentSubmissionsParams {
 	search?: string;
 }
 
+function responsePageCount(payload: unknown): number | undefined {
+	if (!payload || typeof payload !== "object") return undefined;
+	const record = payload as {
+		meta?: { totalPages?: number };
+		data?: { meta?: { totalPages?: number } };
+	};
+	return record.meta?.totalPages ?? record.data?.meta?.totalPages;
+}
+
 export interface AssignmentSubmissionsResponseData {
 	data: SubmissionRow[];
 	meta: {
@@ -141,6 +150,23 @@ export async function fetchAllSubmissionPageSources(): Promise<{
 	classes: RawClassRecord[];
 	classStudents: RawClassStudentRecord[];
 }> {
+	const fetchAllPages = async <T>(endpoint: string): Promise<T[]> => {
+		const rows: T[] = [];
+		let page = 1;
+		let hasMorePages = true;
+		while (hasMorePages) {
+			const separator = endpoint.includes("?") ? "&" : "?";
+			const response: unknown = await apiFetch(
+				`${endpoint}${separator}page=${page}&limit=100`,
+			);
+			rows.push(...extractArray<T>(response));
+			const totalPages = responsePageCount(response);
+			hasMorePages = totalPages !== undefined ? page < totalPages : rows.length >= page * 100;
+			page += 1;
+		}
+		return rows;
+	};
+
 	const [
 		assignmentsRes,
 		submissionsRes,
@@ -148,18 +174,18 @@ export async function fetchAllSubmissionPageSources(): Promise<{
 		classesRes,
 		classStudentsRes,
 	] = await Promise.all([
-		apiFetch("/assignments?limit=200"),
-		apiFetch("/assignment-submissions?limit=500"),
-		apiFetch("/academic-years?limit=100"),
-		apiFetch("/classes?limit=100"),
-		apiFetch("/class-students?limit=500").catch(() => ({ data: [] })),
+		fetchAllPages<RawAssignmentRecord>("/assignments"),
+		fetchAllPages<RawSubmissionRecord>("/assignment-submissions"),
+		fetchAllPages<RawAcademicYearRecord>("/academic-years"),
+		fetchAllPages<RawClassRecord>("/classes"),
+		fetchAllPages<RawClassStudentRecord>("/class-students").catch(() => []),
 	]);
 
 	return {
-		assignments: extractArray<RawAssignmentRecord>(assignmentsRes),
-		submissions: extractArray<RawSubmissionRecord>(submissionsRes),
-		years: extractArray<RawAcademicYearRecord>(yearsRes),
-		classes: extractArray<RawClassRecord>(classesRes),
-		classStudents: extractArray<RawClassStudentRecord>(classStudentsRes),
+		assignments: assignmentsRes,
+		submissions: submissionsRes,
+		years: yearsRes,
+		classes: classesRes,
+		classStudents: classStudentsRes,
 	};
 }

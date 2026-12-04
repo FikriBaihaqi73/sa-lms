@@ -1,4 +1,5 @@
 import { ArrowLeft, BookOpen, CheckCircle2 } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import type React from "react";
 import { useEffect, useMemo, useState } from "react";
 import { useDebounce } from "@/hooks/useDebounce";
@@ -8,12 +9,12 @@ import {
 	useAssignments,
 	useAssignmentTypesOptions,
 	useClassesOptions,
-	useClassStudentsOptions,
 	useCreateAssignment,
 	useDeleteAssignment,
 	useModulesOptions,
 	useUpdateAssignment,
 } from "../hooks/useAssignments";
+import { getClassStudentsOptionsApi } from "../api/assignments";
 import type {
 	AssignmentItem,
 	AssignmentStatsSummary,
@@ -28,8 +29,8 @@ import { AssignmentHeader } from "./assignment-header";
 import { AssignmentStats } from "./assignment-stats";
 import {
 	AssignmentSubjectCardsGrid,
-	groupAssignmentsBySubject,
 } from "./assignment-subject-cards-grid";
+import { groupAssignmentsBySubject } from "../utils/group-assignments-by-subject";
 import { AssignmentSubmissions } from "./assignment-submissions";
 import { DeleteAssignmentDialog } from "./delete-assignment-dialog";
 import { SubmissionDetailDialog } from "./submission-detail-dialog";
@@ -77,14 +78,6 @@ export const AssignmentsPage: React.FC = () => {
 	const { data: modules = [] } = useModulesOptions();
 	const { data: assignmentTypes = [] } = useAssignmentTypesOptions();
 
-	// Auto-select active academic year
-	useEffect(() => {
-		if (!academicYearId && academicYears.length > 0) {
-			const active = academicYears.find((ay) => ay.is_active);
-			setAcademicYearId(active ? active.id : (academicYears[0]?.id ?? ""));
-		}
-	}, [academicYears, academicYearId]);
-
 	// Filter classes strictly matching selected academic year
 	const filteredClasses = useMemo(() => {
 		if (!academicYearId) return rawClasses;
@@ -99,23 +92,6 @@ export const AssignmentsPage: React.FC = () => {
 			return ay === academicYearId;
 		});
 	}, [rawClasses, academicYearId]);
-
-	// Auto-select first class when filteredClasses change or if current classId is not in filteredClasses
-	useEffect(() => {
-		if (filteredClasses.length > 0) {
-			const exists = filteredClasses.some((c) => c.id === classId);
-			if (!exists) {
-				setClassId(filteredClasses[0]?.id ?? "");
-			}
-		} else if (rawClasses.length > 0 && !academicYearId) {
-			const exists = rawClasses.some((c) => c.id === classId);
-			if (!exists) {
-				setClassId(rawClasses[0]?.id ?? "");
-			}
-		} else {
-			setClassId("");
-		}
-	}, [filteredClasses, rawClasses, academicYearId, classId]);
 
 	// Selected Academic Year & Class objects
 	const selectedAcademicYear = useMemo(() => {
@@ -154,13 +130,6 @@ export const AssignmentsPage: React.FC = () => {
 		return list;
 	}, [modules, rawClasses, academicYearId, filteredClassIds, classId]);
 
-	// Clear moduleId if it no longer belongs to filteredModules
-	useEffect(() => {
-		if (moduleId && !filteredModules.some((m) => m.id === moduleId)) {
-			setModuleId("");
-		}
-	}, [filteredModules, moduleId]);
-
 	// 6. Query Assignments
 	const { data: assignmentsResult, isLoading: isAssignmentsLoading } =
 		useAssignments({
@@ -168,7 +137,10 @@ export const AssignmentsPage: React.FC = () => {
 			module_id: moduleId || undefined,
 		});
 
-	const assignmentsList = assignmentsResult?.data || [];
+	const assignmentsList = useMemo(
+		() => assignmentsResult?.data ?? [],
+		[assignmentsResult?.data],
+	);
 
 	// Filter assignments strictly matching selected academic year, class, and module
 	const displayedAssignments = useMemo(() => {
@@ -223,35 +195,58 @@ export const AssignmentsPage: React.FC = () => {
 		});
 	}, [displayedAssignments, selectedSubjectKey]);
 
-	// Auto-select first assignment if none selected
-	useEffect(() => {
-		if (subjectAssignments.length > 0) {
-			const exists = subjectAssignments.some(
-				(a) => a.id === selectedAssignmentId,
-			);
-			if (!exists) {
-				setSelectedAssignmentId(subjectAssignments[0]?.id ?? "");
-			}
-		} else {
-			setSelectedAssignmentId("");
-		}
-	}, [subjectAssignments, selectedAssignmentId]);
+	const activeAssignmentId = subjectAssignments.some(
+		(assignment) => assignment.id === selectedAssignmentId,
+	)
+		? selectedAssignmentId
+		: (subjectAssignments[0]?.id ?? "");
 
 	const selectedAssignment = useMemo(() => {
-		return subjectAssignments.find((a) => a.id === selectedAssignmentId);
-	}, [subjectAssignments, selectedAssignmentId]);
+		return subjectAssignments.find((a) => a.id === activeAssignmentId);
+	}, [subjectAssignments, activeAssignmentId]);
+	const monitoringClassName =
+		selectedAssignment?.module?.class_subject?.class?.name ??
+		selectedClass?.name ??
+		"Semua Kelas";
 
 	// 7. Submissions & Students Query
-	const { data: rawSubmissions = [] } = useAssignmentSubmissions({
-		assignmentId: selectedAssignmentId || undefined,
+	const { data: allSubmissions = [], isLoading: isSubmissionsLoading } =
+		useAssignmentSubmissions();
+	const rawSubmissions = useMemo(
+		() => allSubmissions.filter((submission) => submission.assignmentId === activeAssignmentId),
+		[allSubmissions, activeAssignmentId],
+	);
+	const assignmentClassIds = useMemo(
+		() => Array.from(new Set(displayedAssignments.map((assignment) => assignment.module?.class_subject?.class_id).filter((id): id is string => Boolean(id)))),
+		[displayedAssignments],
+	);
+	const {
+		data: assignmentRosters = {},
+		isLoading: isAssignmentRostersLoading,
+	} = useQuery({
+		queryKey: ["class-students", "assignment-rosters", assignmentClassIds],
+		enabled: assignmentClassIds.length > 0,
+		queryFn: async () =>
+			Object.fromEntries(
+				await Promise.all(
+					assignmentClassIds.map(async (id) => [id, await getClassStudentsOptionsApi(id)] as const),
+				),
+			),
 	});
 
 	const effectiveStudentClassId =
 		classId || selectedAssignment?.module?.class_subject?.class_id || undefined;
 
-	const { data: classStudents = [] } = useClassStudentsOptions(
-		effectiveStudentClassId,
-	);
+	const { data: classStudents = [], isLoading: isClassStudentsLoading } = useQuery({
+		queryKey: ["class-students", "options", effectiveStudentClassId],
+		queryFn: () => getClassStudentsOptionsApi(effectiveStudentClassId),
+		enabled: Boolean(effectiveStudentClassId),
+	});
+	const isAssignmentDataLoading =
+		isAssignmentsLoading ||
+		isSubmissionsLoading ||
+		isAssignmentRostersLoading ||
+		isClassStudentsLoading;
 
 	// 8. Mutations
 	const createAssignmentMutation = useCreateAssignment();
@@ -311,7 +306,7 @@ export const AssignmentsPage: React.FC = () => {
 				fullName: st.fullName,
 				studentNumber: st.studentNumber,
 				email: st.email,
-				className: st.className || selectedClass?.name || "Kelas",
+				className: st.className || monitoringClassName,
 				submissionId: sub?.id,
 				statusPengumpulan,
 				waktuKirim,
@@ -324,13 +319,13 @@ export const AssignmentsPage: React.FC = () => {
 				namaPenilai: sub?.grader?.name || null,
 			};
 		});
-	}, [classStudents, rawSubmissions, selectedAssignment, selectedClass]);
+	}, [classStudents, rawSubmissions, selectedAssignment, monitoringClassName]);
 
 	// 10. Compute 4 Stat Cards
 	const stats: AssignmentStatsSummary = useMemo(() => {
 		const totalAssignments = displayedAssignments.length;
 		const totalModulesCount = filteredModules.length;
-		const totalStudentsCount = classStudents.length || 5;
+	const totalStudentsCount = classStudents.length;
 
 		const submittedCount = studentSubmissionRows.filter(
 			(r) =>
@@ -380,67 +375,39 @@ export const AssignmentsPage: React.FC = () => {
 		> = {};
 
 		for (const asg of displayedAssignments) {
-			if (asg.id === selectedAssignmentId) {
-				map[asg.id] = {
-					submitted: stats.submittedCount,
-					total: stats.totalStudentsCount,
-					pendingGrading: stats.pendingGradingCount,
-				};
-			} else {
-				// Estimated / default
-				map[asg.id] = {
-					submitted: 0,
-					total: stats.totalStudentsCount,
-					pendingGrading: 0,
-				};
-			}
+			const classId = asg.module?.class_subject?.class_id;
+			const roster = classId ? assignmentRosters[classId] : undefined;
+			if (!roster || isAssignmentRostersLoading || isSubmissionsLoading) continue;
+			const submissions = allSubmissions.filter((item) => item.assignmentId === asg.id && item.submittedAt);
+			map[asg.id] = {
+				submitted: submissions.length,
+				total: roster.length,
+				pendingGrading: submissions.filter((item) => item.score === null || item.score === undefined).length,
+			};
 		}
 		return map;
-	}, [displayedAssignments, selectedAssignmentId, stats]);
+	}, [displayedAssignments, assignmentRosters, isAssignmentRostersLoading, isSubmissionsLoading, allSubmissions]);
 
 	// 11. Handlers
 	const handleAcademicYearChange = (newAyId: string) => {
 		setAcademicYearId(newAyId);
+		setClassId("");
 		setModuleId("");
 		setSelectedSubjectKey(null);
 		setSelectedAssignmentId("");
-		const hasAyInfo = rawClasses.some((c) =>
-			Boolean(c.academic_year_id || c.academicYearId),
-		);
-		const matchingClasses =
-			newAyId && hasAyInfo
-				? rawClasses.filter((c) => {
-						const ay = c.academic_year_id || c.academicYearId;
-						return ay === newAyId;
-					})
-				: rawClasses;
-		if (matchingClasses.length > 0) {
-			const exists = matchingClasses.some((c) => c.id === classId);
-			if (!exists) {
-				setClassId(matchingClasses[0]?.id ?? "");
-			}
-		} else {
-			setClassId("");
-		}
+	};
+
+	const handleClassChange = (newClassId: string) => {
+		setClassId(newClassId);
+		setModuleId("");
+		setSelectedSubjectKey(null);
+		setSelectedAssignmentId("");
 	};
 
 	const handleResetFilters = () => {
 		setSearch("");
-		const active = academicYears.find((ay) => ay.is_active);
-		const defaultAy = active ? active.id : (academicYears[0]?.id ?? "");
-		setAcademicYearId(defaultAy);
-
-		const hasAyInfo = rawClasses.some((c) =>
-			Boolean(c.academic_year_id || c.academicYearId),
-		);
-		const matchingClasses =
-			defaultAy && hasAyInfo
-				? rawClasses.filter((c) => {
-						const ay = c.academic_year_id || c.academicYearId;
-						return ay === defaultAy;
-					})
-				: rawClasses;
-		setClassId(matchingClasses[0]?.id ?? "");
+		setAcademicYearId("");
+		setClassId("");
 		setModuleId("");
 		setSelectedSubjectKey(null);
 		setSelectedAssignmentId("");
@@ -506,63 +473,6 @@ export const AssignmentsPage: React.FC = () => {
 		}
 	};
 
-	const handleExportClassRekap = () => {
-		if (studentSubmissionRows.length === 0) {
-			setNotice({
-				kind: "error",
-				message: "Tidak ada data submisi untuk diekspor.",
-			});
-			return;
-		}
-
-		const headers = [
-			"No",
-			"Nama Siswa",
-			"NIS",
-			"Email",
-			"Kelas",
-			"Tugas",
-			"Status Pengumpulan",
-			"Waktu Kirim",
-			"Status Penilaian",
-			"Nilai Akhir",
-			"Skor Maksimal",
-		];
-
-		const rows = studentSubmissionRows.map((r, idx) => [
-			String(idx + 1),
-			`"${r.fullName.replace(/"/g, '""')}"`,
-			`"${r.studentNumber}"`,
-			`"${r.email}"`,
-			`"${r.className.replace(/"/g, '""')}"`,
-			`"${(selectedAssignment?.title || "Tugas").replace(/"/g, '""')}"`,
-			`"${r.statusPengumpulan}"`,
-			`"${r.waktuKirim || "-"}"`,
-			`"${r.statusPenilaian}"`,
-			r.nilaiAkhir !== null ? String(r.nilaiAkhir) : "-",
-			String(r.skorMaksimal),
-		]);
-
-		const csvContent =
-			"data:text/csv;charset=utf-8,\uFEFF" +
-			[headers.join(","), ...rows.map((row) => row.join(","))].join("\n");
-		const encodedUri = encodeURI(csvContent);
-		const link = document.createElement("a");
-		link.setAttribute("href", encodedUri);
-		link.setAttribute(
-			"download",
-			`rekap-tugas-${selectedClass?.name || "kelas"}-${selectedAssignment?.title || "submisi"}.csv`,
-		);
-		document.body.appendChild(link);
-		link.click();
-		document.body.removeChild(link);
-
-		setNotice({
-			kind: "success",
-			message: "Data rekap submisi kelas berhasil diekspor sebagai CSV.",
-		});
-	};
-
 	return (
 		<main className="min-h-[calc(100vh-4rem)] bg-slate-50 p-4 text-slate-900 dark:bg-[#0b1120] dark:text-slate-100 sm:p-6">
 			<div className="mx-auto max-w-7xl space-y-4">
@@ -587,12 +497,11 @@ export const AssignmentsPage: React.FC = () => {
 
 				{/* 1. Header Halaman */}
 				<AssignmentHeader
-					activeAcademicYearLabel={selectedAcademicYear?.label}
-					onExportClick={handleExportClassRekap}
-					onAddAssignmentClick={handleOpenAddAssignment}
-					isExportDisabled={
-						!selectedSubjectKey || studentSubmissionRows.length === 0
+					activeAcademicYearLabel={
+						selectedAcademicYear?.label ??
+						(academicYearId ? undefined : "Semua Tahun Ajaran")
 					}
+					onAddAssignmentClick={handleOpenAddAssignment}
 				/>
 
 				{!selectedSubjectKey ? (
@@ -605,7 +514,7 @@ export const AssignmentsPage: React.FC = () => {
 							onAcademicYearChange={handleAcademicYearChange}
 							academicYears={academicYears}
 							classId={classId}
-							onClassChange={setClassId}
+							onClassChange={handleClassChange}
 							classes={filteredClasses}
 							moduleId={moduleId}
 							onModuleChange={setModuleId}
@@ -624,7 +533,7 @@ export const AssignmentsPage: React.FC = () => {
 								setSelectedAssignmentId("");
 							}}
 							classNameText={selectedClass?.name || "Kelas Terpilih"}
-							isLoading={isAssignmentsLoading}
+							isLoading={isAssignmentDataLoading}
 						/>
 					</>
 				) : (
@@ -658,19 +567,19 @@ export const AssignmentsPage: React.FC = () => {
 						{/* 2. 4 Kartu Ringkasan Eksekutif */}
 						<AssignmentStats
 							stats={stats}
-							className={selectedClass?.name || "Kelas Informatika A"}
-							isLoading={isAssignmentsLoading}
+							className={monitoringClassName}
+							isLoading={isAssignmentDataLoading}
 						/>
 
 						{/* 3. Daftar Kartu Penugasan pada Mata Pelajaran Terpilih */}
 						<AssignmentCardsGrid
 							assignments={subjectAssignments}
-							selectedAssignmentId={selectedAssignmentId}
+							selectedAssignmentId={activeAssignmentId}
 							onSelectAssignment={(asg) => setSelectedAssignmentId(asg.id)}
 							onEditAssignment={handleOpenEditAssignment}
 							onDeleteAssignment={handleOpenDeleteAssignment}
-							classNameText={selectedClass?.name || "Kelas Informatika A"}
-							isLoading={isAssignmentsLoading}
+							classNameText={monitoringClassName}
+							isLoading={isAssignmentDataLoading}
 							submissionsCountMap={submissionsCountMap}
 						/>
 
@@ -679,7 +588,7 @@ export const AssignmentsPage: React.FC = () => {
 							selectedAssignment={selectedAssignment}
 							submissions={studentSubmissionRows}
 							onViewDetail={(row) => setViewingSubmission(row)}
-							isLoading={isAssignmentsLoading}
+							isLoading={isAssignmentDataLoading}
 						/>
 					</>
 				)}

@@ -198,7 +198,7 @@ describe("AssignmentsPage", () => {
 		expect(
 			screen.getByText("Monitoring Tugas & Submisi (Assignments)"),
 		).toBeTruthy();
-		expect(screen.getByText("Ekspor Rekap Kelas")).toBeTruthy();
+		expect(screen.queryByText("Ekspor Rekap Kelas")).toBeNull();
 		expect(screen.getByText("Tambah Tugas")).toBeTruthy();
 
 		// Filter bar on Halaman 1
@@ -438,7 +438,7 @@ describe("AssignmentsPage", () => {
 		).toBeTruthy();
 	});
 
-	it("filters classes dropdown dynamically according to selected academic year", async () => {
+	it("starts with all years and filters classes according to selected academic year", async () => {
 		vi.mocked(getAcademicYearsOptionsApi).mockResolvedValue([
 			{
 				id: "ay-1",
@@ -471,7 +471,7 @@ describe("AssignmentsPage", () => {
 
 		renderPage();
 
-		// Initially ay-1 is active, so cls-1 should be shown in class dropdown, cls-2 should not
+		// All years are selected by default, so both classes should be available.
 		await waitFor(() => {
 			const classSelect = screen.getByLabelText(
 				/2\. PILIH KELAS/i,
@@ -479,12 +479,8 @@ describe("AssignmentsPage", () => {
 			const initialOptions = Array.from(classSelect.options).map(
 				(opt) => opt.text,
 			);
-			expect(
-				initialOptions.some((t) => t.includes("Kelas Informatika A")),
-			).toBe(true);
-			expect(initialOptions.some((t) => t.includes("Kelas Multimedia B"))).toBe(
-				false,
-			);
+			expect(initialOptions.some((t) => t.includes("Kelas Informatika A"))).toBe(true);
+			expect(initialOptions.some((t) => t.includes("Kelas Multimedia B"))).toBe(true);
 		});
 
 		// Verify search input is positioned on the left (before academic year select)
