@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
+import type { ApiFieldError } from "@/lib/api";
 import {
 	type StudyResultFormValues,
 	studyResultFormSchema,
@@ -26,6 +27,11 @@ interface StudyResultDialogProps {
 	academicYears: AcademicYearOption[];
 	semesters: SemesterOption[];
 	academicStatuses: AcademicStatusOption[];
+	isStudentsLoading?: boolean;
+	studentsError?: string;
+	onRetryStudents?: () => void;
+	serverError?: string;
+	serverFieldErrors?: ApiFieldError[];
 	isSaving: boolean;
 	onClose: () => void;
 	onSave: (values: StudyResultFormValues) => Promise<void>;
@@ -38,6 +44,11 @@ export const StudyResultDialog: React.FC<StudyResultDialogProps> = ({
 	academicYears,
 	semesters,
 	academicStatuses,
+	isStudentsLoading = false,
+	studentsError,
+	onRetryStudents,
+	serverError,
+	serverFieldErrors = [],
 	isSaving,
 	onClose,
 	onSave,
@@ -48,6 +59,7 @@ export const StudyResultDialog: React.FC<StudyResultDialogProps> = ({
 		register,
 		handleSubmit,
 		reset,
+		setError,
 		formState: { errors },
 	} = useForm<StudyResultFormValues>({
 		resolver: zodResolver(studyResultFormSchema),
@@ -61,6 +73,24 @@ export const StudyResultDialog: React.FC<StudyResultDialogProps> = ({
 			cumulativeGpa: null,
 		},
 	});
+
+	useEffect(() => {
+		for (const fieldError of serverFieldErrors) {
+			if (fieldError.field in {
+				studentId: true,
+				academicYearId: true,
+				semesterId: true,
+				academicStatusId: true,
+				totalCredits: true,
+				semesterGpa: true,
+				cumulativeGpa: true,
+			}) {
+				setError(fieldError.field as keyof StudyResultFormValues, {
+					message: fieldError.message,
+				});
+			}
+		}
+	}, [serverFieldErrors, setError]);
 
 	useEffect(() => {
 		if (open) {
@@ -159,16 +189,40 @@ export const StudyResultDialog: React.FC<StudyResultDialogProps> = ({
 						<Select
 							id="study-result-student"
 							{...register("studentId")}
-							disabled={isEdit}
+							disabled={isEdit || isStudentsLoading}
 							className="h-10 text-xs sm:text-sm"
 						>
-							<option value="">Pilih Siswa</option>
+							<option value="">
+								{isStudentsLoading ? "Memuat siswa..." : "Pilih Siswa"}
+							</option>
 							{students.map((st) => (
 								<option key={st.id} value={st.id}>
-									{st.studentNumber} - {st.fullName}
+									{st.fullName}
 								</option>
 							))}
 						</Select>
+						{studentsError && (
+							<p className="text-xs font-medium text-red-500">
+								{studentsError}{" "}
+								{onRetryStudents && (
+									<button type="button" className="underline" onClick={onRetryStudents}>
+										Coba lagi
+									</button>
+								)}
+							</p>
+						)}
+						{!isStudentsLoading && !studentsError && students.length === 0 && !isEdit && (
+							<p className="text-xs text-slate-500">
+								Belum ada siswa. Tambahkan melalui halaman{" "}
+								<a className="underline" href="/students">
+									Data Siswa
+								</a>
+								.
+							</p>
+						)}
+						{serverError && (
+							<p className="text-xs font-medium text-red-500">{serverError}</p>
+						)}
 						{errors.studentId && (
 							<p className="text-xs font-medium text-red-500">
 								{errors.studentId.message}
@@ -357,7 +411,9 @@ export const StudyResultDialog: React.FC<StudyResultDialogProps> = ({
 						</Button>
 						<Button
 							type="submit"
-							disabled={isSaving}
+							disabled={
+								isSaving || (!isEdit && (isStudentsLoading || students.length === 0))
+							}
 							className="h-9 px-4 text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700"
 						>
 							{isSaving
