@@ -304,7 +304,7 @@ describe("ExaminationScoresPage Component", () => {
 			expect(screen.getByText("50%")).toBeTruthy();
 			expect(screen.getByText("2 Siswa")).toBeTruthy();
 		});
-		expect(screen.getByText("78.75")).toBeTruthy();
+		expect(screen.getAllByText("78.75").length).toBeGreaterThan(0);
 	});
 
 	it("harus menampilkan nilai numerik, predikat dinamis, serta tombol Edit/Input Nilai", async () => {
@@ -550,5 +550,52 @@ describe("ExaminationScoresPage Component", () => {
 				/Belum ada mata ujian terdaftar untuk filter saat ini/i,
 			),
 		).toBeTruthy();
+	});
+
+	it("harus menampilkan nilai dalam format kartu berdasarkan setiap mata pelajaran (bukan tabel) dan mendukung collapse/expand", async () => {
+		const { container } = renderComponent();
+
+		await waitFor(() => {
+			expect(screen.getByText("Budi Santoso")).toBeTruthy();
+			expect(screen.getByText("Dewi Lestari")).toBeTruthy();
+		});
+
+		// Pastikan tidak menggunakan elemen <table>
+		expect(container.querySelector("table")).toBeNull();
+
+		// Kartu Pemrograman Web berisi Budi, Siti, Ahmad dengan ringkasan progress 2 / 3 Dinilai (67%)
+		const webCard = screen.getByRole("region", {
+			name: "Kartu nilai mata pelajaran Pemrograman Web",
+		});
+		expect(within(webCard).getByText("Pemrograman Web")).toBeTruthy();
+		expect(within(webCard).getByText("3 Peserta")).toBeTruthy();
+		expect(within(webCard).getByText("2 / 3 Dinilai (67%)")).toBeTruthy();
+		expect(within(webCard).getByText("Budi Santoso")).toBeTruthy();
+		expect(within(webCard).getByText("Siti Rahma")).toBeTruthy();
+		expect(within(webCard).getByText("Ahmad Dahlan")).toBeTruthy();
+		expect(within(webCard).queryByText("Dewi Lestari")).toBeNull();
+
+		// Kartu Struktur Data berisi Dewi Lestari dengan ringkasan progress 0 / 1 Dinilai (0%)
+		const sdCard = screen.getByRole("region", {
+			name: "Kartu nilai mata pelajaran Struktur Data",
+		});
+		expect(within(sdCard).getByText("Struktur Data")).toBeTruthy();
+		expect(within(sdCard).getByText("1 Peserta")).toBeTruthy();
+		expect(within(sdCard).getByText("0 / 1 Dinilai (0%)")).toBeTruthy();
+		expect(within(sdCard).getByText("Dewi Lestari")).toBeTruthy();
+		expect(within(sdCard).queryByText("Budi Santoso")).toBeNull();
+
+		// Uji toggle collapse/expand pada kartu Pemrograman Web
+		const collapseBtn = within(webCard).getByRole("button", {
+			name: "Sembunyikan daftar nilai Pemrograman Web",
+		});
+		fireEvent.click(collapseBtn);
+		expect(within(webCard).queryByText("Budi Santoso")).toBeNull();
+
+		const expandBtn = within(webCard).getByRole("button", {
+			name: "Tampilkan daftar nilai Pemrograman Web",
+		});
+		fireEvent.click(expandBtn);
+		expect(within(webCard).getByText("Budi Santoso")).toBeTruthy();
 	});
 });
