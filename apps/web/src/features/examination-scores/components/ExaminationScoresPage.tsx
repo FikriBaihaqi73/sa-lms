@@ -18,13 +18,13 @@ import type {
 import { resolveGradeFromScore } from "../utils/grade-resolver";
 import { ExaminationScoreAuditDialog } from "./examination-score-audit-dialog";
 import { ExaminationScoreDialog } from "./examination-score-dialog";
+import { ExaminationScoresCards } from "./examination-scores-cards";
 import {
 	ExaminationScoresFilter,
 	type ScoreStatusFilterType,
 } from "./examination-scores-filter";
 import { ExaminationScoresHeader } from "./examination-scores-header";
 import { ExaminationScoresStats } from "./examination-scores-stats";
-import { ExaminationScoresTable } from "./examination-scores-table";
 
 export const ExaminationScoresPage: React.FC = () => {
 	// 1. Academic Year & Filters State
@@ -452,8 +452,8 @@ export const ExaminationScoresPage: React.FC = () => {
 					onReset={handleResetFilters}
 				/>
 
-				{/* 4. Tabel Utama Daftar Siswa & Nilai Ujian */}
-				<ExaminationScoresTable
+				{/* 4. Kartu Nilai Ujian Per Mata Pelajaran */}
+				<ExaminationScoresCards
 					rows={paginatedParticipants}
 					totalCount={filteredParticipants.length}
 					page={page}
