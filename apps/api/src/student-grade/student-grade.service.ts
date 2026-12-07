@@ -7,6 +7,7 @@ import {
 } from "@nestjs/common";
 import { StudentGradeRepository } from "@repo/shared/infrastructure/repository/student-grade.repository";
 import type {
+  AutoCalculateStudentGradeDto,
   CreateStudentGradeDto,
   StudentGradeQueryDto,
   UpdateStudentGradeDto,
@@ -100,6 +101,54 @@ export class StudentGradeService {
       await this.requireGrade(dto.gradeId);
     try {
       return await this.repository.update(id, institutionId, dto);
+    } catch (error) {
+      throw this.mapPrismaError(error);
+    }
+  }
+  async autoCalculate(
+    dto: AutoCalculateStudentGradeDto,
+    user: StudentGradeUser,
+  ) {
+    const institutionId = await this.institutionIdFor(user.sub);
+    const targetClassSubjectIds = Array.from(
+      new Set([
+        ...(dto.classSubjectIds ?? []),
+        ...(dto.classSubjectId ? [dto.classSubjectId] : []),
+      ]),
+    );
+    if (targetClassSubjectIds.length === 0) {
+      throw new BadRequestException(
+        "Minimal satu mata pelajaran kelas harus dipilih.",
+      );
+    }
+    for (const csId of targetClassSubjectIds) {
+      await this.requireClassSubject(csId, institutionId);
+    }
+    if (dto.academicYearId !== undefined) {
+      await this.requireAcademicYear(dto.academicYearId, institutionId);
+    }
+    if (dto.studentId !== undefined) {
+      const student = await this.prisma.client.student.findFirst({
+        where: {
+          id: dto.studentId,
+          deletedAt: null,
+          profile: { institutionId },
+        },
+        select: { id: true },
+      });
+      if (!student) throw new NotFoundException("Siswa tidak ditemukan.");
+    }
+    try {
+      return await this.repository.autoCalculate({
+        classSubjectIds: targetClassSubjectIds,
+        ...(dto.academicYearId !== undefined
+          ? { academicYearId: dto.academicYearId }
+          : {}),
+        ...(dto.studentId !== undefined ? { studentId: dto.studentId } : {}),
+        institutionId,
+        dryRun: dto.dryRun ?? false,
+        ...(dto.weights !== undefined ? { weights: dto.weights } : {}),
+      });
     } catch (error) {
       throw this.mapPrismaError(error);
     }

@@ -12,6 +12,7 @@ import {
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { ResponseHelper } from "@repo/shared/http/response";
 import {
+  AutoCalculateStudentGradeDto,
   CreateStudentGradeDto,
   StudentGradeQueryDto,
   UpdateStudentGradeDto,
@@ -106,6 +107,23 @@ export class StudentGradeController {
     return ResponseHelper.success(
       await this.studentGradeService.findOne(id, request.user),
       "Detail nilai siswa berhasil dimuat.",
+    );
+  }
+
+  @Post("auto-calculate")
+  @ApiOperation({
+    summary:
+      "Menghitung nilai siswa secara otomatis berdasarkan tugas dan ujian yang dikerjakan",
+  })
+  async autoCalculate(
+    @Req() request: AuthenticatedRequest,
+    @Body(new ZodValidationPipe()) dto: AutoCalculateStudentGradeDto,
+  ) {
+    return ResponseHelper.success(
+      await this.studentGradeService.autoCalculate(dto, request.user),
+      dto.dryRun
+        ? "Pratinjau penilaian otomatis berhasil dihitung."
+        : "Penilaian otomatis siswa berhasil diproses.",
     );
   }
 

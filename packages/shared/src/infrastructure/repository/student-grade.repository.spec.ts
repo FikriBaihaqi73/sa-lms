@@ -125,4 +125,174 @@ describe("StudentGradeRepository", () => {
       }),
     );
   });
+
+  it("auto-calculates scores from available assignments and exams (including unsubmitted ones) in dryRun mode", async () => {
+    const prisma = {
+      classSubjects: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: "cs-1",
+          class_id: "class-1",
+          academic_year_id: "ay-1",
+        }),
+      },
+      classStudent: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            studentId: "student-1",
+            student: {
+              id: "student-1",
+              studentNumber: "001",
+              profile: { fullName: "Budi" },
+            },
+          },
+        ]),
+      },
+      assignments: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: "a-1",
+            title: "Tugas 1",
+            max_score: 50,
+            assignment_type: { name: "Tugas" },
+            assignmentSubmissions: [{ studentId: "student-1", score: 40 }],
+          },
+          {
+            id: "a-2",
+            title: "Tugas 2",
+            max_score: 100,
+            assignment_type: { name: "Tugas" },
+            assignmentSubmissions: [],
+          },
+        ]),
+      },
+      examinations: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: "e-1",
+            title: "Kuis 1",
+            maximumScore: 100,
+            assignmentType: { name: "Kuis" },
+            scores: [{ studentId: "student-1", score: 80 }],
+          },
+          {
+            id: "e-2",
+            title: "UTS",
+            maximumScore: 100,
+            assignmentType: { name: "UTS" },
+            scores: [{ studentId: "student-1", score: 90 }],
+          },
+          {
+            id: "e-3",
+            title: "UAS",
+            maximumScore: 100,
+            assignmentType: { name: "UAS" },
+            scores: [{ studentId: "student-1", score: 100 }],
+          },
+        ]),
+      },
+      grades: {
+        findMany: jest.fn().mockResolvedValue([
+          { id: "grade-a", grade: "A", minimumScore: 80, maximumScore: 100 },
+          { id: "grade-b", grade: "B", minimumScore: 70, maximumScore: 79.99 },
+        ]),
+      },
+      studentGrades: {
+        findFirst: jest.fn(),
+        create: jest.fn(),
+      },
+    } as unknown as PrismaClient;
+
+    const repository = new StudentGradeRepository(prisma);
+    const result = await repository.autoCalculate({
+      classSubjectId: "cs-1",
+      institutionId: "inst-1",
+      dryRun: true,
+    });
+
+    // Tugas 1: 40/50 -> 80, Tugas 2: belum dikerjakan -> 0 => avg = 40
+    // Kuis: 80, UTS: 90, UAS: 100
+    // Final: 40*0.2 + 80*0.2 + 90*0.3 + 100*0.3 = 8 + 16 + 27 + 30 = 81 -> Grade A
+    expect(result.dryRun).toBe(true);
+    expect(result.processedCount).toBe(1);
+    expect(result.createdCount).toBe(0);
+    expect(result.items[0]).toEqual(
+      expect.objectContaining({
+        studentId: "student-1",
+        assignmentScore: 40,
+        quizScore: 80,
+        midExamScore: 90,
+        finalExamScore: 100,
+        finalScore: 81,
+        gradeId: "grade-a",
+        gradeLabel: "A",
+        completedAssignments: 1,
+        totalAssignments: 2,
+        completedExaminations: 3,
+        totalExaminations: 3,
+        action: "preview",
+      }),
+    );
+    expect(prisma.studentGrades.create).not.toHaveBeenCalled();
+  });
+
+  it("persists created student grades when dryRun is false", async () => {
+    const prisma = {
+      classSubjects: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: "cs-1",
+          class_id: "class-1",
+          academic_year_id: "ay-1",
+        }),
+      },
+      classStudent: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            studentId: "student-1",
+            student: {
+              id: "student-1",
+              studentNumber: "001",
+              profile: { fullName: "Budi" },
+            },
+          },
+        ]),
+      },
+      assignments: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: "a-1",
+            title: "Tugas 1",
+            max_score: 100,
+            assignment_type: { name: "Tugas" },
+            assignmentSubmissions: [{ studentId: "student-1", score: 85 }],
+          },
+        ]),
+      },
+      examinations: {
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+      grades: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([
+            { id: "grade-a", grade: "A", minimumScore: 80, maximumScore: 100 },
+          ]),
+      },
+      studentGrades: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue(response),
+      },
+    } as unknown as PrismaClient;
+
+    const repository = new StudentGradeRepository(prisma);
+    const result = await repository.autoCalculate({
+      classSubjectId: "cs-1",
+      institutionId: "inst-1",
+      dryRun: false,
+    });
+
+    expect(result.createdCount).toBe(1);
+    expect(result.updatedCount).toBe(0);
+    expect(result.items[0]?.action).toBe("created");
+    expect(prisma.studentGrades.create).toHaveBeenCalled();
+  });
 });

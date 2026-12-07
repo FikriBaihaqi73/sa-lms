@@ -6,6 +6,7 @@ import {
 	Plus,
 	RotateCcw,
 	Search,
+	Sparkles,
 	Trash2,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -16,8 +17,10 @@ import { useGrades } from "@/features/grades/hooks/useGrades";
 import { useDebounce } from "@/hooks/useDebounce";
 import { ApiError } from "@/lib/api";
 import {
+	useAutoCalculateStudentGrades,
 	useCreateStudentGrade,
 	useDeleteStudentGrade,
+	useMultiClassGradeStudents,
 	useStudentGradeClassSubjects,
 	useStudentGradeStats,
 	useStudentGradeStudents,
@@ -25,8 +28,13 @@ import {
 	useUpdateStudentGrade,
 } from "../hooks/useStudentGrades";
 import type { StudentGradeFormValues } from "../schemas/studentGradeSchema";
-import type { StudentGrade } from "../types";
+import type {
+	AutoCalculateStudentGradeInput,
+	AutoCalculateStudentGradeResult,
+	StudentGrade,
+} from "../types";
 import { formatScore } from "../utils/formatScore";
+import { AutoGradeDialog } from "./AutoGradeDialog";
 import { StudentGradeDialog } from "./StudentGradeDialog";
 import { StudentGradeStats } from "./StudentGradeStats";
 
@@ -113,6 +121,13 @@ export function StudentGradesPage() {
 	);
 	const [deleting, setDeleting] = useState<StudentGrade | null>(null);
 	const [dialogClassSubjectId, setDialogClassSubjectId] = useState("");
+	const [isAutoGradeOpen, setIsAutoGradeOpen] = useState(false);
+	const [autoGradeClassSubjectIds, setAutoGradeClassSubjectIds] = useState<
+		string[]
+	>([]);
+	const [autoGradePreview, setAutoGradePreview] =
+		useState<AutoCalculateStudentGradeResult | null>(null);
+	const [autoGradeError, setAutoGradeError] = useState<string | null>(null);
 	const [fieldErrors, setFieldErrors] = useState<
 		{ field: string; message: string }[]
 	>([]);
@@ -132,6 +147,7 @@ export function StudentGradesPage() {
 	const createMutation = useCreateStudentGrade();
 	const updateMutation = useUpdateStudentGrade();
 	const deleteMutation = useDeleteStudentGrade();
+	const autoCalculateMutation = useAutoCalculateStudentGrades();
 	const classSubjects = useMemo(
 		() => classSubjectsQuery.data ?? [],
 		[classSubjectsQuery.data],
@@ -139,9 +155,20 @@ export function StudentGradesPage() {
 	const selectedDialogClassSubject = classSubjects.find(
 		(option) => option.id === dialogClassSubjectId,
 	);
+	const selectedAutoGradeClassIds = useMemo(
+		() =>
+			autoGradeClassSubjectIds
+				.map((id) => classSubjects.find((option) => option.id === id)?.classId)
+				.filter((id): id is string => Boolean(id)),
+		[autoGradeClassSubjectIds, classSubjects],
+	);
 	const studentsQuery = useStudentGradeStudents(
 		selectedDialogClassSubject?.classId,
 		editing === null,
+	);
+	const autoGradeStudentsQuery = useMultiClassGradeStudents(
+		selectedAutoGradeClassIds,
+		isAutoGradeOpen,
 	);
 	const students = studentsQuery.data ?? [];
 	const years = useMemo(
@@ -236,6 +263,73 @@ export function StudentGradesPage() {
 		setEditing(grade);
 	};
 
+	const openAutoGradeDialog = () => {
+		setAutoGradeClassSubjectIds([]);
+		setAutoGradePreview(null);
+		setAutoGradeError(null);
+		setIsAutoGradeOpen(true);
+	};
+
+	const handlePreviewAutoGrade = async (
+		input: AutoCalculateStudentGradeInput,
+	) => {
+		setAutoGradeError(null);
+		try {
+			const result = await autoCalculateMutation.mutateAsync({
+				...input,
+				dryRun: true,
+			});
+			setAutoGradePreview(result);
+		} catch (error) {
+			setAutoGradeError(errorMessage(error));
+		}
+	};
+
+	const handleApplyAutoGrade = async (
+		input: AutoCalculateStudentGradeInput,
+	) => {
+		setAutoGradeError(null);
+		try {
+			const result = await autoCalculateMutation.mutateAsync({
+				...input,
+				dryRun: false,
+			});
+			toast.success(
+				`Penilaian otomatis selesai: ${result.processedCount} siswa diproses (${result.createdCount} dibuat, ${result.updatedCount} diperbarui).`,
+			);
+			setIsAutoGradeOpen(false);
+		} catch (error) {
+			setAutoGradeError(errorMessage(error));
+		}
+	};
+
+	const handleDialogAutoCalculate = async (params: {
+		classSubjectId: string;
+		academicYearId?: string;
+		studentId: string;
+	}) => {
+		try {
+			const result = await autoCalculateMutation.mutateAsync({
+				classSubjectId: params.classSubjectId,
+				academicYearId: params.academicYearId,
+				studentId: params.studentId,
+				dryRun: true,
+			});
+			const item = result.items[0] ?? null;
+			if (!item) {
+				toast.info("Data siswa tidak ditemukan pada kelas mata pelajaran ini.");
+				return null;
+			}
+			toast.success(
+				`Nilai otomatis dihitung (Tugas ${item.completedAssignments}/${item.totalAssignments}, Ujian ${item.completedExaminations}/${item.totalExaminations}).`,
+			);
+			return item;
+		} catch (error) {
+			toast.error(errorMessage(error));
+			return null;
+		}
+	};
+
 	return (
 		<main className="min-h-[calc(100vh-4rem)] bg-slate-50 p-4 text-slate-900 dark:bg-[#0b1120] dark:text-slate-100 sm:p-6">
 			<div className="mx-auto max-w-[1600px] space-y-4">
@@ -249,17 +343,29 @@ export function StudentGradesPage() {
 								Nilai Siswa
 							</h1>
 							<p className="text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
-								Kelola nilai akademik siswa pada setiap mata pelajaran kelas dan tahun ajaran.
+								Kelola nilai akademik siswa pada setiap mata pelajaran kelas dan
+								tahun ajaran.
 							</p>
 						</div>
 					</div>
-					<Button
-						className="h-9 gap-2 rounded-xl bg-blue-600 px-4 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700"
-						onClick={openCreateDialog}
-					>
-						<Plus className="size-4" />
-						<span>Tambah Nilai</span>
-					</Button>
+					<div className="flex flex-wrap items-center gap-2">
+						<Button
+							type="button"
+							variant="outline"
+							className="h-9 gap-2 rounded-xl px-4 text-xs font-semibold"
+							onClick={openAutoGradeDialog}
+						>
+							<Sparkles className="size-4 text-blue-600 dark:text-blue-400" />
+							<span>Hitung Nilai Otomatis</span>
+						</Button>
+						<Button
+							className="h-9 gap-2 rounded-xl bg-blue-600 px-4 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700"
+							onClick={openCreateDialog}
+						>
+							<Plus className="size-4" />
+							<span>Tambah Nilai</span>
+						</Button>
+					</div>
 				</header>
 
 				<StudentGradeStats
@@ -286,7 +392,7 @@ export function StudentGradesPage() {
 							/>
 						</span>
 					</label>
-					<label>
+					<div>
 						<span className="mb-1 block text-[10px] font-bold tracking-wider text-slate-500">
 							1. MATA PELAJARAN KELAS
 						</span>
@@ -304,8 +410,8 @@ export function StudentGradesPage() {
 								})),
 							]}
 						/>
-					</label>
-					<label>
+					</div>
+					<div>
 						<span className="mb-1 block text-[10px] font-bold tracking-wider text-slate-500">
 							2. TAHUN AJARAN
 						</span>
@@ -320,7 +426,7 @@ export function StudentGradesPage() {
 								...years.map((year) => ({ value: year.id, label: year.label })),
 							]}
 						/>
-					</label>
+					</div>
 					<button
 						type="button"
 						onClick={resetFilters}
@@ -393,13 +499,13 @@ export function StudentGradesPage() {
 										</td>
 										<td className="p-3">{row.academicYear.academic_year}</td>
 										{[
-											row.assignmentScore,
-											row.quizScore,
-											row.midExamScore,
-											row.finalExamScore,
-											row.finalScore,
-										].map((value, index) => (
-											<td key={index} className="p-3">
+											{ key: "assignment", value: row.assignmentScore },
+											{ key: "quiz", value: row.quizScore },
+											{ key: "mid", value: row.midExamScore },
+											{ key: "final", value: row.finalExamScore },
+											{ key: "overall", value: row.finalScore },
+										].map(({ key, value }) => (
+											<td key={key} className="p-3">
 												{formatScore(value)}
 											</td>
 										))}
@@ -474,7 +580,9 @@ export function StudentGradesPage() {
 				students={students}
 				selectedStudent={selectedStudent}
 				grades={gradesQuery.data ?? []}
-				gradesError={gradesQuery.isError ? errorMessage(gradesQuery.error) : undefined}
+				gradesError={
+					gradesQuery.isError ? errorMessage(gradesQuery.error) : undefined
+				}
 				isSaving={createMutation.isPending || updateMutation.isPending}
 				fieldErrors={fieldErrors}
 				isClassSubjectsLoading={classSubjectsQuery.isPending}
@@ -485,15 +593,37 @@ export function StudentGradesPage() {
 				}
 				onRetryClassSubjects={() => void classSubjectsQuery.refetch()}
 				isStudentsLoading={studentsQuery.isPending}
-				studentsError={studentsQuery.isError ? errorMessage(studentsQuery.error) : undefined}
+				studentsError={
+					studentsQuery.isError ? errorMessage(studentsQuery.error) : undefined
+				}
 				onRetryStudents={() => void studentsQuery.refetch()}
 				onClassSubjectChange={(value) => {
 					setDialogClassSubjectId(value);
 					setFieldErrors([]);
 				}}
+				onAutoCalculate={handleDialogAutoCalculate}
+				isAutoCalculating={autoCalculateMutation.isPending}
 				onFieldChange={() => setFieldErrors([])}
 				onClose={() => setEditing(undefined)}
 				onSave={save}
+			/>
+
+			<AutoGradeDialog
+				open={isAutoGradeOpen}
+				classSubjects={classSubjects}
+				students={autoGradeStudentsQuery.data ?? []}
+				isStudentsLoading={autoGradeStudentsQuery.isPending}
+				isProcessing={autoCalculateMutation.isPending}
+				previewResult={autoGradePreview}
+				errorMessage={autoGradeError}
+				onClassSubjectsChange={(values) => {
+					setAutoGradeClassSubjectIds(values);
+					setAutoGradePreview(null);
+					setAutoGradeError(null);
+				}}
+				onPreview={handlePreviewAutoGrade}
+				onApply={handleApplyAutoGrade}
+				onClose={() => setIsAutoGradeOpen(false)}
 			/>
 
 			{deleting && (
@@ -501,8 +631,8 @@ export function StudentGradesPage() {
 					<div className="rounded-2xl bg-white p-6 dark:bg-slate-900">
 						<h2 className="font-bold">Hapus nilai siswa?</h2>
 						<p className="mt-2 text-sm text-slate-500">
-							Nilai {deleting.student.profile?.fullName ?? "siswa"} akan dihapus secara
-							soft delete.
+							Nilai {deleting.student.profile?.fullName ?? "siswa"} akan dihapus
+							secara soft delete.
 						</p>
 						<div className="mt-5 flex justify-end gap-2">
 							<Button variant="outline" onClick={() => setDeleting(null)}>
