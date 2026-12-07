@@ -1,4 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { Button } from "@/components/ui/button";
@@ -16,10 +17,10 @@ import { Select } from "@/components/ui/select";
 import { resolveGradeFromScore } from "@/features/examination-scores/utils/grade-resolver";
 import type { StandardGrade } from "@/features/grades/types";
 import {
-	studentGradeFormSchema,
 	type StudentGradeFormValues,
+	studentGradeFormSchema,
 } from "../schemas/studentGradeSchema";
-import type { StudentGrade } from "../types";
+import type { AutoCalculatedStudentBreakdown, StudentGrade } from "../types";
 
 interface Option {
 	id: string;
@@ -47,6 +48,12 @@ interface Props {
 	studentsError?: string;
 	onRetryStudents?: () => void;
 	onClassSubjectChange?: (classSubjectId: string) => void;
+	onAutoCalculate?: (params: {
+		classSubjectId: string;
+		academicYearId?: string;
+		studentId: string;
+	}) => Promise<AutoCalculatedStudentBreakdown | null>;
+	isAutoCalculating?: boolean;
 	onFieldChange: () => void;
 	onClose: () => void;
 	onSave: (values: StudentGradeFormValues) => Promise<void>;
@@ -99,6 +106,8 @@ export function StudentGradeDialog({
 	studentsError,
 	onRetryStudents,
 	onClassSubjectChange,
+	onAutoCalculate,
+	isAutoCalculating = false,
 	onFieldChange,
 	onClose,
 	onSave,
@@ -115,9 +124,9 @@ export function StudentGradeDialog({
 		resolver: zodResolver(studentGradeFormSchema),
 		defaultValues: defaults,
 	});
-	const [badInputs, setBadInputs] = useState<Partial<Record<ScoreField, boolean>>>(
-		{},
-	);
+	const [badInputs, setBadInputs] = useState<
+		Partial<Record<ScoreField, boolean>>
+	>({});
 	const selectedClassSubjectId = useWatch({ control, name: "classSubjectId" });
 	const selectedStudentId = useWatch({ control, name: "studentId" });
 	const finalScore = useWatch({ control, name: "finalScore" });
@@ -196,6 +205,30 @@ export function StudentGradeDialog({
 	const submit = (values: StudentGradeFormValues) => {
 		if (Object.values(badInputs).some(Boolean)) return;
 		void onSave(values);
+	};
+	const canAutoCalculate =
+		Boolean(onAutoCalculate && selectedClassSubjectId && selectedStudentId) &&
+		!isAutoCalculating &&
+		!isSaving;
+
+	const handleAutoFill = async () => {
+		if (!onAutoCalculate || !selectedClassSubjectId || !selectedStudentId) {
+			return;
+		}
+		const result = await onAutoCalculate({
+			classSubjectId: selectedClassSubjectId,
+			academicYearId: selectedClassSubject?.academicYearId,
+			studentId: selectedStudentId,
+		});
+		if (!result) return;
+		setValue("assignmentScore", result.assignmentScore);
+		setValue("quizScore", result.quizScore);
+		setValue("midExamScore", result.midExamScore);
+		setValue("finalExamScore", result.finalExamScore);
+		setValue("finalScore", result.finalScore);
+		setValue("gradeId", result.gradeId ?? null);
+		setBadInputs({});
+		onFieldChange();
 	};
 	const canSubmit =
 		Boolean(selectedClassSubjectId && selectedStudentId) &&
@@ -276,13 +309,13 @@ export function StudentGradeDialog({
 											<a className="underline" href="/class-subjects">
 												Mata Pelajaran Kelas
 											</a>
-										.
+											.
 										</p>
 									)}
 								{errors.classSubjectId && (
 									<p className="mt-1 text-xs text-red-500">
-									{errors.classSubjectId.message}
-								</p>
+										{errors.classSubjectId.message}
+									</p>
 								)}
 							</div>
 
@@ -342,7 +375,8 @@ export function StudentGradeDialog({
 									selectedClassSubject &&
 									students.length === 0 && (
 										<p className="mt-1 text-xs text-slate-500">
-											Belum ada siswa terdaftar di kelas ini. Tambahkan melalui halaman{" "}
+											Belum ada siswa terdaftar di kelas ini. Tambahkan melalui
+											halaman{" "}
 											<a className="underline" href="/class-students">
 												Kelas Siswa
 											</a>
@@ -357,7 +391,9 @@ export function StudentGradeDialog({
 							</div>
 
 							<div>
-								<Label htmlFor="student-grade-academic-year">Tahun Ajaran</Label>
+								<Label htmlFor="student-grade-academic-year">
+									Tahun Ajaran
+								</Label>
 								<Select
 									id="student-grade-academic-year"
 									{...academicYearField}
@@ -383,8 +419,29 @@ export function StudentGradeDialog({
 							</div>
 						</div>
 
+						{onAutoCalculate && (
+							<div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-blue-200/80 bg-blue-50/70 px-3 py-2 dark:border-blue-900/50 dark:bg-blue-950/30">
+								<span className="text-xs text-slate-600 dark:text-slate-300">
+									Hitung nilai otomatis dari tugas &amp; ujian siswa
+								</span>
+								<Button
+									type="button"
+									size="sm"
+									variant="outline"
+									disabled={!canAutoCalculate}
+									onClick={() => void handleAutoFill()}
+									className="h-7 gap-1.5 text-xs"
+								>
+									<Sparkles className="size-3.5 text-blue-600 dark:text-blue-400" />
+									{isAutoCalculating ? "Menghitung..." : "Isi Otomatis"}
+								</Button>
+							</div>
+						)}
+
 						<div className="grid gap-4 sm:grid-cols-2">
-							{scoreFields.map(({ name, label }) => renderScoreField(name, label))}
+							{scoreFields.map(({ name, label }) =>
+								renderScoreField(name, label),
+							)}
 						</div>
 
 						<div>
@@ -444,11 +501,7 @@ export function StudentGradeDialog({
 							Batal
 						</Button>
 						<Button type="submit" disabled={!canSubmit}>
-							{isSaving
-								? "Menyimpan..."
-								: item
-									? "Simpan Perubahan"
-									: "Simpan"}
+							{isSaving ? "Menyimpan..." : item ? "Simpan Perubahan" : "Simpan"}
 						</Button>
 					</DialogFooter>
 				</form>

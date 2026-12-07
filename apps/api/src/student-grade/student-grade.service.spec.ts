@@ -5,6 +5,7 @@ import {
 } from "@nestjs/common";
 import { StudentGradeRepository } from "@repo/shared/infrastructure/repository/student-grade.repository";
 import {
+  AutoCalculateStudentGradeSchema,
   CreateStudentGradeSchema,
   UpdateStudentGradeSchema,
 } from "@repo/shared/schemas/student-grade.schema";
@@ -173,5 +174,65 @@ describe("StudentGradeService", () => {
     expect(result.success).toBe(true);
     if (!result.success) return;
     expect("studentId" in result.data).toBe(false);
+  });
+
+  it("validates auto-calculate weights sum to 100 and delegates to repository", async () => {
+    expect(
+      AutoCalculateStudentGradeSchema.safeParse({
+        classSubjectId: dto.classSubjectId,
+        weights: {
+          assignmentWeight: 25,
+          quizWeight: 25,
+          midExamWeight: 25,
+          finalExamWeight: 25,
+        },
+      }).success,
+    ).toBe(true);
+    expect(
+      AutoCalculateStudentGradeSchema.safeParse({
+        classSubjectId: dto.classSubjectId,
+        weights: {
+          assignmentWeight: 50,
+          quizWeight: 50,
+          midExamWeight: 10,
+          finalExamWeight: 0,
+        },
+      }).success,
+    ).toBe(false);
+
+    const { service } = setup();
+    jest
+      .spyOn(StudentGradeRepository.prototype, "autoCalculate")
+      .mockResolvedValue({
+        classSubjectId: dto.classSubjectId,
+        classSubjectIds: [dto.classSubjectId],
+        academicYearId: dto.academicYearId,
+        dryRun: true,
+        weights: {
+          assignmentWeight: 20,
+          quizWeight: 20,
+          midExamWeight: 30,
+          finalExamWeight: 30,
+        },
+        processedCount: 1,
+        createdCount: 0,
+        updatedCount: 0,
+        totalAvailableAssignments: 1,
+        totalAvailableExaminations: 1,
+        items: [],
+      });
+
+    const result = await service.autoCalculate(
+      { classSubjectId: dto.classSubjectId, dryRun: true },
+      user,
+    );
+    expect(result.processedCount).toBe(1);
+    expect(StudentGradeRepository.prototype.autoCalculate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        classSubjectIds: [dto.classSubjectId],
+        institutionId: "inst-1",
+        dryRun: true,
+      }),
+    );
   });
 });
