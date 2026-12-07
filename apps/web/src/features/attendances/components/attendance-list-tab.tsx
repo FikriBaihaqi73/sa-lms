@@ -39,35 +39,6 @@ import {
 import type { Attendance, AttendanceStatusOption } from "../types";
 import { EditAttendanceRecordDialog } from "./edit-attendance-record-dialog";
 
-type DatePreset = "today" | "last7" | "thisMonth" | "custom";
-
-function toLocalDateStr(d: Date): string {
-	const y = d.getFullYear();
-	const m = String(d.getMonth() + 1).padStart(2, "0");
-	const day = String(d.getDate()).padStart(2, "0");
-	return `${y}-${m}-${day}`;
-}
-
-function getPresetRange(preset: Exclude<DatePreset, "custom">): {
-	start: string;
-	end: string;
-} {
-	const now = new Date();
-	const end = toLocalDateStr(now);
-	if (preset === "today") {
-		return { start: end, end };
-	}
-	if (preset === "last7") {
-		const startObj = new Date(now);
-		startObj.setDate(now.getDate() - 6);
-		return { start: toLocalDateStr(startObj), end };
-	}
-	// thisMonth
-	const startObj = new Date(now.getFullYear(), now.getMonth(), 1);
-	const endObj = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-	return { start: toLocalDateStr(startObj), end: toLocalDateStr(endObj) };
-}
-
 function formatDisplayDate(dateStr: string | null | undefined): string {
 	if (!dateStr) return "-";
 	const clean = dateStr.split("T")[0];
@@ -168,8 +139,6 @@ function parseError(err: unknown): string {
 }
 
 export const AttendanceListTab: React.FC = () => {
-	const initialRange = useMemo(() => getPresetRange("thisMonth"), []);
-
 	// Filters
 	const [search, setSearch] = useState("");
 	const debouncedSearch = useDebounce(search, 300);
@@ -177,9 +146,8 @@ export const AttendanceListTab: React.FC = () => {
 	const [classId, setClassId] = useState("");
 	const [attendanceScheduleId, setAttendanceScheduleId] = useState("");
 	const [statusFilter, setStatusFilter] = useState("");
-	const [datePreset, setDatePreset] = useState<DatePreset>("thisMonth");
-	const [startDate, setStartDate] = useState(initialRange.start);
-	const [endDate, setEndDate] = useState(initialRange.end);
+	const [startDate, setStartDate] = useState("");
+	const [endDate, setEndDate] = useState("");
 
 	// Pagination
 	const [page, setPage] = useState(1);
@@ -209,16 +177,6 @@ export const AttendanceListTab: React.FC = () => {
 		limit: 100,
 	});
 	const attendanceScheduleOptions = attendanceSchedulesResponse?.data ?? [];
-
-	// Auto-select active academic year on mount
-	useEffect(() => {
-		if (!academicYearId && academicYearOptions.length > 0) {
-			const active = academicYearOptions.find((ay) => ay.is_active);
-			setAcademicYearId(
-				active ? active.id : (academicYearOptions[0]?.id ?? ""),
-			);
-		}
-	}, [academicYearOptions, academicYearId]);
 
 	// Filter classes strictly matching selected academic year
 	const filteredClassOptions = useMemo(() => {
@@ -256,28 +214,14 @@ export const AttendanceListTab: React.FC = () => {
 	const updateMutation = useUpdateAttendance();
 	const deleteMutation = useDeleteAttendance();
 
-	const handlePresetChange = (preset: Exclude<DatePreset, "custom">) => {
-		const range = getPresetRange(preset);
-		setDatePreset(preset);
-		setStartDate(range.start);
-		setEndDate(range.end);
-		setPage(1);
-	};
-
 	const handleResetFilters = () => {
-		const defaultAy =
-			academicYearOptions.find((a) => a.is_active)?.id ??
-			academicYearOptions[0]?.id ??
-			"";
-		const range = getPresetRange("thisMonth");
 		setSearch("");
-		setAcademicYearId(defaultAy);
+		setAcademicYearId("");
 		setClassId("");
 		setAttendanceScheduleId("");
 		setStatusFilter("");
-		setDatePreset("thisMonth");
-		setStartDate(range.start);
-		setEndDate(range.end);
+		setStartDate("");
+		setEndDate("");
 		setPage(1);
 	};
 
@@ -405,11 +349,10 @@ export const AttendanceListTab: React.FC = () => {
 			{notice && (
 				<div
 					role="status"
-					className={`fixed right-6 top-6 z-[70] flex items-center gap-3 rounded-xl border p-4 text-sm font-semibold shadow-2xl transition-all duration-300 ${
-						notice.kind === "success"
+					className={`fixed right-6 top-6 z-70 flex items-center gap-3 rounded-xl border p-4 text-sm font-semibold shadow-2xl transition-all duration-300 ${notice.kind === "success"
 							? "border-emerald-500 bg-emerald-600 text-white"
 							: "border-rose-500 bg-rose-600 text-white"
-					}`}
+						}`}
 				>
 					{notice.kind === "success" ? (
 						<CheckCircle2 className="size-5 shrink-0" />
@@ -451,7 +394,7 @@ export const AttendanceListTab: React.FC = () => {
 			<div className="space-y-2.5 rounded-xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-800/90 dark:bg-[#111927]">
 				<div className="flex flex-wrap items-center gap-2.5">
 					{/* 1. Pencarian */}
-					<div className="relative min-w-[160px] flex-1 sm:max-w-[220px]">
+					<div className="relative min-w-40 flex-1 sm:max-w-55">
 						<Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
 						<input
 							type="text"
@@ -466,7 +409,7 @@ export const AttendanceListTab: React.FC = () => {
 					</div>
 
 					{/* 2. Tahun Ajaran */}
-					<div className="min-w-[145px] sm:max-w-[190px]">
+					<div className="min-w-36.25 sm:max-w-47.5">
 						<select
 							value={academicYearId}
 							onChange={(e) => {
@@ -493,7 +436,7 @@ export const AttendanceListTab: React.FC = () => {
 					</div>
 
 					{/* 3. Kelas */}
-					<div className="min-w-[130px] sm:max-w-[170px]">
+					<div className="min-w-32.5 sm:max-w-42.5">
 						<select
 							value={classId}
 							onChange={(e) => {
@@ -514,7 +457,7 @@ export const AttendanceListTab: React.FC = () => {
 					</div>
 
 					{/* 4. Jadwal Absensi */}
-					<div className="min-w-[160px] flex-1 sm:max-w-[220px]">
+					<div className="min-w-40 flex-1 sm:max-w-55">
 						<select
 							value={attendanceScheduleId}
 							onChange={(e) => {
@@ -533,36 +476,12 @@ export const AttendanceListTab: React.FC = () => {
 						</select>
 					</div>
 
-					{/* 5. Filter Tanggal (Rentang & Quick Presets) */}
+					{/* 5. Filter Rentang Tanggal */}
 					<div className="flex flex-wrap items-center gap-1.5">
-						<div className="flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5 dark:border-slate-700/60 dark:bg-[#0c1322]">
-							{(
-								[
-									{ key: "today", label: "Hari Ini" },
-									{ key: "last7", label: "7 Hari Terakhir" },
-									{ key: "thisMonth", label: "Bulan Ini" },
-								] as const
-							).map((item) => (
-								<button
-									key={item.key}
-									type="button"
-									onClick={() => handlePresetChange(item.key)}
-									className={`rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
-										datePreset === item.key
-											? "bg-blue-600 text-white shadow-sm"
-											: "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
-									}`}
-								>
-									{item.label}
-								</button>
-							))}
-						</div>
-
 						<input
 							type="date"
 							value={startDate}
 							onChange={(e) => {
-								setDatePreset("custom");
 								setStartDate(e.target.value);
 								setPage(1);
 							}}
@@ -574,7 +493,6 @@ export const AttendanceListTab: React.FC = () => {
 							type="date"
 							value={endDate}
 							onChange={(e) => {
-								setDatePreset("custom");
 								setEndDate(e.target.value);
 								setPage(1);
 							}}
@@ -584,7 +502,7 @@ export const AttendanceListTab: React.FC = () => {
 					</div>
 
 					{/* 6. Status Kehadiran */}
-					<div className="min-w-[125px] sm:max-w-[160px]">
+					<div className="min-w-31.25 sm:max-w-40">
 						<select
 							value={statusFilter}
 							onChange={(e) => {
@@ -729,11 +647,10 @@ export const AttendanceListTab: React.FC = () => {
 													{sched.title}
 												</p>
 												<span
-													className={`mt-1 inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium ${
-														sched.isStandalone
+													className={`mt-1 inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium ${sched.isStandalone
 															? "border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400"
 															: "border border-blue-500/30 bg-blue-500/10 text-blue-600 dark:text-blue-400"
-													}`}
+														}`}
 												>
 													{sched.typeLabel}
 												</span>
@@ -758,7 +675,7 @@ export const AttendanceListTab: React.FC = () => {
 											</td>
 
 											{/* 5. Catatan */}
-											<td className="max-w-[220px] px-4 py-3 text-slate-600 dark:text-slate-300">
+											<td className="max-w-55 px-4 py-3 text-slate-600 dark:text-slate-300">
 												<p className="line-clamp-2">
 													{rec.notes?.trim() ? rec.notes : "-"}
 												</p>
