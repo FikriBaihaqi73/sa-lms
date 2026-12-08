@@ -91,6 +91,11 @@ export const examinationTaskQuerySchema = z.object({
       return value;
     }, z.boolean().optional())
     .describe("Filter status publikasi (true = Publik, false = Draft)"),
+  assignmentTypeId: z
+    .string()
+    .uuid("Jenis tugas tidak valid.")
+    .optional()
+    .describe("Filter berdasarkan jenis tugas"),
 });
 
 export class CreateExaminationTaskDto extends createZodDto(

@@ -50,6 +50,7 @@ export interface ExaminationTaskFilters {
 	limit?: number;
 	search?: string;
 	isPublished?: ExaminationTaskPublishFilter;
+	assignmentTypeId?: string;
 }
 
 export interface ExaminationTaskInput {

@@ -43,10 +43,22 @@ describe("ExaminationTaskController", () => {
       meta: { totalData: 0, totalPages: 0, currentPage: 1, perPage: 10 },
       stats: { total: 0, published: 0, draft: 0 },
     });
-    await controller.findAll(request, "exam-1", { page: 1, limit: 10 });
+    await controller.findAll(request, "exam-1", {
+      page: 1,
+      limit: 10,
+      search: "praktik",
+      isPublished: true,
+      assignmentTypeId: "type-1",
+    });
     expect(service.findAll).toHaveBeenCalledWith(
       "exam-1",
-      { page: 1, limit: 10 },
+      {
+        page: 1,
+        limit: 10,
+        search: "praktik",
+        isPublished: true,
+        assignmentTypeId: "type-1",
+      },
       request.user,
     );
 

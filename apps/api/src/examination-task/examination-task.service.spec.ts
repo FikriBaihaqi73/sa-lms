@@ -88,6 +88,38 @@ describe("ExaminationTaskService", () => {
     );
   });
 
+  it("forwards the assignment type filter with the other list filters", async () => {
+    repository.findAllByExamination.mockResolvedValue({
+      data: [],
+      meta: { totalData: 0, totalPages: 0, currentPage: 1, perPage: 10 },
+      stats: { total: 0, published: 0, draft: 0 },
+    });
+
+    await service.findAll(
+      "exam-1",
+      {
+        page: 1,
+        limit: 10,
+        search: "praktik",
+        isPublished: true,
+        assignmentTypeId: "type-1",
+      },
+      user,
+    );
+
+    expect(repository.findAllByExamination).toHaveBeenCalledWith(
+      "exam-1",
+      "inst-1",
+      {
+        page: 1,
+        limit: 10,
+        search: "praktik",
+        isPublished: true,
+        assignmentTypeId: "type-1",
+      },
+    );
+  });
+
   it("rejects missing examination or missing file", async () => {
     client.examinations.findFirst.mockResolvedValue(null);
     await expect(service.findAll("exam-1", {}, user)).rejects.toBeInstanceOf(
