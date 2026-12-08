@@ -1,5 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+	cleanup,
+	fireEvent,
+	render,
+	screen,
+	waitFor,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ExaminationTasksPage } from "./ExaminationTasksPage";
 
@@ -22,7 +28,9 @@ vi.mock("./api", async (importOriginal) => {
 	};
 });
 
-const mockUseExaminationTasks = vi.fn((..._args: unknown[]) => ({
+const mockUseExaminationTasks = vi.fn((...args: unknown[]) => {
+	void args;
+	return {
 	data: {
 		data: [
 			{
@@ -54,10 +62,11 @@ const mockUseExaminationTasks = vi.fn((..._args: unknown[]) => ({
 		meta: { totalData: 1, totalPages: 1, currentPage: 1, perPage: 10 },
 		stats: { total: 1, published: 0, draft: 1 },
 	},
-	isPending: false,
-	isError: false,
-	refetch: vi.fn(),
-}));
+		isPending: false,
+		isError: false,
+		refetch: vi.fn(),
+	};
+});
 
 vi.mock("@/features/assignment-types/hooks/useAssignmentTypes", () => ({
 	useAssignmentTypes: () => ({
@@ -66,6 +75,14 @@ vi.mock("@/features/assignment-types/hooks/useAssignmentTypes", () => ({
 }));
 
 vi.mock("./hooks", () => ({
+	useExaminationTaskAssignmentTypes: () => ({
+		data: [{ id: "type-1", name: "UTS" }],
+		isPending: false,
+		isError: false,
+		isSuccess: true,
+		error: null,
+		refetch: vi.fn(),
+	}),
 	useExaminationDetail: () => ({
 		data: {
 			id: "exam-1",
@@ -157,5 +174,51 @@ describe("ExaminationTasksPage", () => {
 				originalName: "soal-praktik.pdf",
 			}),
 		);
+	});
+
+	it("combines filters, resets page state, and exposes the reset action", async () => {
+		const client = new QueryClient();
+		render(
+			<QueryClientProvider client={client}>
+				<ExaminationTasksPage examinationId="exam-1" />
+			</QueryClientProvider>,
+		);
+
+		fireEvent.change(screen.getByLabelText("Pencarian Tugas"), {
+			target: { value: "praktik" },
+		});
+		await waitFor(() =>
+			expect(mockUseExaminationTasks).toHaveBeenLastCalledWith(
+				"exam-1",
+				expect.objectContaining({ search: "praktik", page: 1 }),
+			),
+		);
+		fireEvent.change(screen.getByLabelText("Status Publikasi"), {
+			target: { value: "true" },
+		});
+		fireEvent.change(screen.getByLabelText("Jenis Tugas"), {
+			target: { value: "type-1" },
+		});
+
+		expect(mockUseExaminationTasks).toHaveBeenLastCalledWith(
+			"exam-1",
+			expect.objectContaining({
+				search: "praktik",
+				isPublished: "true",
+				assignmentTypeId: "type-1",
+				page: 1,
+			}),
+		);
+
+		fireEvent.click(screen.getByRole("button", { name: "Reset Filter" }));
+		expect(
+			(screen.getByLabelText("Pencarian Tugas") as HTMLInputElement).value,
+		).toBe("");
+		expect(
+			(screen.getByLabelText("Status Publikasi") as HTMLSelectElement).value,
+		).toBe("");
+		expect(
+			(screen.getByLabelText("Jenis Tugas") as HTMLSelectElement).value,
+		).toBe("");
 	});
 });

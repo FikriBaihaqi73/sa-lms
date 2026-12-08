@@ -37,6 +37,7 @@ export interface ExaminationTaskSearchInput {
   limit?: number | undefined;
   search?: string | undefined;
   isPublished?: boolean | undefined;
+  assignmentTypeId?: string | undefined;
 }
 
 export interface ExaminationTaskStats {
@@ -81,6 +82,9 @@ export class ExaminationTaskRepository {
       ...baseScope,
       ...(query.isPublished !== undefined
         ? { isPublished: query.isPublished }
+        : {}),
+      ...(query.assignmentTypeId
+        ? { assignmentTypeId: query.assignmentTypeId }
         : {}),
       ...(search
         ? {

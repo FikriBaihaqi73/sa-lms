@@ -10,6 +10,7 @@ import {
 	FileText,
 	Paperclip,
 	Plus,
+	RotateCcw,
 	Search,
 	Trash2,
 } from "lucide-react";
@@ -19,7 +20,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { useAssignmentTypes } from "@/features/assignment-types/hooks/useAssignmentTypes";
 import { useDebounce } from "@/hooks/useDebounce";
 import { ApiError } from "@/lib/api";
 import { openExaminationTaskFileApi } from "./api";
@@ -29,6 +29,7 @@ import {
 	useCreateExaminationTask,
 	useDeleteExaminationTask,
 	useExaminationDetail,
+	useExaminationTaskAssignmentTypes,
 	useExaminationTasks,
 	useToggleExaminationTaskPublish,
 	useUpdateExaminationTask,
@@ -88,6 +89,7 @@ export function ExaminationTasksPage({
 	const [search, setSearch] = useState("");
 	const [isPublishedFilter, setIsPublishedFilter] =
 		useState<ExaminationTaskPublishFilter>("");
+	const [assignmentTypeId, setAssignmentTypeId] = useState("");
 	const [page, setPage] = useState(1);
 	const [limit, setLimit] = useState(10);
 	const [editing, setEditing] = useState<ExaminationTask | null | undefined>(
@@ -97,12 +99,13 @@ export function ExaminationTasksPage({
 
 	const debouncedSearch = useDebounce(search, 350);
 	const examQuery = useExaminationDetail(examinationId);
-	const typesQuery = useAssignmentTypes();
+	const taskTypesQuery = useExaminationTaskAssignmentTypes();
 	const tasksQuery = useExaminationTasks(examinationId, {
 		page,
 		limit,
 		search: debouncedSearch,
 		isPublished: isPublishedFilter,
+		assignmentTypeId: assignmentTypeId || undefined,
 	});
 
 	const createMutation = useCreateExaminationTask(examinationId);
@@ -185,6 +188,18 @@ export function ExaminationTasksPage({
 		meta.totalData,
 	);
 	const paginationItems = buildPaginationItems(currentPage, totalPages);
+	const hasFilter = Boolean(search || isPublishedFilter || assignmentTypeId);
+	const assignmentTypes = taskTypesQuery.data ?? [];
+	const assignmentTypesError = taskTypesQuery.error
+		? errorMessage(taskTypesQuery.error)
+		: null;
+
+	const resetFilters = () => {
+		setSearch("");
+		setIsPublishedFilter("");
+		setAssignmentTypeId("");
+		setPage(1);
+	};
 
 	return (
 		<main className="min-h-[calc(100vh-4rem)] bg-slate-50 p-4 text-slate-900 dark:bg-[#0b1120] dark:text-slate-100 sm:p-6">
@@ -252,7 +267,7 @@ export function ExaminationTasksPage({
 							{stats.total}
 						</div>
 						<p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-							Seluruh soal &amp; tugas pada ujian ini
+							Seluruh tugas pada ujian ini
 						</p>
 					</div>
 
@@ -338,7 +353,68 @@ export function ExaminationTasksPage({
 							<option value="false">Draft</option>
 						</Select>
 					</div>
+
+					<div className="w-full sm:w-52">
+						<label
+							htmlFor="exam_task_assignment_type_filter"
+							className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400"
+						>
+							Jenis Tugas
+						</label>
+						<Select
+							id="exam_task_assignment_type_filter"
+							value={assignmentTypeId}
+							disabled={taskTypesQuery.isPending || taskTypesQuery.isError}
+							onChange={(event) => {
+								setAssignmentTypeId(event.target.value);
+								setPage(1);
+							}}
+							className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs text-slate-800 focus:border-blue-500 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700/60 dark:bg-[#0c1322] dark:text-slate-200"
+						>
+							<option value="">Semua jenis tugas</option>
+							{assignmentTypes.map((typeOption) => (
+								<option key={typeOption.id} value={typeOption.id}>
+									{typeOption.name}
+								</option>
+							))}
+						</Select>
+					</div>
+
+					{(hasFilter || taskTypesQuery.isPending || taskTypesQuery.isError) && (
+						<div className="flex items-end gap-2">
+							<button
+								type="button"
+								onClick={resetFilters}
+								disabled={!hasFilter}
+								aria-label="Reset Filter"
+								title="Reset seluruh filter"
+								className="flex size-10 items-center justify-center rounded-xl border border-rose-200 bg-rose-50 text-rose-600 transition-colors hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-rose-500/30 dark:bg-rose-950/30 dark:text-rose-400 dark:hover:bg-rose-950/50"
+							>
+								<RotateCcw className="size-4" />
+							</button>
+						</div>
+					)}
 				</div>
+
+				{taskTypesQuery.isPending && (
+					<p className="text-xs text-slate-500">Memuat jenis tugas...</p>
+				)}
+				{taskTypesQuery.isError && (
+					<div className="flex flex-wrap items-center gap-2 text-xs text-rose-600">
+						<span>{assignmentTypesError}</span>
+						<Button variant="outline" size="sm" onClick={() => void taskTypesQuery.refetch()}>
+							Coba lagi
+						</Button>
+					</div>
+				)}
+				{taskTypesQuery.isSuccess && assignmentTypes.length === 0 && (
+					<p className="text-xs text-slate-500">
+						Belum ada jenis tugas. Tambahkan dulu di halaman{" "}
+						<a className="text-blue-600 underline" href="/assignment-types">
+							Jenis Tugas
+						</a>.
+					</p>
+				)}
 
 				{/* Table Card + Integrated Pagination */}
 				<div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800/80 dark:bg-[#111927]">
@@ -370,8 +446,8 @@ export function ExaminationTasksPage({
 									Belum ada tugas ujian
 								</h3>
 								<p className="mt-1 max-w-sm text-xs text-slate-500 dark:text-slate-400">
-									{search || isPublishedFilter
-										? "Tidak ada tugas ujian yang cocok dengan filter."
+									{hasFilter
+										? "Tugas tidak ditemukan. Coba ubah atau reset filter."
 										: "Tambahkan tugas atau berkas soal untuk ujian ini."}
 								</p>
 								{!search && !isPublishedFilter && (
@@ -583,7 +659,11 @@ export function ExaminationTasksPage({
 				<ExaminationTaskDialog
 					open={editing !== undefined}
 					item={editing}
-					assignmentTypes={typesQuery.data ?? []}
+					assignmentTypes={assignmentTypes}
+					assignmentTypesLoading={taskTypesQuery.isPending}
+					assignmentTypesError={assignmentTypesError}
+					assignmentTypesEmpty={taskTypesQuery.isSuccess && assignmentTypes.length === 0}
+					assignmentTypesRetry={() => void taskTypesQuery.refetch()}
 					isSaving={createMutation.isPending || updateMutation.isPending}
 					onClose={() => setEditing(undefined)}
 					onSave={handleSave}

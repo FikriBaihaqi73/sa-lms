@@ -48,6 +48,9 @@ export class ExaminationTaskController {
       ...(query.isPublished !== undefined && {
         isPublished: query.isPublished,
       }),
+      ...(query.assignmentTypeId !== undefined && {
+        assignmentTypeId: query.assignmentTypeId,
+      }),
     };
     return ResponseHelper.success(
       await this.service.findAll(examinationId, filters, request.user),

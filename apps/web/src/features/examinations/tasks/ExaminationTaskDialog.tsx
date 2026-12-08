@@ -73,6 +73,10 @@ interface ExaminationTaskDialogProps {
 	open: boolean;
 	item?: ExaminationTask | null;
 	assignmentTypes?: { id: string; name: string }[];
+	assignmentTypesLoading?: boolean;
+	assignmentTypesError?: string | null;
+	assignmentTypesEmpty?: boolean;
+	assignmentTypesRetry?: () => void;
 	isSaving: boolean;
 	onClose: () => void;
 	onSave: (input: ExaminationTaskInput) => Promise<void>;
@@ -115,6 +119,10 @@ export function ExaminationTaskDialog({
 	open,
 	item,
 	assignmentTypes = [],
+	assignmentTypesLoading = false,
+	assignmentTypesError = null,
+	assignmentTypesEmpty = false,
+	assignmentTypesRetry,
 	isSaving,
 	onClose,
 	onSave,
@@ -146,6 +154,7 @@ export function ExaminationTaskDialog({
 		},
 	});
 
+	// eslint-disable-next-line react-hooks/incompatible-library
 	const isPublished = watch("isPublished");
 
 	useEffect(() => {
@@ -270,12 +279,37 @@ export function ExaminationTaskDialog({
 									{...register("assignmentTypeId")}
 								>
 									<option value="">Tanpa jenis tugas</option>
+						{assignmentTypesLoading && (
+							<option value="" disabled>
+								Memuat jenis tugas...
+							</option>
+						)}
 									{assignmentTypes.map((typeOption) => (
 										<option key={typeOption.id} value={typeOption.id}>
 											{typeOption.name}
 										</option>
 									))}
 								</Select>
+					{assignmentTypesError && (
+						<div className="flex items-center gap-2 text-xs text-rose-500">
+							<span>{assignmentTypesError}</span>
+							<button
+								type="button"
+								className="underline"
+								onClick={assignmentTypesRetry}
+							>
+								Coba lagi
+							</button>
+						</div>
+					)}
+					{assignmentTypesEmpty && !assignmentTypesError && (
+						<p className="text-xs text-slate-500">
+							Belum ada jenis tugas. Tambahkan dulu di halaman{" "}
+							<a className="text-blue-600 underline" href="/assignment-types">
+								Jenis Tugas
+							</a>.
+						</p>
+					)}
 								{errors.assignmentTypeId && (
 									<span className="text-xs text-rose-500">
 										{errors.assignmentTypeId.message}

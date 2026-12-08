@@ -12,6 +12,30 @@ interface ApiResponse<T> {
 	data: T;
 }
 
+interface AssignmentTypeOption {
+	id: string;
+	name: string;
+}
+
+function responseArray<T>(payload: unknown): T[] {
+	let current = payload;
+	while (current && typeof current === "object") {
+		if (Array.isArray(current)) return current as T[];
+		if (!("data" in current)) return [];
+		current = (current as { data: unknown }).data;
+	}
+	return [];
+}
+
+function responseTotalPages(payload: unknown): number | undefined {
+	if (!payload || typeof payload !== "object") return undefined;
+	const record = payload as {
+		meta?: { totalPages?: number };
+		data?: { meta?: { totalPages?: number } };
+	};
+	return record.meta?.totalPages ?? record.data?.meta?.totalPages;
+}
+
 export async function getExaminationDetailApi(
 	examinationId: string,
 ): Promise<Examination> {
@@ -33,10 +57,34 @@ export async function getExaminationTasksApi(
 	if (params.isPublished === "true" || params.isPublished === "false") {
 		query.set("isPublished", params.isPublished);
 	}
+	if (params.assignmentTypeId) {
+		query.set("assignmentTypeId", params.assignmentTypeId);
+	}
 	const response = (await apiFetch(
 		`/examinations/${encodeURIComponent(examinationId)}/tasks?${query.toString()}`,
 	)) as ApiResponse<ExaminationTaskListResult>;
 	return response.data;
+}
+
+export async function getExaminationTaskAssignmentTypesApi(): Promise<
+	AssignmentTypeOption[]
+> {
+	const items: AssignmentTypeOption[] = [];
+	let page = 1;
+	let hasMorePages = true;
+
+	while (hasMorePages) {
+		const response: unknown = await apiFetch(
+			`/assignment-types?page=${page}&limit=100`,
+		);
+		items.push(...responseArray<AssignmentTypeOption>(response));
+		const totalPages = responseTotalPages(response);
+		hasMorePages =
+			totalPages !== undefined ? page < totalPages : items.length >= page * 100;
+		page += 1;
+	}
+
+	return items;
 }
 
 export async function createExaminationTaskApi(
