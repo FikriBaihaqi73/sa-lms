@@ -17,11 +17,14 @@ import { gradeFormSchema } from "../schemas/gradeSchema";
 import type { GradeFormInput, GradeFormValues } from "../schemas/gradeSchema";
 import { formatScoreRange, getGradeColorBadge } from "../types";
 import type { StandardGrade } from "../types";
+import { findOverlappingGrade, formatOverlapMessage } from "../utils/range-overlap";
 
 interface GradeDialogProps {
   open: boolean;
   grade?: StandardGrade | null;
   isSaving: boolean;
+  grades: StandardGrade[];
+  serverFieldErrors?: { field: string; message: string }[];
   onClose: () => void;
   onSave: (values: GradeFormValues) => Promise<void>;
 }
@@ -30,6 +33,8 @@ export function GradeDialog({
   open,
   grade,
   isSaving,
+  grades,
+  serverFieldErrors = [],
   onClose,
   onSave,
 }: GradeDialogProps) {
@@ -40,6 +45,8 @@ export function GradeDialog({
     handleSubmit,
     reset,
     control,
+    setError,
+    clearErrors,
     formState: { errors },
   } = useForm<GradeFormInput, unknown, GradeFormValues>({
     resolver: zodResolver(gradeFormSchema),
@@ -71,6 +78,15 @@ export function GradeDialog({
     }
   }, [open, grade, reset]);
 
+  useEffect(() => {
+    for (const fieldError of serverFieldErrors) {
+      const field = fieldError.field as keyof GradeFormInput;
+      if (field === "grade" || field === "minimumScore" || field === "maximumScore" || field === "description") {
+        setError(field, { type: "server", message: fieldError.message });
+      }
+    }
+  }, [serverFieldErrors, setError]);
+
   const [gradeVal, minVal, maxVal, descVal] = useWatch({
     control,
     name: ["grade", "minimumScore", "maximumScore", "description"],
@@ -87,7 +103,26 @@ export function GradeDialog({
     typeof watchedMax === "number" ? watchedMax : null,
   );
 
+  useEffect(() => {
+    clearErrors(["minimumScore", "maximumScore"]);
+  }, [watchedMin, watchedMax, clearErrors]);
+
   const onSubmit = async (values: GradeFormValues) => {
+    clearErrors(["minimumScore", "maximumScore"]);
+    const rangeChanged =
+      !isEditing ||
+      values.minimumScore !== grade?.minimumScore ||
+      values.maximumScore !== grade?.maximumScore;
+    const overlapping = rangeChanged
+      ? findOverlappingGrade(grades, values, grade?.id)
+      : null;
+    if (overlapping) {
+      setError("minimumScore", {
+        type: "overlap",
+        message: formatOverlapMessage(overlapping),
+      });
+      return;
+    }
     await onSave(values);
   };
 
