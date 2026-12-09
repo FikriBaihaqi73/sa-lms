@@ -57,6 +57,32 @@ export class GradeRepository {
     });
   }
 
+  async findDeletedByGrade(grade: string): Promise<GradeEntity | null> {
+    return this.prisma.grades.findFirst({
+      where: {
+        grade,
+        deletedAt: { not: null },
+      },
+      select: gradeSelect,
+    });
+  }
+
+  async findOverlapping(
+    minimumScore: number,
+    maximumScore: number,
+    excludeId?: string,
+  ): Promise<GradeEntity | null> {
+    return this.prisma.grades.findFirst({
+      where: {
+        deletedAt: null,
+        ...(excludeId ? { id: { not: excludeId } } : {}),
+        minimumScore: { lte: maximumScore },
+        maximumScore: { gte: minimumScore },
+      },
+      select: gradeSelect,
+    });
+  }
+
   async findAll(): Promise<GradeEntity[]> {
     return this.prisma.grades.findMany({
       where: {
@@ -82,6 +108,26 @@ export class GradeRepository {
         ...(data.description !== undefined && {
           description: data.description,
         }),
+      },
+      select: gradeSelect,
+    });
+  }
+
+  async restore(id: string, data: CreateGradeInput): Promise<GradeEntity> {
+    return this.prisma.grades.update({
+      where: { id },
+      data: {
+        grade: data.grade,
+        ...(data.minimumScore !== undefined
+          ? { minimumScore: data.minimumScore }
+          : {}),
+        ...(data.maximumScore !== undefined
+          ? { maximumScore: data.maximumScore }
+          : {}),
+        ...(data.description !== undefined
+          ? { description: data.description }
+          : {}),
+        deletedAt: null,
       },
       select: gradeSelect,
     });

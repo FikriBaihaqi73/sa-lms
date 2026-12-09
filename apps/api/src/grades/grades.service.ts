@@ -36,6 +36,27 @@ export class GradeService {
       throw new ConflictException("Grade already exists");
     }
 
+    await this.ensureNoOverlappingRange(
+      dto.minimumScore,
+      dto.maximumScore,
+    );
+
+    const deleted = await this.gradesRepository.findDeletedByGrade(dto.grade);
+    if (deleted) {
+      return this.gradesRepository.restore(deleted.id, {
+        grade: dto.grade,
+        ...(dto.minimumScore !== undefined
+          ? { minimumScore: dto.minimumScore }
+          : {}),
+        ...(dto.maximumScore !== undefined
+          ? { maximumScore: dto.maximumScore }
+          : {}),
+        ...(dto.description !== undefined
+          ? { description: dto.description }
+          : {}),
+      });
+    }
+
     return this.gradesRepository.create({
       grade: dto.grade,
       ...(dto.minimumScore !== undefined
@@ -51,13 +72,30 @@ export class GradeService {
   }
 
   async update(id: string, dto: UpdateGradeDto) {
-    await this.findOne(id);
+    const current = await this.findOne(id);
 
     if (dto.grade !== undefined) {
       const existing = await this.gradesRepository.findByGrade(dto.grade);
       if (existing && existing.id !== id) {
         throw new ConflictException("Grade is already in use by another grade");
       }
+    }
+
+    const minimumScore =
+      dto.minimumScore ??
+      (current.minimumScore == null ? undefined : Number(current.minimumScore));
+    const maximumScore =
+      dto.maximumScore ??
+      (current.maximumScore == null ? undefined : Number(current.maximumScore));
+    const scoreChanged =
+      dto.minimumScore !== undefined || dto.maximumScore !== undefined;
+
+    if (scoreChanged) {
+      await this.ensureNoOverlappingRange(
+        minimumScore,
+        maximumScore,
+        id,
+      );
     }
 
     return this.gradesRepository.update(id, {
@@ -78,5 +116,24 @@ export class GradeService {
     await this.findOne(id);
     await this.gradesRepository.delete(id);
     return { success: true, id };
+  }
+
+  private async ensureNoOverlappingRange(
+    minimumScore: number | undefined,
+    maximumScore: number | undefined,
+    excludeId?: string,
+  ) {
+    if (minimumScore === undefined || maximumScore === undefined) return;
+
+    const overlapping = await this.gradesRepository.findOverlapping(
+      minimumScore,
+      maximumScore,
+      excludeId,
+    );
+    if (overlapping) {
+      throw new ConflictException(
+        `Rentang nilai ${minimumScore}–${maximumScore} bertabrakan dengan predikat ${overlapping.grade} (${overlapping.minimumScore}–${overlapping.maximumScore}). Rentang antar predikat tidak boleh saling tumpang tindih.`,
+      );
+    }
   }
 }

@@ -13,6 +13,10 @@ import {
   getGradeColorBadge,
   parseScore,
 } from "./index";
+import {
+  findOverlappingGrade,
+  findOverlappingGradePairs,
+} from "../utils/range-overlap";
 
 const mockData = [
   { id: "1", grade: "A", minimumScore: "85", maximumScore: "100" },
@@ -293,6 +297,35 @@ describe("gradeFormSchema validation", () => {
       maximumScore: 60,
     });
     expect(empty.success).toBe(false);
+  });
+});
+
+describe("range overlap validation", () => {
+  const grades = [
+    { id: "a", grade: "A+", minimumScore: 95, maximumScore: 100, description: null },
+    { id: "b", grade: "B", minimumScore: 85, maximumScore: 94, description: null },
+    { id: "c", grade: "C", minimumScore: null, maximumScore: 84, description: null },
+  ];
+
+  it("detects identical, nested, and inclusive boundary overlaps", () => {
+    expect(findOverlappingGrade(grades, { minimumScore: 95, maximumScore: 100 })?.grade).toBe("A+");
+    expect(findOverlappingGrade(grades, { minimumScore: 96, maximumScore: 99 })?.grade).toBe("A+");
+    expect(findOverlappingGrade(grades, { minimumScore: 94, maximumScore: 95 })?.grade).toBe("A+");
+  });
+
+  it("accepts adjacent ranges and ignores incomplete ranges", () => {
+    expect(findOverlappingGrade(grades, { minimumScore: 80, maximumScore: 84 })).toBeNull();
+    expect(findOverlappingGrade(grades, { minimumScore: 75, maximumScore: 83 })).toBeNull();
+    expect(findOverlappingGrade(grades, { minimumScore: 75, maximumScore: null })).toBeNull();
+    expect(findOverlappingGrade(grades, { minimumScore: 94.5, maximumScore: 95 })?.grade).toBe("A+");
+  });
+
+  it("excludes the edited item and reports every overlapping pair", () => {
+    expect(findOverlappingGrade(grades, { minimumScore: 95, maximumScore: 100 }, "a")).toBeNull();
+    expect(findOverlappingGradePairs([
+      grades[0],
+      { ...grades[1], minimumScore: 90, maximumScore: 96 },
+    ])).toHaveLength(1);
   });
 });
 
