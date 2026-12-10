@@ -24,20 +24,16 @@ import { useDebounce } from "@/hooks/useDebounce";
 import { ApiError } from "@/lib/api";
 import { openExaminationTaskFileApi } from "./api";
 import { DeleteExaminationTaskDialog } from "./DeleteExaminationTaskDialog";
-import { ExaminationTaskDialog } from "./ExaminationTaskDialog";
 import {
-	useCreateExaminationTask,
 	useDeleteExaminationTask,
 	useExaminationDetail,
 	useExaminationTaskAssignmentTypes,
 	useExaminationTasks,
 	useToggleExaminationTaskPublish,
-	useUpdateExaminationTask,
 } from "./hooks";
 import type {
 	ExaminationTask,
 	ExaminationTaskFile,
-	ExaminationTaskInput,
 	ExaminationTaskPublishFilter,
 } from "./types";
 
@@ -92,9 +88,6 @@ export function ExaminationTasksPage({
 	const [assignmentTypeId, setAssignmentTypeId] = useState("");
 	const [page, setPage] = useState(1);
 	const [limit, setLimit] = useState(10);
-	const [editing, setEditing] = useState<ExaminationTask | null | undefined>(
-		undefined,
-	);
 	const [deleting, setDeleting] = useState<ExaminationTask | null>(null);
 
 	const debouncedSearch = useDebounce(search, 350);
@@ -108,8 +101,6 @@ export function ExaminationTasksPage({
 		assignmentTypeId: assignmentTypeId || undefined,
 	});
 
-	const createMutation = useCreateExaminationTask(examinationId);
-	const updateMutation = useUpdateExaminationTask(examinationId);
 	const toggleMutation = useToggleExaminationTaskPublish(examinationId);
 	const deleteMutation = useDeleteExaminationTask(examinationId);
 
@@ -123,19 +114,18 @@ export function ExaminationTasksPage({
 		perPage: limit,
 	};
 
-	const handleSave = async (input: ExaminationTaskInput) => {
-		try {
-			if (editing) {
-				await updateMutation.mutateAsync({ taskId: editing.id, input });
-				toast.success("Tugas ujian berhasil diperbarui.");
-			} else {
-				await createMutation.mutateAsync(input);
-				toast.success("Tugas ujian berhasil ditambahkan.");
-			}
-			setEditing(undefined);
-		} catch (error) {
-			toast.error(errorMessage(error));
-		}
+	const openCreatePage = () => {
+		void navigate({
+			to: "/examinations/$examinationId/tasks/create",
+			params: { examinationId },
+		});
+	};
+
+	const openEditPage = (taskId: string) => {
+		void navigate({
+			to: "/examinations/$examinationId/tasks/$taskId/edit",
+			params: { examinationId, taskId },
+		});
 	};
 
 	const handleTogglePublish = async (
@@ -244,7 +234,7 @@ export function ExaminationTasksPage({
 
 					<Button
 						type="button"
-						onClick={() => setEditing(null)}
+						onClick={openCreatePage}
 						className="shrink-0 rounded-xl bg-blue-600 px-4 text-xs font-semibold text-white shadow-md shadow-blue-600/20 hover:bg-blue-500"
 					>
 						<Plus className="size-3.5" />
@@ -453,7 +443,7 @@ export function ExaminationTasksPage({
 								{!search && !isPublishedFilter && (
 									<Button
 										type="button"
-										onClick={() => setEditing(null)}
+										onClick={openCreatePage}
 										className="mt-4 rounded-xl bg-blue-600 px-4 text-xs font-semibold text-white hover:bg-blue-500"
 									>
 										<Plus className="size-3.5" />
@@ -553,7 +543,7 @@ export function ExaminationTasksPage({
 												<Button
 													variant="outline"
 													size="sm"
-													onClick={() => setEditing(row)}
+														onClick={() => openEditPage(row.id)}
 													className="h-8 rounded-lg border-slate-200 bg-white px-2.5 text-xs text-slate-700 hover:bg-slate-50 dark:border-slate-700/70 dark:bg-slate-800/60 dark:text-slate-200 dark:hover:bg-slate-700"
 												>
 													<Edit2 className="size-3.5" />
@@ -655,19 +645,6 @@ export function ExaminationTasksPage({
 						</div>
 					)}
 				</div>
-
-				<ExaminationTaskDialog
-					open={editing !== undefined}
-					item={editing}
-					assignmentTypes={assignmentTypes}
-					assignmentTypesLoading={taskTypesQuery.isPending}
-					assignmentTypesError={assignmentTypesError}
-					assignmentTypesEmpty={taskTypesQuery.isSuccess && assignmentTypes.length === 0}
-					assignmentTypesRetry={() => void taskTypesQuery.refetch()}
-					isSaving={createMutation.isPending || updateMutation.isPending}
-					onClose={() => setEditing(undefined)}
-					onSave={handleSave}
-				/>
 
 				<DeleteExaminationTaskDialog
 					item={deleting}
