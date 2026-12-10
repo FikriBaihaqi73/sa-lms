@@ -3,7 +3,13 @@ import {
 	combineExaminationDateTime,
 	splitExaminationDateTime,
 } from "../utils/examination-date-time";
-import type { ExaminationTaskFile, ExaminationTaskInput } from "./types";
+import type {
+	ExaminationTaskFile,
+	ExaminationTaskInput,
+	ExaminationTaskQuestion,
+	ExaminationTaskQuestionOption,
+	ExaminationTaskQuestionType,
+} from "./types";
 
 export { combineExaminationDateTime, splitExaminationDateTime };
 
@@ -20,6 +26,43 @@ export const ALLOWED_FILE_EXTENSIONS = new Set([
 ]);
 
 export const MAX_TASK_FILE_BYTES = 10 * 1024 * 1024;
+
+const questionOptionSchema = z.object({
+	label: z.string().trim().min(1, "Label pilihan wajib diisi.").max(500, "Label pilihan maksimal 500 karakter."),
+});
+
+const questionBaseSchema = {
+	prompt: z.string().trim().min(1, "Pertanyaan wajib diisi.").max(1000, "Pertanyaan maksimal 1000 karakter."),
+	description: z.string().max(2000, "Deskripsi pertanyaan maksimal 2000 karakter.").optional(),
+	isRequired: z.boolean(),
+};
+
+const choiceQuestionFormSchema = z.object({
+	...questionBaseSchema,
+	questionType: z.enum(["multiple_choice", "checkbox"]),
+	allowOther: z.boolean(),
+	options: z.array(questionOptionSchema).min(1, "Minimal satu pilihan harus diisi.").max(20, "Maksimal 20 pilihan dapat diisi."),
+}).superRefine((question, context) => {
+	const labels = question.options.map((option) => option.label.trim().toLocaleLowerCase());
+	if (new Set(labels).size !== labels.length) {
+		context.addIssue({ code: "custom", path: ["options"], message: "Label pilihan tidak boleh duplikat." });
+	}
+	if (question.options.length + (question.allowOther ? 1 : 0) < 2) {
+		context.addIssue({ code: "custom", path: ["options"], message: "Minimal dua pilihan harus tersedia." });
+	}
+});
+
+const textQuestionFormSchema = z.object({
+	...questionBaseSchema,
+	questionType: z.enum(["short_answer", "paragraph"]),
+	allowOther: z.literal(false),
+	options: z.array(questionOptionSchema).max(0),
+});
+
+export const examinationTaskQuestionFormSchema = z.discriminatedUnion("questionType", [
+	choiceQuestionFormSchema,
+	textQuestionFormSchema,
+]);
 
 export const examinationTaskFormSchema = z
 	.object({
@@ -48,6 +91,7 @@ export const examinationTaskFormSchema = z
 			.max(1000, "Nilai maksimum tidak boleh lebih dari 1000.")
 			.optional(),
 		isPublished: z.boolean(),
+		questions: z.array(examinationTaskQuestionFormSchema).max(100, "Maksimal 100 pertanyaan dapat ditambahkan.").default([]),
 	})
 	.refine((data) => !(data.scheduledDate && !data.scheduledTime), {
 		message: "Jam pelaksanaan wajib diisi jika tanggal dipilih.",
@@ -71,7 +115,17 @@ export const examinationTaskDefaultValues: ExaminationTaskFormValues = {
 	durationMinutes: undefined,
 	maximumScore: undefined,
 	isPublished: false,
+	questions: [],
 };
+
+export const defaultQuestion = (): ExaminationTaskQuestion => ({
+	questionType: "multiple_choice",
+	prompt: "",
+	description: "",
+	isRequired: false,
+	allowOther: false,
+	options: [{ label: "Opsi 1" }, { label: "Opsi 2" }],
+});
 
 export function formatBytes(size: number | null | undefined): string {
 	if (!size || size <= 0) return "";
@@ -94,15 +148,16 @@ export function validateTaskFile(file: File): string | null {
 }
 
 export function buildExaminationTaskPayload(
-	values: ExaminationTaskFormValues,
+	values: Omit<ExaminationTaskFormValues, "questions"> & { questions?: ExaminationTaskFormValues["questions"] },
 	attachedFile: ExaminationTaskFile | null,
+	includeQuestions = (values.questions?.length ?? 0) > 0,
 ): ExaminationTaskInput {
 	const scheduledAt =
 		values.scheduledDate && values.scheduledTime
 			? combineExaminationDateTime(values.scheduledDate, values.scheduledTime)
 			: null;
 
-	return {
+	const payload: ExaminationTaskInput = {
 		title: values.title.trim(),
 		assignmentTypeId: values.assignmentTypeId || null,
 		instructions: values.instructions?.trim() || null,
@@ -114,5 +169,16 @@ export function buildExaminationTaskPayload(
 			values.maximumScore !== undefined ? values.maximumScore : null,
 		isPublished: values.isPublished,
 	};
+	if (includeQuestions) {
+		payload.questions = (values.questions ?? []).map((question) => ({
+			questionType: question.questionType as ExaminationTaskQuestionType,
+			prompt: question.prompt.trim(),
+			description: question.description?.trim() || null,
+			isRequired: question.isRequired,
+			allowOther: question.allowOther,
+			options: question.options.map((option): ExaminationTaskQuestionOption => ({ label: option.label.trim() })),
+		}));
+	}
+	return payload;
 }
 
