@@ -45,6 +45,7 @@ import {
 	useUpdateExaminationTask,
 	useUploadExaminationTaskFile,
 } from "./hooks";
+import { QuestionBuilder } from "./QuestionBuilder";
 import type { ExaminationTaskFile } from "./types";
 
 interface ExaminationTaskFormPageProps {
@@ -106,6 +107,7 @@ export function ExaminationTaskFormPage({
 	const [attachedFile, setAttachedFile] = useState<ExaminationTaskFile | null>(null);
 	const [publishConfirmationOpen, setPublishConfirmationOpen] = useState(false);
 	const [discardConfirmationOpen, setDiscardConfirmationOpen] = useState(false);
+	const [activeTab, setActiveTab] = useState<"questions" | "settings">("questions");
 
 	const {
 		register,
@@ -113,10 +115,11 @@ export function ExaminationTaskFormPage({
 		reset,
 		setError,
 		setValue,
+		control,
 		watch,
 		formState: { errors, isDirty },
 	} = useForm<ExaminationTaskFormValues>({
-		resolver: zodResolver(examinationTaskFormSchema),
+		resolver: zodResolver(examinationTaskFormSchema) as never,
 		defaultValues: examinationTaskDefaultValues,
 	});
 
@@ -146,6 +149,14 @@ export function ExaminationTaskFormPage({
 			durationMinutes: task.durationMinutes ?? undefined,
 			maximumScore: task.maximumScore ?? undefined,
 			isPublished: task.isPublished,
+			questions: task.questions.map((question) => ({
+				questionType: question.questionType,
+				prompt: question.prompt,
+				description: question.description ?? "",
+				isRequired: question.isRequired,
+				allowOther: question.allowOther,
+				options: question.options.map((option) => ({ label: option.label })),
+			})) as ExaminationTaskFormValues["questions"],
 		});
 	}, [reset, taskQuery.data]);
 
@@ -178,7 +189,7 @@ export function ExaminationTaskFormPage({
 					fieldError.field === "maximumScore" ||
 					fieldError.field === "isPublished"
 				) {
-					setError(fieldError.field, { message: fieldError.message });
+					setError(fieldError.field as never, { message: fieldError.message });
 					mapped = true;
 				}
 			}
@@ -189,7 +200,7 @@ export function ExaminationTaskFormPage({
 
 	const save = async (formValues: ExaminationTaskFormValues) => {
 		try {
-			const payload = buildExaminationTaskPayload(formValues, attachedFile);
+			const payload = buildExaminationTaskPayload(formValues, attachedFile, Boolean(taskId) || formValues.questions.length > 0);
 			if (taskId) {
 				await updateMutation.mutateAsync({ taskId, input: payload });
 				toast.success("Tugas ujian berhasil diperbarui.");
@@ -268,8 +279,13 @@ export function ExaminationTaskFormPage({
 						</Button>
 					</header>
 
+					<div className="mb-5 flex rounded-xl border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-[#111927]" role="tablist" aria-label="Bagian tugas ujian">
+						<button type="button" role="tab" aria-selected={activeTab === "questions"} onClick={() => setActiveTab("questions")} className={`flex-1 rounded-lg px-4 py-2 text-sm font-semibold ${activeTab === "questions" ? "bg-blue-600 text-white" : "text-slate-500"}`}>Soal ({values.questions.length})</button>
+						<button type="button" role="tab" aria-selected={activeTab === "settings"} onClick={() => setActiveTab("settings")} className={`flex-1 rounded-lg px-4 py-2 text-sm font-semibold ${activeTab === "settings" ? "bg-blue-600 text-white" : "text-slate-500"}`}>Pengaturan</button>
+					</div>
 					<form onSubmit={handleSubmit(save)} noValidate className="grid gap-5 lg:grid-cols-[minmax(0,768px)_280px] lg:items-start lg:justify-center">
 						<div className="space-y-5">
+						{activeTab === "questions" ? <QuestionBuilder control={control} register={register} setValue={setValue} errors={errors} /> : <>
 							<FormCard className="overflow-hidden border-t-4 border-t-blue-600">
 								<input autoFocus id="task_form_title" aria-label="Judul tugas ujian" placeholder="Judul tugas ujian" {...register("title")} className={`w-full border-0 border-b bg-transparent px-0 py-2 text-2xl font-semibold text-slate-900 outline-none placeholder:text-slate-400 focus:border-blue-500 dark:text-white ${errors.title ? "border-rose-400" : "border-slate-200 dark:border-slate-700"}`} />
 								{errors.title && <p role="alert" className="mt-2 text-xs text-rose-600">{errors.title.message}</p>}
@@ -313,6 +329,7 @@ export function ExaminationTaskFormPage({
 							<FormCard>
 								<div className="flex items-center justify-between gap-4"><div><h2 className="text-sm font-bold text-slate-900 dark:text-white">Status Publikasi</h2><p className="mt-1 text-xs text-slate-500">{values.isPublished ? "Terbit: tugas ditandai Terbit." : "Draf: tugas belum ditandai Terbit."}</p></div><Switch aria-label="Status publikasi" checked={values.isPublished} onCheckedChange={(checked) => setValue("isPublished", checked, { shouldDirty: true })} /></div>
 							</FormCard>
+						</>}
 						</div>
 
 						<aside className="hidden lg:block lg:sticky lg:top-6 lg:self-start"><FormCard><h2 className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white"><FileText className="size-4 text-blue-600" /> Pratinjau</h2><div className="mt-4 space-y-3"><h3 className="text-lg font-semibold break-words">{values.title || "Judul tugas ujian"}</h3><p className="whitespace-pre-wrap text-xs text-slate-500">{values.instructions || "Instruksi atau deskripsi tugas belum diisi."}</p><div className="flex flex-wrap gap-2 text-xs"><span className="rounded-full bg-blue-50 px-2 py-1 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300">{assignmentTypes.find((type) => type.id === values.assignmentTypeId)?.name ?? "Tanpa jenis tugas"}</span><span className="rounded-full bg-slate-100 px-2 py-1 dark:bg-slate-800">{formatPreviewDate(previewScheduledAt)}</span></div><p className="text-xs text-slate-500">Durasi: {values.durationMinutes ?? "-"} menit</p><p className="text-xs text-slate-500">Nilai maksimum: {values.maximumScore ?? "-"}</p><p className="flex items-center gap-1 text-xs text-slate-500"><Paperclip className="size-3" /> {attachedFile?.originalName ?? "Tanpa lampiran"}</p><p className={`text-xs font-semibold ${values.isPublished ? "text-emerald-600" : "text-amber-600"}`}>{values.isPublished ? "Terbit" : "Draf"}</p></div></FormCard></aside>

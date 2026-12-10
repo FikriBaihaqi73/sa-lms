@@ -477,6 +477,9 @@ export function ExaminationTasksPage({
 												<p className="mt-0.5 line-clamp-2 text-[11px] text-slate-500 dark:text-slate-400">
 													{row.instructions || "Tidak ada instruksi tambahan."}
 												</p>
+														<p className="mt-1 text-[11px] font-medium text-blue-600 dark:text-blue-400">
+															{(row.questionCount ?? 0) > 0 ? `${row.questionCount ?? 0} soal` : "Tanpa soal"}
+														</p>
 											</td>
 											<td className="px-4 py-3">
 												{row.assignmentType?.name ? (

@@ -1,4 +1,7 @@
-import type { ExaminationTaskSelectEntity } from "#selects/examination-task.select";
+import type {
+  ExaminationTaskListSelectEntity,
+  ExaminationTaskSelectEntity,
+} from "#selects/examination-task.select";
 
 export interface ExaminationTaskFileEntity {
   id: string;
@@ -16,4 +19,11 @@ export interface ExaminationTask
   file: ExaminationTaskFileEntity | null;
 }
 
-export type ExaminationTaskListEntity = ExaminationTask[];
+export interface ExaminationTaskListItem
+  extends Omit<ExaminationTaskListSelectEntity, "maximumScore" | "file"> {
+  maximumScore: number | null;
+  file: ExaminationTaskFileEntity | null;
+  questionCount: number;
+}
+
+export type ExaminationTaskListEntity = ExaminationTaskListItem[];

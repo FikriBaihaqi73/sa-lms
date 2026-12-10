@@ -137,6 +137,42 @@ describe("ExaminationTaskService", () => {
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 
+  it("forwards structured questions while preserving their request order", async () => {
+    repository.create.mockResolvedValue({ id: "task-1" });
+    await service.create(
+      "exam-1",
+      {
+        title: "Tugas pilihan",
+        isPublished: false,
+        questions: [
+          {
+            questionType: "multiple_choice",
+            prompt: "Pilih jawaban",
+            isRequired: false,
+            allowOther: false,
+            options: [{ label: "A" }, { label: "B" }],
+          },
+          {
+            questionType: "paragraph",
+            prompt: "Jelaskan alasanmu",
+            isRequired: true,
+            allowOther: false,
+          },
+        ],
+      },
+      user,
+    );
+
+    expect(repository.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        questions: [
+          expect.objectContaining({ questionType: "multiple_choice" }),
+          expect.objectContaining({ questionType: "paragraph" }),
+        ],
+      }),
+    );
+  });
+
   it("toggles publish and soft deletes existing task", async () => {
     repository.findById.mockResolvedValue({ id: "task-1" });
     repository.togglePublish.mockResolvedValue({

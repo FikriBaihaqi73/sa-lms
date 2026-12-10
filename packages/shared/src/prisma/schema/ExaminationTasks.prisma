@@ -25,6 +25,7 @@ model ExaminationTasks {
   file           Files?           @relation(fields: [fileId], references: [id])
   creator        Users?           @relation("ExaminationTaskCreatedBy", fields: [createdBy], references: [id])
   updater        Users?           @relation("ExaminationTaskUpdatedBy", fields: [updatedBy], references: [id])
+  questions      ExaminationTaskQuestions[]
 
   @@index([examinationId])
   @@index([assignmentTypeId])

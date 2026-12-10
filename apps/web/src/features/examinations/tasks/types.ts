@@ -8,6 +8,29 @@ export interface ExaminationTaskFile {
 	fileSize: number | null;
 }
 
+export type ExaminationTaskQuestionType =
+	| "multiple_choice"
+	| "checkbox"
+	| "short_answer"
+	| "paragraph";
+
+export interface ExaminationTaskQuestionOption {
+	id?: string;
+	label: string;
+	sortOrder?: number;
+}
+
+export interface ExaminationTaskQuestion {
+	id?: string;
+	questionType: ExaminationTaskQuestionType;
+	prompt: string;
+	description?: string | null;
+	isRequired: boolean;
+	allowOther: boolean;
+	sortOrder?: number;
+	options: ExaminationTaskQuestionOption[];
+}
+
 export interface ExaminationTask {
 	id: string;
 	examinationId: string;
@@ -24,6 +47,8 @@ export interface ExaminationTask {
 	updatedAt: string;
 	assignmentType: { id: string; name: string } | null;
 	file: ExaminationTaskFile | null;
+	questions: ExaminationTaskQuestion[];
+	questionCount?: number;
 }
 
 export interface ExaminationTaskStats {
@@ -63,4 +88,5 @@ export interface ExaminationTaskInput {
 	durationMinutes?: number | null;
 	maximumScore?: number | null;
 	isPublished: boolean;
+	questions?: ExaminationTaskQuestion[];
 }

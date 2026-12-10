@@ -66,10 +66,29 @@ describe("ExaminationTaskController", () => {
     await controller.create(request, "exam-1", {
       title: "Soal Esai",
       isPublished: false,
+      questions: [
+        {
+          questionType: "paragraph",
+          prompt: "Jelaskan jawabanmu",
+          isRequired: false,
+          allowOther: false,
+        },
+      ],
     });
     expect(service.create).toHaveBeenCalledWith(
       "exam-1",
-      { title: "Soal Esai", isPublished: false },
+      {
+        title: "Soal Esai",
+        isPublished: false,
+        questions: [
+          {
+            questionType: "paragraph",
+            prompt: "Jelaskan jawabanmu",
+            isRequired: false,
+            allowOther: false,
+          },
+        ],
+      },
       request.user,
     );
 

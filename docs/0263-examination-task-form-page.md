@@ -1,8 +1,8 @@
 # 0263 — Halaman Form Tugas Ujian
 
-## Tahap 1
+## Tahap 1 dan Tahap B
 
-Dialog `Tambah Tugas Ujian` diubah menjadi halaman form penuh untuk mode tambah dan ubah. Form ini bergaya Google Form, tetapi hanya mengelola metadata tugas ujian dan satu lampiran soal. Tidak ada perubahan backend, schema Prisma, migrasi, atau payload API.
+Dialog `Tambah Tugas Ujian` diubah menjadi halaman form penuh untuk mode tambah dan ubah. Tahap B menambahkan builder soal terstruktur pada halaman yang sama. Metadata, pengaturan, lampiran, dan alur publikasi Tahap 1 tetap dipertahankan.
 
 ## Route
 
@@ -24,6 +24,15 @@ Semua endpoint API tetap memakai autentikasi dan otorisasi admin yang sudah ada.
 
 Tanggal dan jam tetap menggunakan dua input terpisah. Nilai lokal dikonversi ke ISO ketika dikirim dan dikembalikan ke nilai lokal saat mode ubah.
 
+## Builder soal
+
+- Tab `Soal` dan `Pengaturan` memisahkan builder dari metadata lama.
+- Tipe yang tersedia: `multiple_choice`, `checkbox`, `short_answer`, dan `paragraph`.
+- Soal dapat ditambah, diduplikasi, dihapus, dan dipindahkan dengan tombol panah.
+- Pilihan dapat ditambah, diubah, atau dihapus; pilihan ganda dan checkbox mendukung `Lainnya`.
+- Validasi client mengikuti backend: maksimal 100 soal, prompt 1–1000 karakter, deskripsi maksimal 2000, opsi 1–20 dan label 1–500, minimal dua pilihan efektif, serta label opsi unik tanpa membedakan huruf besar-kecil.
+- Preview di sisi kanan bersifat read-only dan menampilkan jumlah soal. Daftar tugas menampilkan `N soal` atau `Tanpa soal`.
+
 ## Perilaku penyimpanan
 
 - `Simpan sebagai Draf` selalu mengirim `isPublished: false`.
@@ -32,6 +41,8 @@ Tanggal dan jam tetap menggunakan dua input terpisah. Nilai lokal dikonversi ke 
 - Jika form berubah, `Batal` meminta konfirmasi `Buang perubahan?`.
 - Setelah berhasil, daftar tugas dan statistik di-invalidasi oleh mutation hook lalu halaman kembali ke daftar.
 - Error validasi HTTP 400 dipetakan ke field jika server mengirim `fieldErrors`. Error lain ditampilkan sebagai toast pesan server.
+- Saat membuat tugas, `questions` hanya dikirim jika ada soal.
+- Saat mengubah tugas, `questions` selalu dikirim sebagai array. Backend menerapkan replace-all; array kosong menghapus semua soal aktif.
 
 ## Payload API
 
@@ -73,3 +84,24 @@ Belum termasuk dalam tahap ini:
 - Penambahan tabel database baru.
 
 Jika fitur soal disetujui, tugas lama tanpa soal harus tetap valid dan desain yang direkomendasikan adalah tabel relasional baru, bukan kolom JSON.
+
+## Kontrak soal Tahap B
+
+Saat membuat tugas, `questions` hanya dikirim jika ada soal. Saat mengubah tugas, `questions` selalu dikirim sebagai array; backend melakukan replace-all, sehingga `questions: []` menghapus semua soal aktif.
+
+```json
+{
+  "questions": [
+    {
+      "questionType": "multiple_choice",
+      "prompt": "Bahasa untuk styling web?",
+      "description": null,
+      "isRequired": true,
+      "allowOther": false,
+      "options": [{ "label": "CSS" }, { "label": "HTML" }]
+    }
+  ]
+}
+```
+
+Tugas lama tanpa soal tetap valid dan ditampilkan sebagai `Tanpa soal`. Mengubah tipe ke tipe teks menghapus opsi dan menonaktifkan `Lainnya`. Error server bertingkat seperti `questions.0.options.1.label` dipetakan ke field nested yang sesuai.
