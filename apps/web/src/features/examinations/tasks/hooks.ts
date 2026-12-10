@@ -4,6 +4,7 @@ import {
 	createExaminationTaskApi,
 	deleteExaminationTaskApi,
 	getExaminationDetailApi,
+	getExaminationTaskApi,
 	getExaminationTaskAssignmentTypesApi,
 	getExaminationTasksApi,
 	toggleExaminationTaskPublishApi,
@@ -32,6 +33,14 @@ export function useExaminationTasks(
 		queryFn: () => getExaminationTasksApi(examinationId, params),
 		placeholderData: (previous) => previous,
 		enabled: Boolean(examinationId),
+	});
+}
+
+export function useExaminationTask(examinationId: string, taskId: string) {
+	return useQuery({
+		queryKey: [...examinationTasksQueryKey(examinationId), "detail", taskId],
+		queryFn: () => getExaminationTaskApi(examinationId, taskId),
+		enabled: Boolean(examinationId && taskId),
 	});
 }
 

@@ -66,6 +66,16 @@ export async function getExaminationTasksApi(
 	return response.data;
 }
 
+export async function getExaminationTaskApi(
+	examinationId: string,
+	taskId: string,
+): Promise<ExaminationTask> {
+	const response = (await apiFetch(
+		`/examinations/${encodeURIComponent(examinationId)}/tasks/${encodeURIComponent(taskId)}`,
+	)) as ApiResponse<ExaminationTask>;
+	return response.data;
+}
+
 export async function getExaminationTaskAssignmentTypesApi(): Promise<
 	AssignmentTypeOption[]
 > {
