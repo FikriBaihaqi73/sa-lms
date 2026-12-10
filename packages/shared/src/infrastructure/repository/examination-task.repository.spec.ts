@@ -10,7 +10,17 @@ function createPrismaMock() {
       count: vi.fn(),
       create: vi.fn(),
       update: vi.fn(),
+      findUniqueOrThrow: vi.fn(),
     },
+    examinationTaskQuestions: {
+      findMany: vi.fn(),
+      updateMany: vi.fn(),
+      create: vi.fn(),
+    },
+    examinationTaskQuestionOptions: {
+      updateMany: vi.fn(),
+    },
+    $transaction: vi.fn(),
   } as unknown as PrismaClient;
 }
 
@@ -43,9 +53,16 @@ const sampleTaskRow = {
     examinationDate: null,
     classSubject: null,
   },
+  _count: { questions: 0 },
 };
 
 describe("ExaminationTaskRepository", () => {
+  function transactionMock(prisma: PrismaClient) {
+    vi.mocked(prisma.$transaction).mockImplementation(async (callback) =>
+      callback(prisma as never),
+    );
+  }
+
   it("lists tasks with filters, pagination, stats, and normalizes BigInt/Decimal", async () => {
     const prisma = createPrismaMock();
     vi.mocked(prisma.examinationTasks.findMany).mockResolvedValue([
@@ -63,6 +80,7 @@ describe("ExaminationTaskRepository", () => {
       limit: 10,
       search: "Praktik",
       isPublished: true,
+      assignmentTypeId: "type-1",
     });
 
     expect(prisma.examinationTasks.findMany).toHaveBeenCalledWith(
@@ -70,6 +88,7 @@ describe("ExaminationTaskRepository", () => {
         where: expect.objectContaining({
           examinationId: "exam-1",
           isPublished: true,
+          assignmentTypeId: "type-1",
           deletedAt: null,
         }),
       }),
@@ -92,7 +111,10 @@ describe("ExaminationTaskRepository", () => {
     expect(prisma.examinationTasks.update).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { id: "task-1" },
-        data: { isPublished: false, updatedBy: "user-1" },
+        data: {
+          isPublished: false,
+          updater: { connect: { id: "user-1" } },
+        },
       }),
     );
 
@@ -102,9 +124,91 @@ describe("ExaminationTaskRepository", () => {
         where: { id: "task-1" },
         data: expect.objectContaining({
           deletedAt: expect.any(Date),
-          updatedBy: "user-1",
+          updater: { connect: { id: "user-1" } },
         }),
       }),
     );
+  });
+
+  it("creates a task with ordered questions and options in one transaction", async () => {
+    const prisma = createPrismaMock();
+    transactionMock(prisma);
+    vi.mocked(prisma.examinationTasks.create).mockResolvedValue({
+      ...sampleTaskRow,
+      questions: [],
+    } as never);
+
+    const repo = new ExaminationTaskRepository(prisma);
+    await repo.create({
+      createdBy: "user-1",
+      examinationId: "exam-1",
+      title: "Tugas dengan soal",
+      questions: [
+        {
+          questionType: "multiple_choice",
+          prompt: "Pilih jawaban",
+          options: [{ label: "A" }, { label: "B" }],
+        },
+      ],
+    });
+
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    expect(prisma.examinationTasks.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          questions: {
+            create: [
+              expect.objectContaining({
+                sortOrder: 0,
+                options: { create: [{ label: "A", sortOrder: 0 }, { label: "B", sortOrder: 1 }] },
+              }),
+            ],
+          },
+        }),
+      }),
+    );
+  });
+
+  it("updates metadata without touching questions when questions is omitted", async () => {
+    const prisma = createPrismaMock();
+    transactionMock(prisma);
+    vi.mocked(prisma.examinationTasks.update).mockResolvedValue(sampleTaskRow as never);
+    vi.mocked(prisma.examinationTasks.findUniqueOrThrow).mockResolvedValue(sampleTaskRow as never);
+
+    const repo = new ExaminationTaskRepository(prisma);
+    await repo.update("task-1", { title: "Metadata saja" });
+
+    expect(prisma.examinationTaskQuestions.findMany).not.toHaveBeenCalled();
+    expect(prisma.examinationTaskQuestions.updateMany).not.toHaveBeenCalled();
+    expect(prisma.examinationTaskQuestionOptions.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("soft-deletes old questions and options before replacing them", async () => {
+    const prisma = createPrismaMock();
+    transactionMock(prisma);
+    vi.mocked(prisma.examinationTasks.update).mockResolvedValue(sampleTaskRow as never);
+    vi.mocked(prisma.examinationTasks.findUniqueOrThrow).mockResolvedValue(sampleTaskRow as never);
+    vi.mocked(prisma.examinationTaskQuestions.findMany).mockResolvedValue([
+      { id: "question-1" },
+    ] as never);
+
+    const repo = new ExaminationTaskRepository(prisma);
+    await repo.update("task-1", {
+      questions: [],
+    });
+
+    expect(prisma.examinationTaskQuestionOptions.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { questionId: { in: ["question-1"] }, deletedAt: null },
+        data: { deletedAt: expect.any(Date) },
+      }),
+    );
+    expect(prisma.examinationTaskQuestions.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { examinationTaskId: "task-1", deletedAt: null },
+        data: { deletedAt: expect.any(Date) },
+      }),
+    );
+    expect(prisma.examinationTaskQuestions.create).not.toHaveBeenCalled();
   });
 });

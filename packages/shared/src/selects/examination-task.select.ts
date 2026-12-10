@@ -1,6 +1,6 @@
 import type { Prisma } from "#generated/client";
 
-export const examinationTaskSelect = {
+const examinationTaskBaseSelect = {
   id: true,
   examinationId: true,
   assignmentTypeId: true,
@@ -51,6 +51,46 @@ export const examinationTaskSelect = {
   },
 } satisfies Prisma.ExaminationTasksSelect;
 
+export const examinationTaskListSelect = {
+  ...examinationTaskBaseSelect,
+  _count: {
+    select: {
+      questions: { where: { deletedAt: null } },
+    },
+  },
+} satisfies Prisma.ExaminationTasksSelect;
+
+export const examinationTaskSelect = {
+  ...examinationTaskBaseSelect,
+  questions: {
+    where: { deletedAt: null },
+    orderBy: { sortOrder: "asc" },
+    select: {
+      id: true,
+      questionType: true,
+      prompt: true,
+      description: true,
+      isRequired: true,
+      allowOther: true,
+      sortOrder: true,
+      options: {
+        where: { deletedAt: null },
+        orderBy: { sortOrder: "asc" },
+        select: {
+          id: true,
+          label: true,
+          sortOrder: true,
+        },
+      },
+    },
+  },
+} satisfies Prisma.ExaminationTasksSelect;
+
 export type ExaminationTaskSelectEntity = Prisma.ExaminationTasksGetPayload<{
   select: typeof examinationTaskSelect;
 }>;
+
+export type ExaminationTaskListSelectEntity =
+  Prisma.ExaminationTasksGetPayload<{
+    select: typeof examinationTaskListSelect;
+  }>;

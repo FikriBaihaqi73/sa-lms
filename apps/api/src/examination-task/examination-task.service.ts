@@ -93,6 +93,7 @@ export class ExaminationTaskService {
         maximumScore: data.maximumScore,
       }),
       isPublished: data.isPublished ?? false,
+      ...(data.questions !== undefined && { questions: data.questions }),
     });
   }
 
@@ -140,6 +141,7 @@ export class ExaminationTaskService {
       ...(data.isPublished !== undefined && {
         isPublished: data.isPublished,
       }),
+      ...(data.questions !== undefined && { questions: data.questions }),
     });
   }
 

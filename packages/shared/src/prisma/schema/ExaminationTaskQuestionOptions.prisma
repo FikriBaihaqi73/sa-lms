@@ -1,0 +1,14 @@
+model ExaminationTaskQuestionOptions {
+  id         String    @id @default(uuid()) @db.Uuid
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamp
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamp
+  deletedAt  DateTime? @map("deleted_at") @db.Timestamp
+  questionId String    @map("question_id") @db.Uuid
+  label      String    @db.VarChar(500)
+  sortOrder  Int       @map("sort_order")
+
+  question ExaminationTaskQuestions @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@index([questionId])
+  @@map("examination_task_question_options")
+}

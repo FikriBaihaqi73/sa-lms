@@ -1,0 +1,26 @@
+enum ExaminationTaskQuestionType {
+  multiple_choice
+  checkbox
+  short_answer
+  paragraph
+}
+
+model ExaminationTaskQuestions {
+  id                String                      @id @default(uuid()) @db.Uuid
+  createdAt         DateTime                    @default(now()) @map("created_at") @db.Timestamp
+  updatedAt         DateTime                    @updatedAt @map("updated_at") @db.Timestamp
+  deletedAt         DateTime?                   @map("deleted_at") @db.Timestamp
+  examinationTaskId String                      @map("examination_task_id") @db.Uuid
+  questionType      ExaminationTaskQuestionType @map("question_type")
+  prompt            String                      @db.Text
+  description       String?                     @db.Text
+  isRequired        Boolean                     @default(false) @map("is_required")
+  allowOther        Boolean                     @default(false) @map("allow_other")
+  sortOrder         Int                         @map("sort_order")
+
+  examinationTask ExaminationTasks                 @relation(fields: [examinationTaskId], references: [id], onDelete: Cascade)
+  options         ExaminationTaskQuestionOptions[]
+
+  @@index([examinationTaskId])
+  @@map("examination_task_questions")
+}

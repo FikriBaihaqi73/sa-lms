@@ -18,6 +18,94 @@ const durationMinutesSchema = z
   .max(2_147_483_647, "Durasi melebihi batas teknis.")
   .describe("Durasi pengerjaan tugas ujian dalam menit");
 
+const questionBaseShape = {
+  prompt: z
+    .string()
+    .trim()
+    .min(1, "Pertanyaan wajib diisi.")
+    .max(1000, "Pertanyaan maksimal 1000 karakter.")
+    .describe("Isi pertanyaan tugas ujian"),
+  description: z
+    .string()
+    .trim()
+    .max(2000, "Deskripsi pertanyaan maksimal 2000 karakter.")
+    .optional()
+    .nullable()
+    .describe("Deskripsi tambahan pertanyaan"),
+  isRequired: z
+    .boolean()
+    .default(false)
+    .describe("Apakah pertanyaan wajib dijawab"),
+};
+
+const optionSchema = z.object({
+  label: z
+    .string()
+    .trim()
+    .min(1, "Label pilihan wajib diisi.")
+    .max(500, "Label pilihan maksimal 500 karakter.")
+    .describe("Label pilihan jawaban"),
+});
+
+const choiceQuestionSchema = z
+  .object({
+    ...questionBaseShape,
+    questionType: z
+      .enum(["multiple_choice", "checkbox"])
+      .describe("Tipe pertanyaan pilihan"),
+    allowOther: z
+      .boolean()
+      .default(false)
+      .describe("Izinkan pilihan Lainnya"),
+    options: z
+      .array(optionSchema)
+      .min(1, "Minimal satu pilihan harus diisi.")
+      .max(20, "Maksimal 20 pilihan dapat diisi."),
+  })
+  .superRefine((question, context) => {
+    const normalizedLabels = question.options.map((option) =>
+      option.label.trim().toLocaleLowerCase(),
+    );
+    if (new Set(normalizedLabels).size !== normalizedLabels.length) {
+      context.addIssue({
+        code: "custom",
+        path: ["options"],
+        message: "Label pilihan tidak boleh duplikat.",
+      });
+    }
+    if (question.options.length + (question.allowOther ? 1 : 0) < 2) {
+      context.addIssue({
+        code: "custom",
+        path: ["options"],
+        message: "Minimal dua pilihan harus tersedia.",
+      });
+    }
+  });
+
+const textQuestionSchema = z.object({
+  ...questionBaseShape,
+  questionType: z
+    .enum(["short_answer", "paragraph"])
+    .describe("Tipe pertanyaan berbasis teks"),
+  allowOther: z
+    .literal(false)
+    .default(false)
+    .describe("Tipe teks tidak mendukung pilihan Lainnya"),
+  options: z
+    .tuple([])
+    .optional()
+    .describe("Tipe teks tidak memiliki pilihan jawaban"),
+}).strict();
+
+export const examinationTaskQuestionSchema = z.discriminatedUnion(
+  "questionType",
+  [choiceQuestionSchema, textQuestionSchema],
+);
+
+export type ExaminationTaskQuestionInput = z.infer<
+  typeof examinationTaskQuestionSchema
+>;
+
 export const createExaminationTaskSchema = z.object({
   examinationId: z
     .string()
@@ -61,6 +149,11 @@ export const createExaminationTaskSchema = z.object({
     .boolean()
     .default(false)
     .describe("Status publikasi tugas ujian (true = Publik, false = Draft)"),
+  questions: z
+    .array(examinationTaskQuestionSchema)
+    .max(100, "Maksimal 100 pertanyaan dapat ditambahkan.")
+    .optional()
+    .describe("Daftar pertanyaan tugas ujian sesuai urutan form"),
 });
 
 export const updateExaminationTaskSchema = createExaminationTaskSchema

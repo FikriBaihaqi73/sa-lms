@@ -1,9 +1,31 @@
-import type { ExaminationTask } from "#entities/examination-task.entity";
-import type { Prisma, PrismaClient } from "#generated/client";
+import type {
+  ExaminationTask,
+  ExaminationTaskListItem,
+} from "#entities/examination-task.entity";
+import type {
+  ExaminationTaskQuestionType as ExaminationTaskQuestionTypeValue,
+  Prisma,
+  PrismaClient,
+} from "#generated/client";
 import {
+  type ExaminationTaskListSelectEntity,
   type ExaminationTaskSelectEntity,
+  examinationTaskListSelect,
   examinationTaskSelect,
 } from "#selects/examination-task.select";
+
+export interface ExaminationTaskQuestionOptionInput {
+  label: string;
+}
+
+export interface ExaminationTaskQuestionInput {
+  questionType: ExaminationTaskQuestionTypeValue;
+  prompt: string;
+  description?: string | null | undefined;
+  isRequired?: boolean | undefined;
+  allowOther?: boolean | undefined;
+  options?: ExaminationTaskQuestionOptionInput[] | undefined;
+}
 
 export interface CreateExaminationTaskInput {
   createdBy: string;
@@ -17,6 +39,7 @@ export interface CreateExaminationTaskInput {
   durationMinutes?: number | null;
   maximumScore?: number | null;
   isPublished?: boolean;
+  questions?: ExaminationTaskQuestionInput[] | undefined;
 }
 
 export interface UpdateExaminationTaskInput {
@@ -30,6 +53,7 @@ export interface UpdateExaminationTaskInput {
   durationMinutes?: number | null;
   maximumScore?: number | null;
   isPublished?: boolean;
+  questions?: ExaminationTaskQuestionInput[] | undefined;
 }
 
 export interface ExaminationTaskSearchInput {
@@ -47,7 +71,7 @@ export interface ExaminationTaskStats {
 }
 
 export interface ExaminationTaskPaginationResult {
-  data: ExaminationTask[];
+  data: ExaminationTaskListItem[];
   meta: {
     totalData: number;
     totalPages: number;
@@ -101,7 +125,7 @@ export class ExaminationTaskRepository {
         where,
         skip: (currentPage - 1) * perPage,
         take: perPage,
-        select: examinationTaskSelect,
+        select: examinationTaskListSelect,
         orderBy: { createdAt: "desc" },
       }),
       this.prisma.examinationTasks.count({ where }),
@@ -115,7 +139,7 @@ export class ExaminationTaskRepository {
     ]);
 
     return {
-      data: data.map((item) => this.toResponse(item)),
+      data: data.map((item) => this.toListResponse(item)),
       meta: {
         totalData,
         totalPages: Math.ceil(totalData / perPage),
@@ -147,31 +171,21 @@ export class ExaminationTaskRepository {
   }
 
   async create(data: CreateExaminationTaskInput): Promise<ExaminationTask> {
-    const result = await this.prisma.examinationTasks.create({
-      data: {
-        createdBy: data.createdBy,
-        examinationId: data.examinationId,
-        ...(data.assignmentTypeId !== undefined && {
-          assignmentTypeId: data.assignmentTypeId,
-        }),
-        title: data.title,
-        ...(data.instructions !== undefined && {
-          instructions: data.instructions,
-        }),
-        ...(data.fileId !== undefined && { fileId: data.fileId }),
-        ...(data.scheduledAt !== undefined && {
-          scheduledAt: data.scheduledAt,
-        }),
-        ...(data.dueDate !== undefined && { dueDate: data.dueDate }),
-        ...(data.durationMinutes !== undefined && {
-          durationMinutes: data.durationMinutes,
-        }),
-        ...(data.maximumScore !== undefined && {
-          maximumScore: data.maximumScore,
-        }),
-        isPublished: data.isPublished ?? false,
-      },
-      select: examinationTaskSelect,
+    const result = await this.prisma.$transaction(async (transaction) => {
+      const task = await transaction.examinationTasks.create({
+        data: {
+          ...this.taskCreateData(data),
+          ...(data.questions !== undefined && {
+            questions: {
+              create: data.questions.map((question, index) =>
+                this.questionCreateData(question, index),
+              ),
+            },
+          }),
+        },
+        select: examinationTaskSelect,
+      });
+      return task;
     });
     return this.toResponse(result);
   }
@@ -180,33 +194,43 @@ export class ExaminationTaskRepository {
     id: string,
     data: UpdateExaminationTaskInput,
   ): Promise<ExaminationTask> {
-    const result = await this.prisma.examinationTasks.update({
-      where: { id },
-      data: {
-        ...(data.updatedBy !== undefined && { updatedBy: data.updatedBy }),
-        ...(data.assignmentTypeId !== undefined && {
-          assignmentTypeId: data.assignmentTypeId,
-        }),
-        ...(data.title !== undefined && { title: data.title }),
-        ...(data.instructions !== undefined && {
-          instructions: data.instructions,
-        }),
-        ...(data.fileId !== undefined && { fileId: data.fileId }),
-        ...(data.scheduledAt !== undefined && {
-          scheduledAt: data.scheduledAt,
-        }),
-        ...(data.dueDate !== undefined && { dueDate: data.dueDate }),
-        ...(data.durationMinutes !== undefined && {
-          durationMinutes: data.durationMinutes,
-        }),
-        ...(data.maximumScore !== undefined && {
-          maximumScore: data.maximumScore,
-        }),
-        ...(data.isPublished !== undefined && {
-          isPublished: data.isPublished,
-        }),
-      },
-      select: examinationTaskSelect,
+    const result = await this.prisma.$transaction(async (transaction) => {
+      await transaction.examinationTasks.update({
+        where: { id },
+        data: this.taskUpdateData(data),
+      });
+
+      if (data.questions !== undefined) {
+        const activeQuestions =
+          await transaction.examinationTaskQuestions.findMany({
+            where: { examinationTaskId: id, deletedAt: null },
+            select: { id: true },
+          });
+        const questionIds = activeQuestions.map((question) => question.id);
+        if (questionIds.length > 0) {
+          await transaction.examinationTaskQuestionOptions.updateMany({
+            where: { questionId: { in: questionIds }, deletedAt: null },
+            data: { deletedAt: new Date() },
+          });
+        }
+        await transaction.examinationTaskQuestions.updateMany({
+          where: { examinationTaskId: id, deletedAt: null },
+          data: { deletedAt: new Date() },
+        });
+        for (const [index, question] of data.questions.entries()) {
+          await transaction.examinationTaskQuestions.create({
+            data: {
+              ...this.questionCreateData(question, index),
+              examinationTask: { connect: { id } },
+            },
+          });
+        }
+      }
+
+      return transaction.examinationTasks.findUniqueOrThrow({
+        where: { id },
+        select: examinationTaskSelect,
+      });
     });
     return this.toResponse(result);
   }
@@ -220,7 +244,9 @@ export class ExaminationTaskRepository {
       where: { id },
       data: {
         isPublished,
-        ...(updatedBy !== undefined && { updatedBy }),
+        ...(updatedBy !== undefined && {
+          updater: { connect: { id: updatedBy } },
+        }),
       },
       select: examinationTaskSelect,
     });
@@ -232,7 +258,9 @@ export class ExaminationTaskRepository {
       where: { id },
       data: {
         deletedAt: new Date(),
-        ...(updatedBy !== undefined && { updatedBy }),
+        ...(updatedBy !== undefined && {
+          updater: { connect: { id: updatedBy } },
+        }),
       },
       select: examinationTaskSelect,
     });
@@ -251,6 +279,111 @@ export class ExaminationTaskRepository {
               task.file.fileSize == null ? null : Number(task.file.fileSize),
           }
         : null,
+    };
+  }
+
+  private toListResponse(
+    task: ExaminationTaskListSelectEntity,
+  ): ExaminationTaskListItem {
+    return {
+      ...task,
+      maximumScore:
+        task.maximumScore == null ? null : Number(task.maximumScore),
+      file: task.file
+        ? {
+            ...task.file,
+            fileSize:
+              task.file.fileSize == null ? null : Number(task.file.fileSize),
+          }
+        : null,
+      questionCount: task._count.questions,
+    };
+  }
+
+  private taskCreateData(
+    data: CreateExaminationTaskInput,
+  ): Prisma.ExaminationTasksCreateInput {
+    return {
+      examination: { connect: { id: data.examinationId } },
+      creator: { connect: { id: data.createdBy } },
+      ...(data.assignmentTypeId ? {
+        assignmentType: { connect: { id: data.assignmentTypeId } },
+      } : {}),
+      title: data.title,
+      ...(data.instructions !== undefined && {
+        instructions: data.instructions,
+      }),
+      ...(data.fileId ? { file: { connect: { id: data.fileId } } } : {}),
+      ...(data.scheduledAt !== undefined && { scheduledAt: data.scheduledAt }),
+      ...(data.dueDate !== undefined && { dueDate: data.dueDate }),
+      ...(data.durationMinutes !== undefined && {
+        durationMinutes: data.durationMinutes,
+      }),
+      ...(data.maximumScore !== undefined && {
+        maximumScore: data.maximumScore,
+      }),
+      isPublished: data.isPublished ?? false,
+    };
+  }
+
+  private taskUpdateData(
+    data: UpdateExaminationTaskInput,
+  ): Prisma.ExaminationTasksUpdateInput {
+    return {
+      ...(data.updatedBy !== undefined && {
+        updater: { connect: { id: data.updatedBy } },
+      }),
+      ...(data.assignmentTypeId !== undefined && {
+        assignmentType:
+          data.assignmentTypeId === null
+            ? { disconnect: true }
+            : { connect: { id: data.assignmentTypeId } },
+      }),
+      ...(data.title !== undefined && { title: data.title }),
+      ...(data.instructions !== undefined && {
+        instructions: data.instructions,
+      }),
+      ...(data.fileId !== undefined && {
+        file:
+          data.fileId === null
+            ? { disconnect: true }
+            : { connect: { id: data.fileId } },
+      }),
+      ...(data.scheduledAt !== undefined && { scheduledAt: data.scheduledAt }),
+      ...(data.dueDate !== undefined && { dueDate: data.dueDate }),
+      ...(data.durationMinutes !== undefined && {
+        durationMinutes: data.durationMinutes,
+      }),
+      ...(data.maximumScore !== undefined && {
+        maximumScore: data.maximumScore,
+      }),
+      ...(data.isPublished !== undefined && {
+        isPublished: data.isPublished,
+      }),
+    };
+  }
+
+  private questionCreateData(
+    question: ExaminationTaskQuestionInput,
+    sortOrder: number,
+  ): Prisma.ExaminationTaskQuestionsCreateWithoutExaminationTaskInput {
+    return {
+      questionType: question.questionType,
+      prompt: question.prompt,
+      ...(question.description !== undefined && {
+        description: question.description,
+      }),
+      isRequired: question.isRequired ?? false,
+      allowOther: question.allowOther ?? false,
+      sortOrder,
+      ...(question.options !== undefined && {
+        options: {
+          create: question.options.map((option, optionSortOrder) => ({
+            label: option.label,
+            sortOrder: optionSortOrder,
+          })),
+        },
+      }),
     };
   }
 }
