@@ -2,7 +2,6 @@ import {
 	Calendar,
 	CheckCircle2,
 	ClipboardList,
-	Download,
 	LayoutDashboard,
 	Users,
 } from "lucide-react";
@@ -619,70 +618,6 @@ export const AttendancesPage: React.FC = () => {
 		}
 	};
 
-	// "Ekspor Rekap" Button Action
-	const handleExportRekap = () => {
-		if (matrixRows.length === 0) {
-			setNotice({
-				kind: "error",
-				message: "Tidak ada data presensi untuk diekspor.",
-			});
-			return;
-		}
-
-		const dateHeaders = monthDays.map((d) => d.dateStr);
-		const headers = [
-			"No",
-			"Nama Siswa",
-			"NISN",
-			"Kelas",
-			...dateHeaders,
-			"Total Hadir",
-			"Total Izin",
-			"Total Sakit",
-			"Total Alpa",
-			"Persentase Kehadiran (%)",
-		];
-
-		const rowsData = matrixRows.map((row, idx) => {
-			const dateCells = monthDays.map((d) => {
-				const cell = row.cells[d.dateStr];
-				return cell?.statusName || "-";
-			});
-
-			return [
-				String(idx + 1),
-				`"${row.fullName.replace(/"/g, '""')}"`,
-				`"${row.studentNumber || "-"}"`,
-				`"${(row.className || selectedClass?.name || "-").replace(/"/g, '""')}"`,
-				...dateCells.map((c) => `"${c}"`),
-				String(row.totalPresent),
-				String(row.totalPermission),
-				String(row.totalSick),
-				String(row.totalAbsent),
-				`${row.attendanceRate}%`,
-			].join(",");
-		});
-
-		const csvContent =
-			"data:text/csv;charset=utf-8,\uFEFF" +
-			[headers.join(","), ...rowsData].join("\n");
-		const encodedUri = encodeURI(csvContent);
-		const link = document.createElement("a");
-		link.setAttribute("href", encodedUri);
-		link.setAttribute(
-			"download",
-			`rekap-presensi-${selectedClass?.name || "kelas"}-${year}-${month}.csv`,
-		);
-		document.body.appendChild(link);
-		link.click();
-		document.body.removeChild(link);
-
-		setNotice({
-			kind: "success",
-			message: "Rekap presensi berhasil diekspor sebagai file CSV.",
-		});
-	};
-
 	const handleOpenCellDialog = (
 		studentId: string,
 		studentName: string,
@@ -859,7 +794,7 @@ export const AttendancesPage: React.FC = () => {
 								</div>
 							</div>
 
-							{/* Tombol Aksi Kanan Atas: Set Semua Hadir Hari Ini & Ekspor Rekap */}
+							{/* Tombol Aksi Kanan Atas: Set Semua Hadir Hari Ini */}
 							<div className="flex flex-wrap items-center gap-2.5">
 								<button
 									type="button"
@@ -869,15 +804,6 @@ export const AttendancesPage: React.FC = () => {
 								>
 									<CheckCircle2 className="size-3.5" />
 									<span>Set Semua Hadir Hari Ini</span>
-								</button>
-
-								<button
-									type="button"
-									onClick={handleExportRekap}
-									className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-medium text-white shadow-sm transition-colors hover:bg-blue-700"
-								>
-									<Download className="size-3.5" />
-									<span>Ekspor Rekap</span>
 								</button>
 							</div>
 						</header>

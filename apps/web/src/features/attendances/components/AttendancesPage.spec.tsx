@@ -230,7 +230,9 @@ describe("AttendancesPage", () => {
 		// Header
 		expect(screen.getByText("Matriks Presensi Per Kelas")).toBeTruthy();
 		expect(screen.getByText("Set Semua Hadir Hari Ini")).toBeTruthy();
-		expect(screen.getByText("Ekspor Rekap")).toBeTruthy();
+		expect(
+			screen.queryByRole("button", { name: "Ekspor Rekap" }),
+		).toBeNull();
 
 		// 6 Summary cards
 		expect(screen.getByText("Total Presensi")).toBeTruthy();
