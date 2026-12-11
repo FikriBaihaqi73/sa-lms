@@ -21,6 +21,7 @@ vi.mock("@tanstack/react-router", () => ({
 vi.mock("../api/modules", () => ({
 	getClassSubjectOptions: vi.fn(),
 	createModule: vi.fn(),
+	createModuleContent: vi.fn(),
 }));
 
 vi.mock("sonner", () => ({
@@ -70,18 +71,16 @@ describe("ModuleCreatePage", () => {
 		cleanup();
 	});
 
-	it("renders 2-column boxy layout with title input, Quill editor readstate, metadata sidebar, and actions", async () => {
+	it("renders book title, description editor, metadata, and actions without a readstate badge", async () => {
 		const { container } = renderPage();
 
 		expect(
-			screen.getByRole("heading", { name: "Tambah Modul Pembelajaran" }),
+			screen.getByRole("heading", { name: "Tambah Buku" }),
 		).toBeTruthy();
-		expect(screen.getByLabelText(/Judul Modul/i)).toBeTruthy();
+		expect(screen.getByLabelText(/Judul Buku/i)).toBeTruthy();
 		expect(container.querySelector(".ql-editor")).toBeTruthy();
-		expect(screen.getByTestId("quill-readstate-badge").textContent).toBe(
-			"Readstate: Kosong",
-		);
-		expect(screen.getByText("Metadata Modul")).toBeTruthy();
+		expect(screen.queryByTestId("quill-readstate-badge")).toBeNull();
+		expect(screen.getByText("Metadata Buku")).toBeTruthy();
 
 		await waitFor(() => {
 			expect(
@@ -89,12 +88,12 @@ describe("ModuleCreatePage", () => {
 			).toBeTruthy();
 		});
 
-		expect(screen.getByRole("button", { name: /Simpan Modul/i })).toBeTruthy();
+		expect(screen.getByRole("button", { name: /Simpan Buku/i })).toBeTruthy();
 		expect(screen.getByRole("button", { name: /Batal/i })).toBeTruthy();
 	});
 
-	it("validates empty title and empty Quill content before submitting", async () => {
-		const { container } = renderPage();
+	it("requires a book title but allows an empty description", async () => {
+		renderPage();
 
 		await waitFor(() => {
 			expect(
@@ -102,33 +101,18 @@ describe("ModuleCreatePage", () => {
 			).toBeTruthy();
 		});
 
-		const saveBtn = screen.getByRole("button", { name: /Simpan Modul/i });
+		const saveBtn = screen.getByRole("button", { name: /Simpan Buku/i });
 		fireEvent.click(saveBtn);
 
-		expect(screen.getByText("Judul modul wajib diisi")).toBeTruthy();
-		expect(
-			screen.getByText("Konten modul wajib diisi dan tidak boleh kosong"),
-		).toBeTruthy();
+		expect(screen.getByText("Judul buku wajib diisi")).toBeTruthy();
 		expect(api.createModule).not.toHaveBeenCalled();
-
-		// Whitespace-only editor input must still fail empty-content validation
-		const titleInput = screen.getByLabelText(/Judul Modul/i);
+		const titleInput = screen.getByLabelText(/Judul Buku/i);
 		fireEvent.change(titleInput, { target: { value: "Bab 1 IPA" } });
-
-		const qlEditor = container.querySelector(".ql-editor") as HTMLElement;
-		qlEditor.innerHTML = "<p>   </p>";
-		fireEvent.input(qlEditor);
-
-		await waitFor(() => {
-			fireEvent.click(saveBtn);
-			expect(
-				screen.getByText("Konten modul wajib diisi dan tidak boleh kosong"),
-			).toBeTruthy();
-		});
-		expect(api.createModule).not.toHaveBeenCalled();
+		fireEvent.click(saveBtn);
+		await waitFor(() => expect(api.createModule).toHaveBeenCalledWith(expect.objectContaining({ title: "Bab 1 IPA", description: "" })));
 	});
 
-	it("updates readstate on input, toggles read-only preview, and submits valid module to /modules", async () => {
+	it("updates readstate on input and creates a book without adding a chapter", async () => {
 		vi.mocked(api.createModule).mockResolvedValue({
 			id: "mod-new",
 			title: "IPA Bab 1: Ekosistem",
@@ -145,7 +129,7 @@ describe("ModuleCreatePage", () => {
 			expect(screen.getByRole("option", { name: "IPA - VII-B" })).toBeTruthy();
 		});
 
-		fireEvent.change(screen.getByLabelText(/Judul Modul/i), {
+		fireEvent.change(screen.getByLabelText(/Judul Buku/i), {
 			target: { value: "IPA Bab 1: Ekosistem" },
 		});
 
@@ -154,9 +138,7 @@ describe("ModuleCreatePage", () => {
 		fireEvent.input(qlEditor);
 
 		await waitFor(() => {
-			expect(screen.getByTestId("quill-readstate-badge").textContent).toBe(
-				"Readstate: Terisi",
-			);
+				expect(screen.queryByTestId("quill-readstate-badge")).toBeNull();
 		});
 		expect(screen.getByText("Siap Disimpan")).toBeTruthy();
 
@@ -178,12 +160,12 @@ describe("ModuleCreatePage", () => {
 		fireEvent.change(screen.getByLabelText(/Mata Pelajaran Kelas/i), {
 			target: { value: "cs-2" },
 		});
-		fireEvent.change(screen.getByLabelText(/Urutan Tampil/i), {
+		fireEvent.change(screen.getByLabelText(/Urutan Buku/i), {
 			target: { value: "2" },
 		});
-		fireEvent.click(screen.getByLabelText(/Terbitkan Modul/i));
+		fireEvent.click(screen.getByLabelText(/Terbitkan Buku/i));
 
-		fireEvent.click(screen.getByRole("button", { name: /Simpan Modul/i }));
+		fireEvent.click(screen.getByRole("button", { name: /Simpan Buku/i }));
 
 		await waitFor(() => {
 			expect(api.createModule).toHaveBeenCalledWith({
@@ -196,6 +178,7 @@ describe("ModuleCreatePage", () => {
 			});
 			expect(mockNavigate).toHaveBeenCalledWith({ to: "/modules" });
 		});
+		expect(api.createModuleContent).not.toHaveBeenCalled();
 	});
 
 	it("navigates back to /modules when clicking Batal", async () => {

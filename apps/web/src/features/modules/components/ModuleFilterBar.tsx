@@ -45,9 +45,9 @@ export const ModuleFilterBar: React.FC<ModuleFilterBarProps> = ({
           type="text"
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="Cari judul modul atau materi pembelajaran..."
+          placeholder="Cari buku"
           className="h-10 pl-9 text-xs sm:text-sm"
-          aria-label="Cari modul"
+          aria-label="Cari buku"
         />
       </div>
 

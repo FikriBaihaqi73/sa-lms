@@ -17,10 +17,10 @@ export const ModulesPageHeader: React.FC<ModulesPageHeaderProps> = ({
         </div>
         <div>
           <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-2xl">
-            Modul & Konten Pembelajaran
+            Buku Pembelajaran
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
-            Kelola materi modul, bahan ajar, dan urutan konten pembelajaran per mata pelajaran kelas.
+            Susun buku dan bab untuk setiap mata pelajaran kelas.
           </p>
         </div>
       </div>
@@ -31,7 +31,7 @@ export const ModulesPageHeader: React.FC<ModulesPageHeaderProps> = ({
         className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700 sm:text-sm"
       >
         <Plus className="size-4" />
-        <span>Tambah Modul</span>
+        <span>Tambah Buku</span>
       </Button>
     </header>
   );

@@ -7,8 +7,11 @@ interface DeleteConfirmDialogProps {
   title: string;
   description: string;
   isDeleting: boolean;
+  cancelLabel?: string;
+  confirmLabel?: string;
+  confirmingLabel?: string;
   onClose: () => void;
-  onConfirm: () => Promise<void>;
+  onConfirm: () => Promise<void> | void;
 }
 
 export const DeleteConfirmDialog: React.FC<DeleteConfirmDialogProps> = ({
@@ -16,6 +19,9 @@ export const DeleteConfirmDialog: React.FC<DeleteConfirmDialogProps> = ({
   title,
   description,
   isDeleting,
+  cancelLabel = "Batal",
+  confirmLabel = "Ya, Hapus",
+  confirmingLabel = "Menghapus...",
   onClose,
   onConfirm,
 }) => {
@@ -53,7 +59,7 @@ export const DeleteConfirmDialog: React.FC<DeleteConfirmDialogProps> = ({
             disabled={isDeleting}
             className="h-9 px-4 text-xs font-semibold"
           >
-            Batal
+            {cancelLabel}
           </Button>
           <Button
             type="button"
@@ -61,7 +67,7 @@ export const DeleteConfirmDialog: React.FC<DeleteConfirmDialogProps> = ({
             disabled={isDeleting}
             className="h-9 px-4 text-xs font-semibold bg-red-600 text-white hover:bg-red-700"
           >
-            {isDeleting ? "Menghapus..." : "Ya, Hapus"}
+            {isDeleting ? confirmingLabel : confirmLabel}
           </Button>
         </div>
       </div>

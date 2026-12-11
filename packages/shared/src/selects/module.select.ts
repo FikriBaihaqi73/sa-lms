@@ -13,7 +13,10 @@ export const moduleSelect = {
   display_order: true,
   is_published: true,
   is_locked: true,
-  moduleContents: true,
+  moduleContents: {
+    where: { deletedAt: null },
+    orderBy: { sortOrder: "asc" },
+  },
   assignments: true,
   class_subject: {
     select: classSubjectsSelect,

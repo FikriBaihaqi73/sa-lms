@@ -10,7 +10,9 @@ export const CreateModuleContentSchema = z.object({
     .describe("Title of the module content"),
   contentType: z
     .string()
+    .trim()
     .min(1, "Content type is required")
+    .max(50, "Content type must not exceed 50 characters")
     .describe("Type of the content (e.g., video, text, pdf)"),
   content: z
     .string()

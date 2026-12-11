@@ -8,22 +8,15 @@ import { useDebounce } from "@/hooks/useDebounce";
 import {
 	useClassSubjectOptions,
 	useCreateModule,
-	useCreateModuleContent,
 	useDeleteModule,
-	useDeleteModuleContent,
 	useModuleStats,
 	useModules,
 	useUpdateModule,
-	useUpdateModuleContent,
 } from "../hooks/useModules";
-import type {
-	ModuleContentFormValues,
-	ModuleFormValues,
-} from "../schemas/moduleSchema";
-import type { LearningModule, ModuleContent } from "../types";
+import type { ModuleFormValues } from "../schemas/moduleSchema";
+import type { LearningModule } from "../types";
 import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
 import { ModuleCard } from "./ModuleCard";
-import { ModuleContentDialog } from "./ModuleContentDialog";
 import { ModuleDialog } from "./ModuleDialog";
 import { ModuleFilterBar } from "./ModuleFilterBar";
 import { ModuleStatsCards } from "./ModuleStatsCards";
@@ -31,7 +24,6 @@ import { ModulesPageHeader } from "./ModulesPageHeader";
 
 export const ModulesPage: React.FC = () => {
 	const navigate = useNavigate();
-	// Filters and Pagination State
 	const [searchTerm, setSearchTerm] = useState("");
 	const debouncedSearch = useDebounce(searchTerm, 300);
 	const [classSubjectId, setClassSubjectId] = useState("");
@@ -39,236 +31,72 @@ export const ModulesPage: React.FC = () => {
 	const [isLocked, setIsLocked] = useState("");
 	const [page, setPage] = useState(1);
 	const limit = 10;
-
-	// Modals state
 	const [isModuleModalOpen, setIsModuleModalOpen] = useState(false);
-	const [editingModule, setEditingModule] = useState<LearningModule | null>(
-		null,
-	);
+	const [editingModule, setEditingModule] = useState<LearningModule | null>(null);
+	const [deleteTarget, setDeleteTarget] = useState<LearningModule | null>(null);
 
-	const [isContentModalOpen, setIsContentModalOpen] = useState(false);
-	const [contentParentModule, setContentParentModule] =
-		useState<LearningModule | null>(null);
-	const [editingContent, setEditingContent] = useState<ModuleContent | null>(
-		null,
-	);
-
-	const [deleteTarget, setDeleteTarget] = useState<
-		| { type: "module"; module: LearningModule }
-		| { type: "content"; content: ModuleContent; parentModule: LearningModule }
-		| null
-	>(null);
-
-	// Queries
-	const modulesQuery = useModules({
-		page,
-		limit,
+	const filters = {
 		search: debouncedSearch.trim() || undefined,
 		class_subject_id: classSubjectId || undefined,
 		is_published: isPublished || undefined,
 		is_locked: isLocked || undefined,
-	});
-	const allModulesQuery = useModules({
-		limit: 1000,
-		search: debouncedSearch.trim() || undefined,
-		class_subject_id: classSubjectId || undefined,
-		is_published: isPublished || undefined,
-		is_locked: isLocked || undefined,
-	});
-
+	};
+	const modulesQuery = useModules({ page, limit, ...filters });
+	const allModulesQuery = useModules({ limit: 1000, ...filters });
 	const classSubjectOptionsQuery = useClassSubjectOptions();
-
-	// Mutations
 	const createModuleMutation = useCreateModule();
 	const updateModuleMutation = useUpdateModule();
 	const deleteModuleMutation = useDeleteModule();
-
-	const createContentMutation = useCreateModuleContent();
-	const updateContentMutation = useUpdateModuleContent();
-	const deleteContentMutation = useDeleteModuleContent();
-
-	const modulesList = modulesQuery.data?.data || [];
-	const allModulesList = allModulesQuery.data?.data || modulesList;
+	const modulesList = modulesQuery.data?.data ?? [];
+	const stats = useModuleStats(allModulesQuery.data?.data ?? modulesList);
 	const meta = modulesQuery.data?.meta;
-	const totalPages = Math.max(meta?.totalPages || 1, 1);
-	const stats = useModuleStats(modulesList);
-	const groupedModules = allModulesList.reduce<
-		Record<string, { label: string; modules: LearningModule[] }>
-	>((groups, mod) => {
-		const key = mod.class_subject_id;
-		const label = mod.class_subject?.subject?.name
-			? `${mod.class_subject.subject.name}${mod.class_subject.class?.name ? ` • ${mod.class_subject.class.name}` : ""}`
-			: "Mata Pelajaran Kelas";
-		groups[key] ??= { label, modules: [] };
-		groups[key].modules.push(mod);
-		return groups;
-	}, {});
+	const totalPages = Math.max(meta?.totalPages ?? 1, 1);
 
-	// Handlers for Module CRUD
-	const handleOpenCreateModule = () => {
-		void navigate({ to: "/modules/create" });
-	};
-
-	const handleOpenEditModule = (mod: LearningModule) => {
-		setEditingModule(mod);
+	const handleOpenCreateModule = () => void navigate({ to: "/modules/create" });
+	const handleOpenEditModule = (module: LearningModule) => {
+		setEditingModule(module);
 		setIsModuleModalOpen(true);
 	};
-
 	const handleSaveModule = async (values: ModuleFormValues) => {
 		try {
 			if (editingModule) {
-				await updateModuleMutation.mutateAsync({
-					id: editingModule.id,
-					data: {
-						title: values.title,
-						class_subject_id: values.class_subject_id,
-						description: values.description ?? null,
-						display_order: values.display_order ?? null,
-						is_published: values.is_published,
-						is_locked: values.is_locked,
-					},
-				});
-				toast.success("Modul berhasil diperbarui.");
+				await updateModuleMutation.mutateAsync({ id: editingModule.id, data: values });
+				toast.success("Buku berhasil diperbarui");
 			} else {
-				await createModuleMutation.mutateAsync({
-					title: values.title,
-					class_subject_id: values.class_subject_id,
-					description: values.description ?? null,
-					display_order: values.display_order ?? null,
-					is_published: values.is_published,
-					is_locked: values.is_locked,
-				});
-				toast.success("Modul berhasil dibuat.");
+				await createModuleMutation.mutateAsync(values);
+				toast.success("Buku berhasil dibuat");
 			}
 			setIsModuleModalOpen(false);
 			setEditingModule(null);
-			await modulesQuery.refetch();
-		} catch (err) {
-			const msg = err instanceof Error ? err.message : "Gagal menyimpan modul.";
-			toast.error(msg);
+		} catch (error) {
+			toast.error(error instanceof Error ? error.message : "Buku gagal disimpan");
 		}
 	};
-
-	const handleTogglePublish = async (mod: LearningModule) => {
+	const togglePublish = async (module: LearningModule) => {
 		try {
-			const nextStatus = !mod.is_published;
-			await updateModuleMutation.mutateAsync({
-				id: mod.id,
-				data: { is_published: nextStatus },
-			});
-			toast.success(
-				nextStatus
-					? "Modul berhasil diterbitkan untuk siswa."
-					: "Modul dialihkan kembali ke draf.",
-			);
-			await modulesQuery.refetch();
-		} catch (err) {
-			const msg =
-				err instanceof Error
-					? err.message
-					: "Gagal memperbarui status publikasi.";
-			toast.error(msg);
+			await updateModuleMutation.mutateAsync({ id: module.id, data: { is_published: !module.is_published } });
+		} catch (error) {
+			toast.error(error instanceof Error ? error.message : "Status terbit gagal diperbarui");
 		}
 	};
-
-	const handleToggleLock = async (mod: LearningModule) => {
+	const toggleLock = async (module: LearningModule) => {
 		try {
-			const nextLock = !mod.is_locked;
-			await updateModuleMutation.mutateAsync({
-				id: mod.id,
-				data: { is_locked: nextLock },
-			});
-			toast.success(nextLock ? "Akses modul dikunci." : "Kunci modul dibuka.");
-			await modulesQuery.refetch();
-		} catch (err) {
-			const msg =
-				err instanceof Error ? err.message : "Gagal memperbarui status kunci.";
-			toast.error(msg);
+			await updateModuleMutation.mutateAsync({ id: module.id, data: { is_locked: !module.is_locked } });
+		} catch (error) {
+			toast.error(error instanceof Error ? error.message : "Kunci buku gagal diperbarui");
 		}
 	};
-
-	// Handlers for Module Content CRUD
-	const handleOpenAddContent = (mod: LearningModule) => {
-		setContentParentModule(mod);
-		setEditingContent(null);
-		setIsContentModalOpen(true);
-	};
-
-	const handleOpenEditContent = (
-		content: ModuleContent,
-		mod: LearningModule,
-	) => {
-		setContentParentModule(mod);
-		setEditingContent(content);
-		setIsContentModalOpen(true);
-	};
-
-	const handleSaveContent = async (values: ModuleContentFormValues) => {
-		if (!contentParentModule) return;
-		try {
-			if (editingContent) {
-				await updateContentMutation.mutateAsync({
-					id: editingContent.id,
-					data: {
-						title: values.title,
-						contentType: values.contentType,
-						content: values.content ?? null,
-						sortOrder: values.sortOrder ?? null,
-					},
-				});
-				toast.success("Halaman bab berhasil diperbarui.");
-			} else {
-				await createContentMutation.mutateAsync({
-					moduleId: contentParentModule.id,
-					title: values.title,
-					contentType: values.contentType,
-					content: values.content ?? null,
-					sortOrder: values.sortOrder ?? null,
-				});
-				toast.success("Halaman baru berhasil ditambahkan ke bab.");
-			}
-			setIsContentModalOpen(false);
-			setContentParentModule(null);
-			setEditingContent(null);
-			await modulesQuery.refetch();
-		} catch (err) {
-			const msg =
-				err instanceof Error ? err.message : "Gagal menyimpan halaman bab.";
-			toast.error(msg);
-		}
-	};
-
-	// Delete Handlers
-	const handleOpenDeleteModule = (mod: LearningModule) => {
-		setDeleteTarget({ type: "module", module: mod });
-	};
-
-	const handleOpenDeleteContent = (
-		content: ModuleContent,
-		mod: LearningModule,
-	) => {
-		setDeleteTarget({ type: "content", content, parentModule: mod });
-	};
-
-	const handleConfirmDelete = async () => {
+	const confirmDelete = async () => {
 		if (!deleteTarget) return;
 		try {
-			if (deleteTarget.type === "module") {
-				await deleteModuleMutation.mutateAsync(deleteTarget.module.id);
-				toast.success("Modul berhasil dihapus.");
-			} else {
-				await deleteContentMutation.mutateAsync(deleteTarget.content.id);
-				toast.success("Halaman bab berhasil dihapus.");
-			}
+			await deleteModuleMutation.mutateAsync(deleteTarget.id);
 			setDeleteTarget(null);
-			await modulesQuery.refetch();
-		} catch (err) {
-			const msg = err instanceof Error ? err.message : "Gagal menghapus data.";
-			toast.error(msg);
+			toast.success("Buku berhasil dihapus");
+		} catch (error) {
+			toast.error(error instanceof Error ? error.message : "Buku gagal dihapus");
 		}
 	};
-
-	const handleResetFilters = () => {
+	const resetFilters = () => {
 		setSearchTerm("");
 		setClassSubjectId("");
 		setIsPublished("");
@@ -279,211 +107,41 @@ export const ModulesPage: React.FC = () => {
 	return (
 		<main className="min-h-[calc(100vh-4rem)] bg-slate-50 p-4 text-slate-900 dark:bg-slate-950 dark:text-slate-100 sm:p-6 lg:p-8">
 			<div className="mx-auto max-w-7xl space-y-6">
-				{/* Page Header */}
 				<ModulesPageHeader onAddModule={handleOpenCreateModule} />
+				<ModuleStatsCards stats={stats} isLoading={modulesQuery.isPending || allModulesQuery.isPending} />
+				<ModuleFilterBar search={searchTerm} classSubjectId={classSubjectId} isPublished={isPublished} isLocked={isLocked} classSubjectOptions={classSubjectOptionsQuery.data ?? []}
+					onSearchChange={(value) => { setSearchTerm(value); setPage(1); }}
+					onClassSubjectChange={(value) => { setClassSubjectId(value); setPage(1); }}
+					onPublishedChange={(value) => { setIsPublished(value); setPage(1); }}
+					onLockedChange={(value) => { setIsLocked(value); setPage(1); }} onReset={resetFilters} />
 
-				{/* 4 Stats Cards */}
-				<ModuleStatsCards stats={stats} isLoading={modulesQuery.isPending} />
-
-				{/* Filter Bar */}
-				<ModuleFilterBar
-					search={searchTerm}
-					classSubjectId={classSubjectId}
-					isPublished={isPublished}
-					isLocked={isLocked}
-					classSubjectOptions={classSubjectOptionsQuery.data || []}
-					onSearchChange={(val) => {
-						setSearchTerm(val);
-						setPage(1);
-					}}
-					onClassSubjectChange={(val) => {
-						setClassSubjectId(val);
-						setPage(1);
-					}}
-					onPublishedChange={(val) => {
-						setIsPublished(val);
-						setPage(1);
-					}}
-					onLockedChange={(val) => {
-						setIsLocked(val);
-						setPage(1);
-					}}
-					onReset={handleResetFilters}
-				/>
-
-				{/* Modules List / Empty State */}
 				{modulesQuery.isPending ? (
-					<div className="flex h-64 items-center justify-center rounded-2xl border border-slate-200 bg-white p-8 dark:border-slate-800 dark:bg-slate-900">
-						<div className="text-center">
-							<div className="inline-block size-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent" />
-							<p className="mt-3 text-xs font-semibold text-slate-500">
-								Memuat daftar modul dan materi...
-							</p>
-						</div>
-					</div>
+					<div role="status" className="rounded-xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900">Memuat daftar buku</div>
+				) : modulesQuery.isError ? (
+					<div role="alert" className="rounded-xl border border-red-200 bg-white p-10 text-center text-sm text-red-700 dark:border-red-900 dark:bg-slate-900">Daftar buku gagal dimuat. Coba muat ulang halaman.</div>
 				) : modulesList.length === 0 ? (
-					<div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-white p-12 text-center dark:border-slate-800 dark:bg-slate-900">
-						<div className="flex size-14 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400">
-							<BookOpen className="size-7" />
-						</div>
-						<h3 className="mt-4 text-base font-bold text-slate-900 dark:text-slate-100">
-							Belum ada modul pembelajaran
-						</h3>
-						<p className="mt-1 max-w-md text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
-							Mulai atur kurikulum dan materi pembelajaran dengan membuat modul
-							baru untuk mata pelajaran kelas.
-						</p>
-						<Button
-							type="button"
-							onClick={handleOpenCreateModule}
-							className="mt-5 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow hover:bg-blue-700"
-						>
-							<Plus className="size-4" />
-							<span>Buat Modul Pertama</span>
-						</Button>
+					<div className="flex flex-col items-center rounded-xl border border-dashed border-slate-300 bg-white p-12 text-center dark:border-slate-800 dark:bg-slate-900">
+						<BookOpen className="size-8 text-slate-500" />
+						<h2 className="mt-4 text-base font-semibold">Belum ada buku</h2>
+						<p className="mt-1 text-sm text-slate-500">Tambahkan buku untuk mata pelajaran kelas.</p>
+						<Button type="button" onClick={handleOpenCreateModule} className="mt-5 gap-2"><Plus className="size-4" />Tambah Buku</Button>
 					</div>
 				) : (
 					<div className="space-y-4">
-						{Object.entries(groupedModules).map(([groupId, group]) => (
-							<SubjectModulesGroup key={groupId} label={group.label}>
-								{group.modules.map((mod) => (
-									<ModuleCard
-										key={mod.id}
-										module={mod}
-										onEditModule={handleOpenEditModule}
-										onDeleteModule={handleOpenDeleteModule}
-										onTogglePublish={handleTogglePublish}
-										onToggleLock={handleToggleLock}
-										onAddContent={handleOpenAddContent}
-										onEditContent={handleOpenEditContent}
-										onDeleteContent={handleOpenDeleteContent}
-									/>
-								))}
-							</SubjectModulesGroup>
-						))}
-
-						{/* Pagination Controls */}
-						{totalPages > 1 && (
-							<div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900">
-								<p className="text-xs text-slate-500 dark:text-slate-400">
-									Halaman <span className="font-semibold">{page}</span> dari{" "}
-									<span className="font-semibold">{totalPages}</span> (Total{" "}
-									{meta?.totalData ?? modulesList.length} modul)
-								</p>
-
-								<div className="flex items-center gap-2">
-									<Button
-										type="button"
-										size="sm"
-										variant="outline"
-										disabled={page <= 1}
-										onClick={() => setPage((p) => Math.max(p - 1, 1))}
-										className="h-8 gap-1 px-3 text-xs"
-									>
-										<ChevronLeft className="size-3.5" />
-										<span>Sebelumnya</span>
-									</Button>
-									<Button
-										type="button"
-										size="sm"
-										variant="outline"
-										disabled={page >= totalPages}
-										onClick={() => setPage((p) => Math.min(p + 1, totalPages))}
-										className="h-8 gap-1 px-3 text-xs"
-									>
-										<span>Berikutnya</span>
-										<ChevronRight className="size-3.5" />
-									</Button>
-								</div>
-							</div>
-						)}
+						<div className="grid gap-3">
+							{modulesList.map((module) => <ModuleCard key={module.id} module={module}
+								onOpen={(item) => void navigate({ to: "/modules/$moduleId", params: { moduleId: item.id } })}
+								onEditModule={handleOpenEditModule} onDeleteModule={setDeleteTarget} onTogglePublish={togglePublish} onToggleLock={toggleLock} />)}
+						</div>
+						{totalPages > 1 && <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900">
+							<p className="text-sm text-slate-500">Halaman {page} dari {totalPages} · {meta?.totalData ?? modulesList.length} buku</p>
+							<div className="flex gap-2"><Button type="button" size="sm" variant="outline" disabled={page <= 1} onClick={() => setPage((value) => Math.max(value - 1, 1))}><ChevronLeft className="size-4" />Sebelumnya</Button><Button type="button" size="sm" variant="outline" disabled={page >= totalPages} onClick={() => setPage((value) => Math.min(value + 1, totalPages))}>Berikutnya<ChevronRight className="size-4" /></Button></div>
+						</div>}
 					</div>
 				)}
 			</div>
-
-			{/* Module Create/Edit Dialog */}
-			<ModuleDialog
-				open={isModuleModalOpen}
-				module={editingModule}
-				classSubjectOptions={classSubjectOptionsQuery.data || []}
-				isSaving={
-					createModuleMutation.isPending || updateModuleMutation.isPending
-				}
-				onClose={() => {
-					setIsModuleModalOpen(false);
-					setEditingModule(null);
-				}}
-				onSave={handleSaveModule}
-			/>
-
-			{/* Module Content Create/Edit Dialog */}
-			<ModuleContentDialog
-				open={isContentModalOpen}
-				parentModule={contentParentModule}
-				content={editingContent}
-				isSaving={
-					createContentMutation.isPending || updateContentMutation.isPending
-				}
-				onClose={() => {
-					setIsContentModalOpen(false);
-					setContentParentModule(null);
-					setEditingContent(null);
-				}}
-				onSave={handleSaveContent}
-			/>
-
-			{/* Delete Confirmation Dialog */}
-			<DeleteConfirmDialog
-				open={Boolean(deleteTarget)}
-				title={
-					deleteTarget?.type === "module"
-						? "Hapus Modul Pembelajaran"
-						: "Hapus Halaman Bab"
-				}
-				description={
-					deleteTarget?.type === "module"
-						? `Apakah Anda yakin ingin menghapus modul "${deleteTarget.module.title}" beserta seluruh materi di dalamnya? Tindakan ini dapat dibatalkan melalui pemulihan data sistem.`
-						: `Apakah Anda yakin ingin menghapus halaman "${deleteTarget?.content.title}" dari bab ini?`
-				}
-				isDeleting={
-					deleteModuleMutation.isPending || deleteContentMutation.isPending
-				}
-				onClose={() => setDeleteTarget(null)}
-				onConfirm={handleConfirmDelete}
-			/>
+			<ModuleDialog open={isModuleModalOpen} module={editingModule} classSubjectOptions={classSubjectOptionsQuery.data ?? []} isSaving={createModuleMutation.isPending || updateModuleMutation.isPending} onClose={() => { setIsModuleModalOpen(false); setEditingModule(null); }} onSave={handleSaveModule} />
+			<DeleteConfirmDialog open={Boolean(deleteTarget)} title="Hapus Buku" description={`Hapus buku “${deleteTarget?.title ?? ""}” beserta seluruh babnya?`} isDeleting={deleteModuleMutation.isPending} onClose={() => setDeleteTarget(null)} onConfirm={confirmDelete} />
 		</main>
-	);
-};
-
-const SubjectModulesGroup: React.FC<{
-	label: string;
-	children: React.ReactNode;
-}> = ({ label, children }) => {
-	const [isOpen, setIsOpen] = useState(false);
-
-	return (
-		<section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-			<button
-				type="button"
-				onClick={() => setIsOpen((open) => !open)}
-				aria-expanded={isOpen}
-				className="flex w-full items-center justify-between px-5 py-4 text-left hover:bg-slate-50 dark:hover:bg-slate-800/60"
-			>
-				<span className="flex items-center gap-3">
-					<BookOpen className="size-5 text-blue-600" />
-					<span className="font-semibold text-slate-900 dark:text-slate-100">
-						{label}
-					</span>
-				</span>
-				<span className="text-xs font-medium text-slate-500">
-					{isOpen ? "Tutup" : "Lihat bab"}
-				</span>
-			</button>
-			{isOpen && (
-				<div className="space-y-3 border-t border-slate-100 bg-slate-50/60 p-4 dark:border-slate-800 dark:bg-slate-950/30">
-					{children}
-				</div>
-			)}
-		</section>
 	);
 };
