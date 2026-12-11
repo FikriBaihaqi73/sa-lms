@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
 import { ClassSubjectsRepository } from "@repo/shared/infrastructure/repository/class-subjects.repository";
 import {
   ModuleRepository,
@@ -25,20 +29,29 @@ export class LearningModuleService {
   async findAll(
     page: number,
     limit: number,
-    filters?: ModuleSearchInput,
+    filters: ModuleSearchInput,
+    userId: string,
   ) {
-    return this.moduleRepository.findAll(page, limit, filters);
+    const institutionId = await this.institutionIdFor(userId);
+    return this.moduleRepository.findAll(page, limit, {
+      ...filters,
+      ...(institutionId !== undefined ? { institution_id: institutionId } : {}),
+    });
   }
 
-  async findOne(id: string) {
-    const learningModule = await this.moduleRepository.findById(id);
-    if (!learningModule)
-      throw new NotFoundException("Learning module not found");
+  async findOne(id: string, userId: string) {
+    const institutionId = await this.institutionIdFor(userId);
+    const learningModule = await this.moduleRepository.findById(
+      id,
+      institutionId,
+    );
+    if (!learningModule) throw new NotFoundException("Buku tidak ditemukan");
     return learningModule;
   }
 
-  async create(dto: CreateModuleDto) {
-    await this.ensureClassSubjectExists(dto.class_subject_id);
+  async create(dto: CreateModuleDto, userId: string) {
+    const institutionId = await this.institutionIdFor(userId);
+    await this.ensureClassSubjectExists(dto.class_subject_id, institutionId);
     return this.moduleRepository.create({
       class_subject_id: dto.class_subject_id,
       title: dto.title,
@@ -57,10 +70,11 @@ export class LearningModuleService {
     });
   }
 
-  async update(id: string, dto: UpdateModuleDto) {
-    await this.findOne(id);
+  async update(id: string, dto: UpdateModuleDto, userId: string) {
+    const institutionId = await this.institutionIdFor(userId);
+    await this.findOne(id, userId);
     if (dto.class_subject_id !== undefined) {
-      await this.ensureClassSubjectExists(dto.class_subject_id);
+      await this.ensureClassSubjectExists(dto.class_subject_id, institutionId);
     }
     return this.moduleRepository.update(id, {
       ...(dto.class_subject_id !== undefined
@@ -82,15 +96,30 @@ export class LearningModuleService {
     });
   }
 
-  async remove(id: string) {
-    await this.findOne(id);
+  async remove(id: string, userId: string) {
+    await this.findOne(id, userId);
     await this.moduleRepository.delete(id);
     return { success: true, id };
   }
 
-  private async ensureClassSubjectExists(classSubjectId: string) {
-    const classSubject =
-      await this.classSubjectsRepository.findById(classSubjectId);
-    if (!classSubject) throw new NotFoundException("Class subject not found");
+  private async ensureClassSubjectExists(
+    classSubjectId: string,
+    institutionId: string,
+  ) {
+    const classSubject = await this.classSubjectsRepository.findById(
+      classSubjectId,
+      institutionId,
+    );
+    if (!classSubject)
+      throw new NotFoundException("Mata pelajaran kelas tidak ditemukan");
+  }
+
+  private async institutionIdFor(userId: string): Promise<string> {
+    const profile = await this.prisma.client.profile.findFirst({
+      where: { userId, deletedAt: null },
+      select: { institutionId: true },
+    });
+    if (!profile) throw new ForbiddenException("Akses institusi diperlukan");
+    return profile.institutionId;
   }
 }

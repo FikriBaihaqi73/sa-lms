@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { BookOpen, X } from "lucide-react";
 import React, { useEffect } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,6 +11,7 @@ import {
   moduleFormSchema,
 } from "../schemas/moduleSchema";
 import type { ClassSubjectOption, LearningModule } from "../types";
+import { QuillEditor } from "./QuillEditor";
 
 interface ModuleDialogProps {
   open: boolean;
@@ -35,6 +36,7 @@ export const ModuleDialog: React.FC<ModuleDialogProps> = ({
     register,
     handleSubmit,
     reset,
+    control,
     formState: { errors },
   } = useForm<ModuleFormValues>({
     resolver: zodResolver(moduleFormSchema),
@@ -93,12 +95,12 @@ export const ModuleDialog: React.FC<ModuleDialogProps> = ({
                 id="module-dialog-title"
                 className="text-base font-bold text-slate-900 dark:text-slate-100 sm:text-lg"
               >
-                {isEdit ? "Ubah Modul Pembelajaran" : "Tambah Modul Pembelajaran"}
+                {isEdit ? "Ubah Buku" : "Tambah Buku"}
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 {isEdit
-                  ? "Perbarui informasi dan konfigurasi modul pembelajaran."
-                  : "Buat modul baru dan kaitkan dengan mata pelajaran kelas."}
+                  ? "Perbarui informasi buku dan pengaturannya."
+                  : "Buat buku untuk mata pelajaran kelas."}
               </p>
             </div>
           </div>
@@ -106,7 +108,7 @@ export const ModuleDialog: React.FC<ModuleDialogProps> = ({
             type="button"
             onClick={onClose}
             className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200"
-            aria-label="Tutup dialog modul"
+            aria-label="Tutup dialog buku"
           >
             <X className="size-5" />
           </button>
@@ -141,13 +143,13 @@ export const ModuleDialog: React.FC<ModuleDialogProps> = ({
           {/* Module Title */}
           <div className="space-y-1.5">
             <Label htmlFor="module-title" className="text-xs font-semibold sm:text-sm">
-              Judul Modul <span className="text-red-500">*</span>
+              Judul Buku <span className="text-red-500">*</span>
             </Label>
             <Input
               id="module-title"
               type="text"
               {...register("title")}
-              placeholder="Contoh: Modul 1: Pengantar Algoritma dan Pemrograman"
+              placeholder="Contoh: Pengantar Algoritma dan Pemrograman"
               className="h-10 text-xs sm:text-sm"
             />
             {errors.title && (
@@ -159,22 +161,15 @@ export const ModuleDialog: React.FC<ModuleDialogProps> = ({
 
           {/* Description */}
           <div className="space-y-1.5">
-            <Label htmlFor="module-desc" className="text-xs font-semibold sm:text-sm">
-              Deskripsi Modul (Opsional)
-            </Label>
-            <textarea
-              id="module-desc"
-              rows={3}
-              {...register("description")}
-              placeholder="Deskripsi singkat mengenai capaian pembelajaran atau ruang lingkup modul..."
-              className="w-full rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-900 shadow-sm transition placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 sm:text-sm"
-            />
+            <Controller name="description" control={control} render={({ field }) => (
+              <QuillEditor id="module-desc" label="Deskripsi Buku (Opsional)" value={field.value ?? ""} onChange={(html) => field.onChange(html)} placeholder="Tulis deskripsi buku" />
+            )} />
           </div>
 
           {/* Display Order */}
           <div className="space-y-1.5">
             <Label htmlFor="module-order" className="text-xs font-semibold sm:text-sm">
-              Nomor Bab
+              Urutan Buku
             </Label>
             <Input
               id="module-order"
@@ -205,7 +200,7 @@ export const ModuleDialog: React.FC<ModuleDialogProps> = ({
                 {...register("is_published")}
                 className="size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 dark:border-slate-700 dark:bg-slate-800"
               />
-              <span>Diterbitkan (Tampil ke siswa)</span>
+              <span>Terbitkan Buku</span>
             </label>
 
             <label className="flex items-center gap-2.5 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer">
@@ -214,7 +209,7 @@ export const ModuleDialog: React.FC<ModuleDialogProps> = ({
                 {...register("is_locked")}
                 className="size-4 rounded border-slate-300 text-amber-600 focus:ring-amber-500 dark:border-slate-700 dark:bg-slate-800"
               />
-              <span>Kunci Akses Modul</span>
+              <span>Kunci Akses Buku</span>
             </label>
           </div>
 
@@ -234,7 +229,7 @@ export const ModuleDialog: React.FC<ModuleDialogProps> = ({
               disabled={isSaving}
               className="h-9 px-4 text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700"
             >
-              {isSaving ? "Menyimpan..." : isEdit ? "Simpan Perubahan" : "Buat Modul"}
+              {isSaving ? "Menyimpan..." : isEdit ? "Simpan Perubahan" : "Buat Buku"}
             </Button>
           </div>
         </form>

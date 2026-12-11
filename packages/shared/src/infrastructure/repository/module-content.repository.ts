@@ -26,6 +26,7 @@ export interface ModuleContentSearchInput {
   search?: string | undefined;
   moduleId?: string | undefined;
   contentType?: string | undefined;
+  institution_id?: string | undefined;
 }
 
 export class ModuleContentRepository {
@@ -45,21 +46,43 @@ export class ModuleContentRepository {
     });
   }
 
-  async findById(id: string): Promise<ModuleContentEntity | null> {
+  async findById(
+    id: string,
+    institutionId?: string,
+  ): Promise<ModuleContentEntity | null> {
     return this.prisma.moduleContent.findFirst({
       where: {
         id,
         deletedAt: null,
+        ...(institutionId !== undefined
+          ? {
+              module: {
+                deleted_at: null,
+                class_subject: { class: { institution_id: institutionId } },
+              },
+            }
+          : {}),
       },
       select: moduleContentSelect,
     });
   }
 
-  async findByModuleId(moduleId: string): Promise<ModuleContentEntity[]> {
+  async findByModuleId(
+    moduleId: string,
+    institutionId?: string,
+  ): Promise<ModuleContentEntity[]> {
     return this.prisma.moduleContent.findMany({
       where: {
         moduleId,
         deletedAt: null,
+        ...(institutionId !== undefined
+          ? {
+              module: {
+                deleted_at: null,
+                class_subject: { class: { institution_id: institutionId } },
+              },
+            }
+          : {}),
       },
       orderBy: {
         sortOrder: "asc",
@@ -84,6 +107,16 @@ export class ModuleContentRepository {
     const skip = (page - 1) * limit;
     const where = {
       deletedAt: null,
+      ...(filters?.institution_id !== undefined
+        ? {
+            module: {
+              deleted_at: null,
+              class_subject: {
+                class: { institution_id: filters.institution_id },
+              },
+            },
+          }
+        : {}),
       ...(filters?.moduleId ? { moduleId: filters.moduleId } : {}),
       ...(filters?.contentType ? { contentType: filters.contentType } : {}),
       ...(filters?.search

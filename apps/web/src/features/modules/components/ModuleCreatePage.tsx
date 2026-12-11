@@ -77,13 +77,6 @@ export const ModuleCreatePage: React.FC = () => {
 			nextErrors.display_order = "Urutan tampil harus berupa angka minimal 1";
 		}
 
-		// Validasi konten kosong berbasis readstate Quill
-		const currentReadState = extractQuillReadState(contentHtml, readState.text);
-		if (currentReadState.isEmpty) {
-			nextErrors.description =
-				"Konten modul wajib diisi dan tidak boleh kosong";
-		}
-
 		if (Object.keys(nextErrors).length > 0) {
 			setErrors(nextErrors);
 			return;
@@ -100,10 +93,10 @@ export const ModuleCreatePage: React.FC = () => {
 				is_published: isPublished,
 				is_locked: isLocked,
 			});
-			toast.success("Modul berhasil dibuat.");
+			toast.success("Buku berhasil dibuat");
 			void navigate({ to: "/modules" });
 		} catch (err) {
-			const msg = err instanceof Error ? err.message : "Gagal menyimpan modul.";
+			const msg = err instanceof Error ? err.message : "Buku gagal disimpan";
 			toast.error(msg);
 		}
 	};
@@ -119,10 +112,10 @@ export const ModuleCreatePage: React.FC = () => {
 						</div>
 						<div>
 							<p className="text-[10px] font-semibold uppercase tracking-widest text-neutral-500 dark:text-slate-400">
-								MODUL & KONTEN PEMBELAJARAN
+								BUKU PEMBELAJARAN
 							</p>
 							<h1 className="mt-0.5 text-lg font-bold tracking-tight text-neutral-900 dark:text-white sm:text-xl">
-								Tambah Modul Pembelajaran
+								Tambah Buku
 							</h1>
 						</div>
 					</div>
@@ -133,7 +126,7 @@ export const ModuleCreatePage: React.FC = () => {
 						className="inline-flex h-8.5 items-center gap-1.5 self-start border border-neutral-300 bg-neutral-50 px-3 text-xs font-medium text-neutral-700 transition-colors hover:bg-neutral-100 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-200 dark:hover:bg-slate-800 sm:self-auto"
 					>
 						<ArrowLeft className="size-3.5" />
-						<span>Kembali ke Daftar Modul</span>
+						<span>Kembali ke Daftar Buku</span>
 					</button>
 				</header>
 
@@ -143,16 +136,16 @@ export const ModuleCreatePage: React.FC = () => {
 					noValidate
 					className="grid grid-cols-1 gap-5 lg:grid-cols-12"
 				>
-					{/* Kolom Kiri (Utama): Judul + Quill Editor */}
+					{/* Kolom utama: judul dan deskripsi buku */}
 					<div className="space-y-5 lg:col-span-8">
-						{/* Panel Judul Modul */}
+						{/* Panel judul buku */}
 						<section className="border border-neutral-300 bg-white p-5 dark:border-slate-800 dark:bg-[#141b28]">
 							<div className="mb-2 flex items-center justify-between">
 								<label
 									htmlFor="module-title-input"
 									className="text-xs font-semibold uppercase tracking-wider text-neutral-600 dark:text-slate-300"
 								>
-									Judul Modul <span className="text-rose-500">*</span>
+									Judul Buku <span className="text-rose-500">*</span>
 								</label>
 								<span className="text-[11px] tabular-nums text-neutral-400 dark:text-slate-500">
 									{title.length} / 200
@@ -169,7 +162,7 @@ export const ModuleCreatePage: React.FC = () => {
 										setErrors((prev) => ({ ...prev, title: undefined }));
 									}
 								}}
-								placeholder="Contoh: Modul 1 - Pengantar Sistem & Struktur Data"
+								placeholder="Contoh: Pengantar Sistem dan Struktur Data"
 								className={`h-10 w-full border bg-neutral-50/70 px-3 text-sm text-neutral-900 placeholder:text-neutral-400 transition-colors focus:bg-white focus:outline-none dark:bg-[#0e141f] dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:bg-[#111824] ${
 									errors.title
 										? "border-rose-400 dark:border-rose-700"
@@ -186,9 +179,10 @@ export const ModuleCreatePage: React.FC = () => {
 							)}
 						</section>
 
-						{/* Panel Quill Editor + Readstate */}
+						{/* Deskripsi buku */}
 						<section className="border border-neutral-300 bg-white p-5 dark:border-slate-800 dark:bg-[#141b28]">
 							<QuillEditor
+								label="Deskripsi Buku (Opsional)"
 								value={contentHtml}
 								onChange={(html, nextState) => {
 									setContentHtml(html);
@@ -211,10 +205,10 @@ export const ModuleCreatePage: React.FC = () => {
 						<section className="border border-neutral-300 bg-white p-5 dark:border-slate-800 dark:bg-[#141b28]">
 							<div className="border-b border-neutral-200 pb-3 dark:border-slate-800">
 								<h2 className="text-xs font-bold uppercase tracking-wider text-neutral-700 dark:text-slate-200">
-									Metadata Modul
+									Metadata Buku
 								</h2>
 								<p className="mt-0.5 text-[11px] text-neutral-500 dark:text-slate-400">
-									Atur relasi mata pelajaran, urutan, dan visibilitas modul.
+									Atur mata pelajaran, urutan, dan akses buku.
 								</p>
 							</div>
 
@@ -274,7 +268,7 @@ export const ModuleCreatePage: React.FC = () => {
 										htmlFor="module-display-order-input"
 										className="block text-xs font-semibold text-neutral-700 dark:text-slate-300"
 									>
-										Urutan Tampil (Bab)
+								Urutan Buku
 									</label>
 									<input
 										id="module-display-order-input"
@@ -310,13 +304,13 @@ export const ModuleCreatePage: React.FC = () => {
 									<div className="flex items-start gap-2.5">
 										<CheckCircle2 className="mt-0.5 size-4 shrink-0 text-neutral-500 dark:text-slate-400" />
 										<div>
-											<span className="block text-xs font-semibold text-neutral-800 dark:text-slate-200">
-												Terbitkan Modul
+										<span className="block text-xs font-semibold text-neutral-800 dark:text-slate-200">
+												Terbitkan Buku
 											</span>
 											<span className="block text-[11px] text-neutral-500 dark:text-slate-400">
 												{isPublished
 													? "Langsung terlihat oleh siswa"
-													: "Simpan sebagai draf terlebih dahulu"}
+													: "Simpan sebagai draf"}
 											</span>
 										</div>
 									</div>
@@ -338,12 +332,12 @@ export const ModuleCreatePage: React.FC = () => {
 										<Lock className="mt-0.5 size-4 shrink-0 text-neutral-500 dark:text-slate-400" />
 										<div>
 											<span className="block text-xs font-semibold text-neutral-800 dark:text-slate-200">
-												Kunci Akses Modul
+												Kunci Akses Buku
 											</span>
 											<span className="block text-[11px] text-neutral-500 dark:text-slate-400">
 												{isLocked
 													? "Akses siswa dikunci sementara"
-													: "Siswa dapat mengakses jika diterbitkan"}
+													: "Siswa dapat mengakses buku yang diterbitkan"}
 											</span>
 										</div>
 									</div>
@@ -395,7 +389,7 @@ export const ModuleCreatePage: React.FC = () => {
 									<span>
 										{createModuleMutation.isPending
 											? "Menyimpan..."
-											: "Simpan Modul"}
+												: "Simpan Buku"}
 									</span>
 								</button>
 

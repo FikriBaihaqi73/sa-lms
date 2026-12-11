@@ -24,6 +24,8 @@ import { examinationsRoute } from "./routes/_settings/examinations/index";
 import { gradesRoute } from "./routes/_settings/grades/index";
 import { institutionLevelsRoute } from "./routes/_settings/jenjang-institusi/index";
 import { moduleCreateRoute } from "./routes/_settings/modules/create";
+import { moduleDetailRoute } from "./routes/_settings/modules/$moduleId";
+import { moduleChapterRoute } from "./routes/_settings/modules/$moduleId.chapters.$chapterId";
 import { modulesRoute } from "./routes/_settings/modules/index";
 import { nationalitiesRoute } from "./routes/_settings/nationalities/index";
 import { permissionsRoute } from "./routes/_settings/permissions/index";
@@ -102,6 +104,8 @@ const settingsTree = settingsRoute.addChildren([
 	assignmentSubmissionsRoute,
 	modulesRoute,
 	moduleCreateRoute,
+	moduleDetailRoute,
+	moduleChapterRoute,
 	announcementsRoute,
 ]);
 

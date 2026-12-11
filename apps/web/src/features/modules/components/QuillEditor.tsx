@@ -17,6 +17,7 @@ interface QuillEditorProps {
 	placeholder?: string;
 	error?: string;
 	id?: string;
+	label?: string;
 }
 
 const TOOLBAR_OPTIONS = [
@@ -33,9 +34,10 @@ export const QuillEditor: React.FC<QuillEditorProps> = ({
 	onReadStateChange,
 	readOnly = false,
 	onToggleReadOnly,
-	placeholder = "Tulis ringkasan materi, tujuan pembelajaran, atau instruksi modul di sini...",
+	placeholder = "Tulis deskripsi buku",
 	error,
 	id = "module-quill-editor",
+	label = "Isi Bab",
 }) => {
 	const hostRef = useRef<HTMLDivElement | null>(null);
 	const quillRef = useRef<Quill | null>(null);
@@ -149,19 +151,9 @@ export const QuillEditor: React.FC<QuillEditorProps> = ({
 		<div className="space-y-2">
 			{/* Editor Header Bar: Label & Readstate Mode Switch */}
 			<div className="flex flex-wrap items-center justify-between gap-2">
-				<div className="flex items-center gap-2">
+					<div className="flex items-center gap-2">
 					<span className="text-xs font-semibold uppercase tracking-wider text-neutral-600 dark:text-slate-300">
-						Konten & Deskripsi Modul <span className="text-rose-500">*</span>
-					</span>
-					<span
-						data-testid="quill-readstate-badge"
-						className={`inline-flex items-center border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
-							readState.isEmpty
-								? "border-amber-300/80 bg-amber-50 text-amber-700 dark:border-amber-800/70 dark:bg-amber-950/40 dark:text-amber-300"
-								: "border-emerald-300/80 bg-emerald-50 text-emerald-700 dark:border-emerald-800/70 dark:bg-emerald-950/40 dark:text-emerald-300"
-						}`}
-					>
-						{readState.isEmpty ? "Readstate: Kosong" : "Readstate: Terisi"}
+						{label}
 					</span>
 				</div>
 
@@ -197,7 +189,7 @@ export const QuillEditor: React.FC<QuillEditorProps> = ({
 				{isFallbackMode ? (
 					<textarea
 						id={id}
-						aria-label="Konten & Deskripsi Modul"
+						aria-label={label}
 						rows={12}
 						readOnly={readOnly}
 						value={readState.text}
@@ -209,7 +201,7 @@ export const QuillEditor: React.FC<QuillEditorProps> = ({
 					<div
 						id={id}
 						ref={hostRef}
-						className="quill-soft-neutral text-neutral-800 dark:text-slate-100"
+						className="quill-soft-neutral min-w-0 text-neutral-800 dark:text-slate-100"
 					/>
 				)}
 
@@ -258,6 +250,8 @@ export const QuillEditor: React.FC<QuillEditorProps> = ({
           border: none;
           border-bottom: 1px solid #e5e5e5;
           background-color: #fafafa;
+          display: flex;
+          flex-wrap: wrap;
           padding: 8px 12px;
         }
         .dark .quill-boxy-wrapper .ql-toolbar.ql-snow {
@@ -282,7 +276,10 @@ export const QuillEditor: React.FC<QuillEditorProps> = ({
         .quill-boxy-wrapper .ql-editor {
           min-height: 300px;
           padding: 16px;
+          overflow-wrap: anywhere;
+          white-space: pre-wrap;
         }
+        .quill-boxy-wrapper .ql-editor pre { white-space: pre-wrap; overflow-wrap: anywhere; }
         .quill-boxy-wrapper .ql-editor.ql-blank::before {
           color: #a3a3a3;
           font-style: normal;

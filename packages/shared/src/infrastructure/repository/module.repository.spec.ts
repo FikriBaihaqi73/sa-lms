@@ -55,6 +55,30 @@ describe("ModuleRepository", () => {
     });
   });
 
+  it("scopes module detail to its class institution", async () => {
+    modules.findFirst.mockResolvedValue(null);
+    await repository.findById("m-1", "inst-1");
+    expect(modules.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          id: "m-1",
+          deleted_at: null,
+          class_subject: { class: { institution_id: "inst-1" } },
+        },
+      }),
+    );
+  });
+
+  it("returns only active chapters in sort order with module details", async () => {
+    modules.findFirst.mockResolvedValue({ id: "m-1" });
+    await repository.findById("m-1");
+    const query = modules.findFirst.mock.calls.at(-1)?.[0];
+    expect(query.select.moduleContents).toEqual({
+      where: { deletedAt: null },
+      orderBy: { sortOrder: "asc" },
+    });
+  });
+
   it("finds all modules with pagination and search", async () => {
     modules.findMany.mockResolvedValue([{ id: "m-1", title: "Math Module" }]);
     modules.count.mockResolvedValue(1);
@@ -82,7 +106,9 @@ describe("ModuleRepository", () => {
   });
 
   it("finds modules by class subject ID", async () => {
-    modules.findMany.mockResolvedValue([{ id: "m-1", class_subject_id: "cs-1" }]);
+    modules.findMany.mockResolvedValue([
+      { id: "m-1", class_subject_id: "cs-1" },
+    ]);
 
     const result = await repository.findByClassSubjectId("cs-1");
     expect(result).toEqual([{ id: "m-1", class_subject_id: "cs-1" }]);
@@ -118,4 +144,3 @@ describe("ModuleRepository", () => {
     });
   });
 });
-

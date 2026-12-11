@@ -26,6 +26,7 @@ export interface ModuleSearchInput {
   class_subject_id?: string | undefined;
   is_published?: boolean | undefined;
   is_locked?: boolean | undefined;
+  institution_id?: string | undefined;
 }
 
 export class ModuleRepository {
@@ -45,11 +46,17 @@ export class ModuleRepository {
       select: moduleSelect,
     });
   }
-  async findById(id: string): Promise<ModuleEntity | null> {
+  async findById(
+    id: string,
+    institutionId?: string,
+  ): Promise<ModuleEntity | null> {
     return this.prisma.modules.findFirst({
       where: {
         id,
         deleted_at: null,
+        ...(institutionId !== undefined
+          ? { class_subject: { class: { institution_id: institutionId } } }
+          : {}),
       },
       select: moduleSelect,
     });
@@ -71,6 +78,13 @@ export class ModuleRepository {
     const skip = (page - 1) * limit;
     const where = {
       deleted_at: null,
+      ...(filters?.institution_id !== undefined
+        ? {
+            class_subject: {
+              class: { institution_id: filters.institution_id },
+            },
+          }
+        : {}),
       ...(filters?.class_subject_id
         ? { class_subject_id: filters.class_subject_id }
         : {}),
@@ -120,11 +134,15 @@ export class ModuleRepository {
 
   async findByClassSubjectId(
     class_subject_id: string,
+    institutionId?: string,
   ): Promise<ModuleEntity[]> {
     return this.prisma.modules.findMany({
       where: {
         class_subject_id,
         deleted_at: null,
+        ...(institutionId !== undefined
+          ? { class_subject: { class: { institution_id: institutionId } } }
+          : {}),
       },
       orderBy: {
         display_order: "asc",

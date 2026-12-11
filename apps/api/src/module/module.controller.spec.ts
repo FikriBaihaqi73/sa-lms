@@ -44,12 +44,16 @@ describe("LearningModuleController", () => {
   describe("Role Authorization", () => {
     it("is restricted strictly to admin role", () => {
       const reflector = new Reflector();
-      const roles = reflector.get<string[]>(ROLES_KEY, LearningModuleController);
+      const roles = reflector.get<string[]>(
+        ROLES_KEY,
+        LearningModuleController,
+      );
       expect(roles).toEqual(["admin"]);
     });
   });
 
   describe("Endpoints", () => {
+    const request = { user: { sub: "user-1" } } as never;
     const mockModule = {
       id: "mod-1",
       title: "Modul 1: Algoritma Dasar",
@@ -70,6 +74,7 @@ describe("LearningModuleController", () => {
       });
 
       const result = await controller.findAll(
+        request,
         "1",
         "10",
         "Algoritma",
@@ -78,12 +83,17 @@ describe("LearningModuleController", () => {
         "false",
       );
 
-      expect(service.findAll).toHaveBeenCalledWith(1, 10, {
-        search: "Algoritma",
-        class_subject_id: "cs-1",
-        is_published: true,
-        is_locked: false,
-      });
+      expect(service.findAll).toHaveBeenCalledWith(
+        1,
+        10,
+        {
+          search: "Algoritma",
+          class_subject_id: "cs-1",
+          is_published: true,
+          is_locked: false,
+        },
+        "user-1",
+      );
       expect(result).toEqual(
         ResponseHelper.success(
           [mockModule],
@@ -97,9 +107,9 @@ describe("LearningModuleController", () => {
     it("findOne returns detail by id", async () => {
       mockService.findOne.mockResolvedValue(mockModule);
 
-      const result = await controller.findOne("mod-1");
+      const result = await controller.findOne("mod-1", request);
 
-      expect(service.findOne).toHaveBeenCalledWith("mod-1");
+      expect(service.findOne).toHaveBeenCalledWith("mod-1", "user-1");
       expect(result).toEqual(
         ResponseHelper.success(
           mockModule,
@@ -115,9 +125,9 @@ describe("LearningModuleController", () => {
         class_subject_id: "cs-1",
       };
 
-      const result = await controller.create(dto as never);
+      const result = await controller.create(dto as never, request);
 
-      expect(service.create).toHaveBeenCalledWith(dto);
+      expect(service.create).toHaveBeenCalledWith(dto, "user-1");
       expect(result).toEqual(
         ResponseHelper.success(
           mockModule,
@@ -132,23 +142,20 @@ describe("LearningModuleController", () => {
       mockService.update.mockResolvedValue(updated);
       const dto = { title: "Updated Title" };
 
-      const result = await controller.update("mod-1", dto as never);
+      const result = await controller.update("mod-1", dto as never, request);
 
-      expect(service.update).toHaveBeenCalledWith("mod-1", dto);
+      expect(service.update).toHaveBeenCalledWith("mod-1", dto, "user-1");
       expect(result).toEqual(
-        ResponseHelper.success(
-          updated,
-          "Learning module updated successfully",
-        ),
+        ResponseHelper.success(updated, "Learning module updated successfully"),
       );
     });
 
     it("remove calls service.remove", async () => {
       mockService.remove.mockResolvedValue({ success: true, id: "mod-1" });
 
-      const result = await controller.remove("mod-1");
+      const result = await controller.remove("mod-1", request);
 
-      expect(service.remove).toHaveBeenCalledWith("mod-1");
+      expect(service.remove).toHaveBeenCalledWith("mod-1", "user-1");
       expect(result).toEqual(
         ResponseHelper.success(
           { success: true, id: "mod-1" },

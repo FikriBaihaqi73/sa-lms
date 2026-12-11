@@ -13,7 +13,7 @@ export const ModuleStatsCards: React.FC<ModuleStatsCardsProps> = ({
 }) => {
   const cards = [
     {
-      title: "Total Modul",
+      title: "Total Buku",
       value: stats.totalModules,
       icon: BookOpen,
       iconColor: "text-blue-600 dark:text-blue-400",
@@ -21,7 +21,7 @@ export const ModuleStatsCards: React.FC<ModuleStatsCardsProps> = ({
       borderColor: "border-blue-100 dark:border-blue-900/50",
     },
     {
-      title: "Modul Diterbitkan",
+      title: "Buku Diterbitkan",
       value: stats.publishedModules,
       icon: CheckCircle2,
       iconColor: "text-emerald-600 dark:text-emerald-400",
@@ -29,7 +29,7 @@ export const ModuleStatsCards: React.FC<ModuleStatsCardsProps> = ({
       borderColor: "border-emerald-100 dark:border-emerald-900/50",
     },
     {
-      title: "Modul Terkunci",
+      title: "Buku Terkunci",
       value: stats.lockedModules,
       icon: Lock,
       iconColor: "text-amber-600 dark:text-amber-400",
@@ -37,7 +37,7 @@ export const ModuleStatsCards: React.FC<ModuleStatsCardsProps> = ({
       borderColor: "border-amber-100 dark:border-amber-900/50",
     },
     {
-      title: "Total Halaman Bab",
+      title: "Total Bab",
       value: stats.totalContents,
       icon: FileText,
       iconColor: "text-purple-600 dark:text-purple-400",

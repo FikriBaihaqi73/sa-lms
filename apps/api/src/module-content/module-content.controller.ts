@@ -7,6 +7,7 @@ import {
   Patch,
   Post,
   Query,
+  Req,
 } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { ResponseHelper } from "@repo/shared/http/response";
@@ -14,6 +15,7 @@ import {
   CreateModuleContentDto,
   UpdateModuleContentDto,
 } from "@repo/shared/schemas/module-content.schema";
+import type { Request } from "express";
 import { ZodValidationPipe } from "nestjs-zod";
 import { Roles } from "../auth/roles.decorator";
 import { ModuleContentService } from "./module-content.service";
@@ -30,6 +32,7 @@ export class ModuleContentController {
     summary: "Get all module contents with pagination and search",
   })
   async findAll(
+    @Req() request: Request & { user: { sub: string } },
     @Query("page") page: string = "1",
     @Query("limit") limit: string = "10",
     @Query("search") search?: string,
@@ -47,6 +50,7 @@ export class ModuleContentController {
         moduleId: moduleId || undefined,
         contentType: contentType || undefined,
       },
+      request.user.sub,
     );
     return ResponseHelper.success(
       result.data,
@@ -58,18 +62,24 @@ export class ModuleContentController {
 
   @Get(":id")
   @ApiOperation({ summary: "Get module content by ID" })
-  async findOne(@Param("id") id: string) {
+  async findOne(
+    @Param("id") id: string,
+    @Req() request: Request & { user: { sub: string } },
+  ) {
     return ResponseHelper.success(
-      await this.moduleContentService.findOne(id),
+      await this.moduleContentService.findOne(id, request.user.sub),
       "Module content detail retrieved successfully",
     );
   }
 
   @Post()
   @ApiOperation({ summary: "Create module content" })
-  async create(@Body(new ZodValidationPipe()) dto: CreateModuleContentDto) {
+  async create(
+    @Body(new ZodValidationPipe()) dto: CreateModuleContentDto,
+    @Req() request: Request & { user: { sub: string } },
+  ) {
     return ResponseHelper.success(
-      await this.moduleContentService.create(dto),
+      await this.moduleContentService.create(dto, request.user.sub),
       "Module content created successfully",
       201,
     );
@@ -80,18 +90,22 @@ export class ModuleContentController {
   async update(
     @Param("id") id: string,
     @Body(new ZodValidationPipe()) dto: UpdateModuleContentDto,
+    @Req() request: Request & { user: { sub: string } },
   ) {
     return ResponseHelper.success(
-      await this.moduleContentService.update(id, dto),
+      await this.moduleContentService.update(id, dto, request.user.sub),
       "Module content updated successfully",
     );
   }
 
   @Delete(":id")
   @ApiOperation({ summary: "Soft-delete module content" })
-  async remove(@Param("id") id: string) {
+  async remove(
+    @Param("id") id: string,
+    @Req() request: Request & { user: { sub: string } },
+  ) {
     return ResponseHelper.success(
-      await this.moduleContentService.remove(id),
+      await this.moduleContentService.remove(id, request.user.sub),
       "Module content deleted successfully",
     );
   }
