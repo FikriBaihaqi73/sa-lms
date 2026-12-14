@@ -31,19 +31,6 @@ export const ExaminationScoresPage: React.FC = () => {
 	const { data: academicYears = [] } = useAcademicYears();
 	const [selectedAcademicYearId, setSelectedAcademicYearId] =
 		useState<string>("");
-	const [hasInitializedYear, setHasInitializedYear] = useState(false);
-
-	// Set default ke tahun ajaran aktif saat pertama kali halaman dibuka
-	useEffect(() => {
-		if (!hasInitializedYear && academicYears.length > 0) {
-			const activeYear =
-				academicYears.find((y) => y.is_active) ?? academicYears[0];
-			if (activeYear) {
-				setSelectedAcademicYearId(activeYear.id);
-			}
-			setHasInitializedYear(true);
-		}
-	}, [academicYears, hasInitializedYear]);
 
 	const { data: rawClasses = [] } = useClasses(
 		selectedAcademicYearId || undefined,
@@ -131,8 +118,7 @@ export const ExaminationScoresPage: React.FC = () => {
 	const updateScoreMutation = useUpdateScore();
 
 	// Dialogs State
-	const [isInputDialogOpened, setIsInputDialogOpened] =
-		useState<boolean>(false);
+	const [isInputDialogOpened, setIsInputDialogOpened] = useState<boolean>(false);
 	const [targetRowForDialog, setTargetRowForDialog] =
 		useState<ExaminationParticipantRow | null>(null);
 
@@ -290,11 +276,6 @@ export const ExaminationScoresPage: React.FC = () => {
 		});
 	}, [mergedParticipants, search, statusFilter]);
 
-	const paginatedParticipants = useMemo(() => {
-		const start = (page - 1) * limit;
-		return filteredParticipants.slice(start, start + limit);
-	}, [filteredParticipants, page, limit]);
-
 	// 5. Statistik ringkas pada cakupan aktif
 	const stats = useMemo(() => {
 		const totalStudents = mergedParticipants.length;
@@ -329,11 +310,6 @@ export const ExaminationScoresPage: React.FC = () => {
 	}, [mergedParticipants, gradesMaster]);
 
 	// Handlers Dialog
-	const handleOpenGeneralInput = () => {
-		setTargetRowForDialog(null);
-		setIsInputDialogOpened(true);
-	};
-
 	const handleOpenInputForRow = (row: ExaminationParticipantRow) => {
 		setTargetRowForDialog(row);
 		setIsInputDialogOpened(true);
@@ -381,15 +357,26 @@ export const ExaminationScoresPage: React.FC = () => {
 	};
 
 	const handleResetFilters = () => {
-		const activeYear =
-			academicYears.find((y) => y.is_active) ?? academicYears[0];
-		setSelectedAcademicYearId(activeYear?.id ?? "");
+		setSelectedAcademicYearId("");
 		setSelectedClassId("");
 		setSelectedExamId("");
 		setSearch("");
 		setStatusFilter("all");
 		setPage(1);
 	};
+
+	const cardExaminations = useMemo(() => {
+		const query = search.trim().toLowerCase();
+		return availableExaminations.filter((exam) => {
+			if (selectedExamId && exam.id !== selectedExamId) return false;
+			const examRows = filteredParticipants.filter((row) => row.examinationId === exam.id);
+			if (statusFilter === "graded" && !examRows.some((row) => row.scoreRecord?.score != null)) return false;
+			if (statusFilter === "ungraded" && !examRows.some((row) => row.scoreRecord?.score == null)) return false;
+			if (!query) return true;
+			return [exam.title, exam.classSubject?.subject?.name, exam.classSubject?.class?.name]
+				.some((value) => value?.toLowerCase().includes(query)) || examRows.length > 0;
+		});
+	}, [availableExaminations, filteredParticipants, search, statusFilter, selectedExamId]);
 
 	const auditExamination: ExaminationOption | null = useMemo(() => {
 		if (!auditTargetRow) return null;
@@ -406,7 +393,7 @@ export const ExaminationScoresPage: React.FC = () => {
 		<main className="min-h-[calc(100vh-4rem)] bg-slate-50 p-4 text-slate-900 dark:bg-[#0b1120] dark:text-slate-100 sm:p-6">
 			<div className="mx-auto max-w-7xl space-y-4">
 				{/* 1. Header */}
-				<ExaminationScoresHeader onOpenInputDialog={handleOpenGeneralInput} />
+				<ExaminationScoresHeader />
 
 				{/* 2. 4 Kartu Statistik */}
 				<ExaminationScoresStats
@@ -454,8 +441,8 @@ export const ExaminationScoresPage: React.FC = () => {
 
 				{/* 4. Kartu Nilai Ujian Per Mata Pelajaran */}
 				<ExaminationScoresCards
-					rows={paginatedParticipants}
-					totalCount={filteredParticipants.length}
+					examinations={cardExaminations}
+					rows={filteredParticipants}
 					page={page}
 					limit={limit}
 					onPageChange={setPage}
@@ -469,7 +456,7 @@ export const ExaminationScoresPage: React.FC = () => {
 					isLoading={isLoadingExams || isLoadingStudents || isLoadingScores}
 				/>
 
-				{/* 5. Modal Input / Koreksi Nilai */}
+				{/* Input nilai tetap tersedia pada setiap baris siswa di dalam card ujian. */}
 				<ExaminationScoreDialog
 					open={isInputDialogOpened}
 					onClose={() => setIsInputDialogOpened(false)}
