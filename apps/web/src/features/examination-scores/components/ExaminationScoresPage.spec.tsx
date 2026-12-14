@@ -274,7 +274,7 @@ describe("ExaminationScoresPage Component", () => {
 		// 1. Header & Aksi Utama
 		expect(screen.getByText("EVALUASI & HASIL AKADEMIK")).toBeTruthy();
 		expect(screen.getByText("Nilai Ujian (Examination Scores)")).toBeTruthy();
-		expect(screen.getByText("Input / Koreksi Nilai")).toBeTruthy();
+		expect(screen.queryByText("Input / Koreksi Nilai")).toBeNull();
 		expect(screen.queryByText("Ekspor Rekap Nilai")).toBeNull();
 
 		// 2. Pastikan tidak ada lagi selector kartu ujian terpisah
@@ -324,10 +324,10 @@ describe("ExaminationScoresPage Component", () => {
 		expect(screen.getAllByText("C").length).toBeGreaterThan(0);
 
 		// Ahmad & Dewi: belum dinilai -> tombol "Input Nilai"
-		expect(screen.getAllByText("Input Nilai").length).toBe(2);
+		expect(screen.getAllByText("Input nilai").length).toBe(2);
 
 		// Budi & Siti: sudah dinilai -> tombol "Edit Nilai"
-		expect(screen.getAllByText("Edit Nilai").length).toBe(2);
+		expect(screen.getAllByText("Edit nilai").length).toBe(2);
 	});
 
 	it("harus memfilter daftar berdasarkan pencarian nama siswa, NIS, atau judul ujian", async () => {
@@ -393,7 +393,7 @@ describe("ExaminationScoresPage Component", () => {
 		});
 	});
 
-	it("harus menyesuaikan daftar opsi kelas untuk tahun ajaran terpilih", async () => {
+	it("menampilkan kelas lintas tahun lalu menyesuaikan opsi setelah tahun dipilih", async () => {
 		renderComponent();
 
 		await waitFor(() => {
@@ -401,9 +401,7 @@ describe("ExaminationScoresPage Component", () => {
 				screen.getByRole("option", { name: "Kelas Informatika A" }),
 			).toBeTruthy();
 		});
-		expect(
-			screen.queryByRole("option", { name: "Kelas Informatika B" }),
-		).toBeNull();
+		expect(screen.getByRole("option", { name: "Kelas Informatika B" })).toBeTruthy();
 
 		const aySelect = screen.getByLabelText(/TAHUN AJARAN/i);
 		fireEvent.change(aySelect, { target: { value: "ay-2" } });
@@ -418,26 +416,31 @@ describe("ExaminationScoresPage Component", () => {
 		});
 	});
 
-	it("harus membuka modal input nilai dari tombol header, memilih ujian & siswa, lalu menyimpan skor baru", async () => {
+	it("membuka halaman dengan filter semua tahun ajaran", async () => {
 		renderComponent();
 
 		await waitFor(() => {
 			expect(screen.getByText("Budi Santoso")).toBeTruthy();
 		});
 
-		const topButton = screen.getByText("Input / Koreksi Nilai");
-		fireEvent.click(topButton);
+		const yearSelect = screen.getByLabelText(/TAHUN AJARAN/i) as HTMLSelectElement;
+		expect(yearSelect.value).toBe("");
+		expect(screen.getByRole("option", { name: "Semua Tahun Ajaran" })).toBeTruthy();
+		expect(screen.getByRole("option", { name: "Kelas Informatika B" })).toBeTruthy();
+	});
+
+	it("mempertahankan input dan koreksi nilai pada baris siswa di dalam card ujian", async () => {
+		renderComponent();
+
+		await waitFor(() => {
+			expect(screen.getByText("Budi Santoso")).toBeTruthy();
+		});
+
+		const inputButton = screen.getAllByRole("button", { name: "Input nilai" })[0];
+		fireEvent.click(inputButton);
 
 		const dialog = screen.getByRole("dialog");
 		expect(within(dialog).getByText("Input Nilai Ujian Siswa")).toBeTruthy();
-
-		const examSelect = within(dialog).getByLabelText(/Mata Ujian/i);
-		fireEvent.change(examSelect, { target: { value: "exam-1" } });
-
-		const studentSelect = within(dialog).getByLabelText(
-			"Pilih Siswa Peserta Ujian",
-		);
-		fireEvent.change(studentSelect, { target: { value: "stu-3" } });
 
 		const preset90 = screen.getByRole("button", { name: "90" });
 		fireEvent.click(preset90);
@@ -455,10 +458,10 @@ describe("ExaminationScoresPage Component", () => {
 		fireEvent.click(submitBtn);
 
 		await waitFor(() => {
-			expect(createExaminationScoreApi).toHaveBeenCalledWith(
+				expect(createExaminationScoreApi).toHaveBeenCalledWith(
 				expect.objectContaining({
 					examinationId: "exam-1",
-					studentId: "stu-3",
+						studentId: "stu-3",
 					score: 90,
 				}),
 			);
@@ -472,7 +475,7 @@ describe("ExaminationScoresPage Component", () => {
 			expect(screen.getByText("Budi Santoso")).toBeTruthy();
 		});
 
-		const editButtons = screen.getAllByText("Edit Nilai");
+		const editButtons = screen.getAllByText("Edit nilai");
 		fireEvent.click(editButtons[0]);
 
 		expect(screen.getByText("Koreksi Nilai Ujian")).toBeTruthy();
@@ -509,7 +512,7 @@ describe("ExaminationScoresPage Component", () => {
 			expect(screen.getByText("Budi Santoso")).toBeTruthy();
 		});
 
-		const auditButtons = screen.getAllByTitle("Lihat Metadata Audit");
+		const auditButtons = screen.getAllByRole("button", { name: /Lihat audit nilai/ });
 		fireEvent.click(auditButtons[0]);
 
 		expect(screen.getByText("Audit Metadata Penilaian")).toBeTruthy();
@@ -525,34 +528,19 @@ describe("ExaminationScoresPage Component", () => {
 		fireEvent.click(closeBtns[0]);
 	});
 
-	it("tombol Input / Koreksi Nilai tetap dapat diklik meskipun daftar ujian kosong", async () => {
+	it("menampilkan empty state saat daftar ujian kosong", async () => {
 		vi.mocked(getExaminationsApi).mockResolvedValue([]);
 		vi.mocked(getAllExaminationScoresApi).mockResolvedValue([]);
 
 		renderComponent();
 
 		await waitFor(() => {
-			expect(
-				screen.getByText("Belum ada peserta atau nilai ujian"),
-			).toBeTruthy();
+			expect(screen.getByText("Belum ada ujian")).toBeTruthy();
 		});
-
-		const topButton = screen.getByRole("button", {
-			name: /Input \/ Koreksi Nilai/i,
-		}) as HTMLButtonElement;
-		expect(topButton.disabled).toBe(false);
-
-		fireEvent.click(topButton);
-
-		const dialog = screen.getByRole("dialog");
-		expect(
-			within(dialog).getByText(
-				/Belum ada mata ujian terdaftar untuk filter saat ini/i,
-			),
-		).toBeTruthy();
+		expect(screen.queryByText("Input / Koreksi Nilai")).toBeNull();
 	});
 
-	it("harus menampilkan nilai dalam format kartu berdasarkan setiap mata pelajaran (bukan tabel) dan mendukung collapse/expand", async () => {
+	it("menampilkan satu card per ujian dan mempertahankan collapse/expand daftar siswa", async () => {
 		const { container } = renderComponent();
 
 		await waitFor(() => {
@@ -563,37 +551,24 @@ describe("ExaminationScoresPage Component", () => {
 		// Pastikan tidak menggunakan elemen <table>
 		expect(container.querySelector("table")).toBeNull();
 
-		// Kartu Pemrograman Web berisi Budi, Siti, Ahmad dengan ringkasan progress 2 / 3 Dinilai (67%)
-		const webCard = screen.getByRole("region", {
-			name: "Kartu nilai mata pelajaran Pemrograman Web",
-		});
-		expect(within(webCard).getByText("Pemrograman Web")).toBeTruthy();
-		expect(within(webCard).getByText("3 Peserta")).toBeTruthy();
-		expect(within(webCard).getByText("2 / 3 Dinilai (67%)")).toBeTruthy();
+		expect(screen.getAllByRole("heading", { name: "Ujian Akhir Semester (UAS)" })).toHaveLength(1);
+		expect(screen.getAllByRole("heading", { name: "Kuis Teori Algoritma" })).toHaveLength(1);
+		expect(screen.getByText("Dinilai 2 dari 3")).toBeTruthy();
+		expect(screen.getByText("Dinilai 0 dari 1")).toBeTruthy();
+		const webCard = screen.getByText("Ujian Akhir Semester (UAS)").closest("article");
+		if (!webCard) throw new Error("Card ujian tidak ditemukan");
 		expect(within(webCard).getByText("Budi Santoso")).toBeTruthy();
 		expect(within(webCard).getByText("Siti Rahma")).toBeTruthy();
 		expect(within(webCard).getByText("Ahmad Dahlan")).toBeTruthy();
 		expect(within(webCard).queryByText("Dewi Lestari")).toBeNull();
-
-		// Kartu Struktur Data berisi Dewi Lestari dengan ringkasan progress 0 / 1 Dinilai (0%)
-		const sdCard = screen.getByRole("region", {
-			name: "Kartu nilai mata pelajaran Struktur Data",
-		});
-		expect(within(sdCard).getByText("Struktur Data")).toBeTruthy();
-		expect(within(sdCard).getByText("1 Peserta")).toBeTruthy();
-		expect(within(sdCard).getByText("0 / 1 Dinilai (0%)")).toBeTruthy();
-		expect(within(sdCard).getByText("Dewi Lestari")).toBeTruthy();
-		expect(within(sdCard).queryByText("Budi Santoso")).toBeNull();
-
-		// Uji toggle collapse/expand pada kartu Pemrograman Web
 		const collapseBtn = within(webCard).getByRole("button", {
-			name: "Sembunyikan daftar nilai Pemrograman Web",
+			name: "Sembunyikan daftar siswa Ujian Akhir Semester (UAS)",
 		});
 		fireEvent.click(collapseBtn);
 		expect(within(webCard).queryByText("Budi Santoso")).toBeNull();
 
 		const expandBtn = within(webCard).getByRole("button", {
-			name: "Tampilkan daftar nilai Pemrograman Web",
+			name: "Tampilkan daftar siswa Ujian Akhir Semester (UAS)",
 		});
 		fireEvent.click(expandBtn);
 		expect(within(webCard).getByText("Budi Santoso")).toBeTruthy();
