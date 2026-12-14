@@ -6,10 +6,8 @@ import {
 	FileText,
 	Paperclip,
 	Save,
-	Trash2,
-	Upload,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { ChangeEvent, ReactNode } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -31,9 +29,9 @@ import { ApiError } from "@/lib/api";
 import { openExaminationTaskFileApi } from "./api";
 import {
 	buildExaminationTaskPayload,
+	calculateTotalQuestionPoints,
 	examinationTaskDefaultValues,
 	examinationTaskFormSchema,
-	formatBytes,
 	splitExaminationDateTime,
 	validateTaskFile,
 	type ExaminationTaskFormValues,
@@ -103,7 +101,6 @@ export function ExaminationTaskFormPage({
 	const createMutation = useCreateExaminationTask(examinationId);
 	const updateMutation = useUpdateExaminationTask(examinationId);
 	const uploadMutation = useUploadExaminationTaskFile();
-	const fileInputRef = useRef<HTMLInputElement | null>(null);
 	const [attachedFile, setAttachedFile] = useState<ExaminationTaskFile | null>(null);
 	const [publishConfirmationOpen, setPublishConfirmationOpen] = useState(false);
 	const [discardConfirmationOpen, setDiscardConfirmationOpen] = useState(false);
@@ -127,6 +124,10 @@ export function ExaminationTaskFormPage({
 	const values = watch();
 	const isSaving = createMutation.isPending || updateMutation.isPending;
 	const assignmentTypes = taskTypesQuery.data ?? [];
+	const totalPoints = useMemo(
+		() => calculateTotalQuestionPoints(values.questions),
+		[values.questions],
+	);
 	const previewScheduledAt = useMemo(
 		() =>
 			values.scheduledDate && values.scheduledTime
@@ -147,7 +148,6 @@ export function ExaminationTaskFormPage({
 			scheduledDate: dateTime.date,
 			scheduledTime: dateTime.time,
 			durationMinutes: task.durationMinutes ?? undefined,
-			maximumScore: task.maximumScore ?? undefined,
 			isPublished: task.isPublished,
 			questions: task.questions.map((question) => ({
 				questionType: question.questionType,
@@ -155,7 +155,11 @@ export function ExaminationTaskFormPage({
 				description: question.description ?? "",
 				isRequired: question.isRequired,
 				allowOther: question.allowOther,
-				options: question.options.map((option) => ({ label: option.label })),
+				points: question.points ?? 0,
+				options: question.options.map((option) => ({
+					label: option.label,
+					isCorrect: Boolean(option.isCorrect),
+				})),
 			})) as ExaminationTaskFormValues["questions"],
 		});
 	}, [reset, taskQuery.data]);
@@ -186,7 +190,6 @@ export function ExaminationTaskFormPage({
 					fieldError.field === "scheduledDate" ||
 					fieldError.field === "scheduledTime" ||
 					fieldError.field === "durationMinutes" ||
-					fieldError.field === "maximumScore" ||
 					fieldError.field === "isPublished"
 				) {
 					setError(fieldError.field as never, { message: fieldError.message });
@@ -285,7 +288,24 @@ export function ExaminationTaskFormPage({
 					</div>
 					<form onSubmit={handleSubmit(save)} noValidate className="grid gap-5 lg:grid-cols-[minmax(0,768px)_280px] lg:items-start lg:justify-center">
 						<div className="space-y-5">
-						{activeTab === "questions" ? <QuestionBuilder control={control} register={register} setValue={setValue} errors={errors} /> : <>
+						{activeTab === "questions" ? (
+							<QuestionBuilder
+								control={control}
+								register={register}
+								setValue={setValue}
+								errors={errors}
+								attachedFile={attachedFile}
+								isUploadingFile={uploadMutation.isPending}
+								onFileChange={handleFileChange}
+								onRemoveFile={() => setAttachedFile(null)}
+								onOpenFile={(file) =>
+									void openExaminationTaskFileApi(file).catch((error) =>
+										toast.error(errorMessage(error)),
+									)
+								}
+							/>
+						) : (
+							<>
 							<FormCard className="overflow-hidden border-t-4 border-t-blue-600">
 								<input autoFocus id="task_form_title" aria-label="Judul tugas ujian" placeholder="Judul tugas ujian" {...register("title")} className={`w-full border-0 border-b bg-transparent px-0 py-2 text-2xl font-semibold text-slate-900 outline-none placeholder:text-slate-400 focus:border-blue-500 dark:text-white ${errors.title ? "border-rose-400" : "border-slate-200 dark:border-slate-700"}`} />
 								{errors.title && <p role="alert" className="mt-2 text-xs text-rose-600">{errors.title.message}</p>}
@@ -315,24 +335,12 @@ export function ExaminationTaskFormPage({
 							</FormCard>
 
 							<FormCard>
-								<h2 className="text-sm font-bold text-slate-900 dark:text-white">Penilaian</h2>
-								<p className="mt-1 text-xs text-slate-500">Nilai maksimum berada pada rentang 0 sampai 1000.</p>
-								<label className="mt-4 block max-w-xs text-xs font-medium">Nilai Maksimum<Input type="number" min="0" max="1000" step="0.01" {...register("maximumScore", { setValueAs: (value: string) => value === "" ? undefined : Number(value) })} className={`mt-1 ${inputClass}`} />{errors.maximumScore && <span role="alert" className="mt-1 block text-rose-600">{errors.maximumScore.message}</span>}</label>
-							</FormCard>
-
-							<FormCard>
-								<div className="flex items-center justify-between gap-3"><div><h2 className="text-sm font-bold text-slate-900 dark:text-white">Lampiran Soal</h2><p className="mt-1 text-xs text-slate-500">PDF, DOC/DOCX, XLS/XLSX, ZIP, PNG/JPG — maksimal 10 MB.</p></div><Upload className="size-5 text-blue-600" /></div>
-								<input ref={fileInputRef} id="task_form_file" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.zip,.png,.jpg,.jpeg" onChange={handleFileChange} className="hidden" />
-								{attachedFile ? <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-[#0c1322]"><button type="button" className="flex min-w-0 items-center gap-2 text-left" onClick={() => void openExaminationTaskFileApi(attachedFile).catch((error) => toast.error(errorMessage(error)))}><Paperclip className="size-4 shrink-0 text-blue-600" /><span className="truncate text-sm">{attachedFile.originalName} <small className="text-slate-500">({formatBytes(attachedFile.fileSize)})</small></span></button><span className="flex shrink-0 gap-2"><Button type="button" variant="outline" size="sm" disabled={uploadMutation.isPending} onClick={() => fileInputRef.current?.click()}>Ganti</Button><Button type="button" variant="outline" size="sm" aria-label="Hapus lampiran" onClick={() => setAttachedFile(null)}><Trash2 className="size-4 text-rose-600" /></Button></span></div> : <Button type="button" variant="outline" disabled={uploadMutation.isPending} onClick={() => fileInputRef.current?.click()} className="mt-4 w-full border-dashed">{uploadMutation.isPending ? "Mengunggah berkas..." : "Pilih Berkas Soal"}</Button>}
-							</FormCard>
-
-							<FormCard>
 								<div className="flex items-center justify-between gap-4"><div><h2 className="text-sm font-bold text-slate-900 dark:text-white">Status Publikasi</h2><p className="mt-1 text-xs text-slate-500">{values.isPublished ? "Terbit: tugas ditandai Terbit." : "Draf: tugas belum ditandai Terbit."}</p></div><Switch aria-label="Status publikasi" checked={values.isPublished} onCheckedChange={(checked) => setValue("isPublished", checked, { shouldDirty: true })} /></div>
 							</FormCard>
-						</>}
+						</>)}
 						</div>
 
-						<aside className="hidden lg:block lg:sticky lg:top-6 lg:self-start"><FormCard><h2 className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white"><FileText className="size-4 text-blue-600" /> Pratinjau</h2><div className="mt-4 space-y-3"><h3 className="text-lg font-semibold break-words">{values.title || "Judul tugas ujian"}</h3><p className="whitespace-pre-wrap text-xs text-slate-500">{values.instructions || "Instruksi atau deskripsi tugas belum diisi."}</p><div className="flex flex-wrap gap-2 text-xs"><span className="rounded-full bg-blue-50 px-2 py-1 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300">{assignmentTypes.find((type) => type.id === values.assignmentTypeId)?.name ?? "Tanpa jenis tugas"}</span><span className="rounded-full bg-slate-100 px-2 py-1 dark:bg-slate-800">{formatPreviewDate(previewScheduledAt)}</span></div><p className="text-xs text-slate-500">Durasi: {values.durationMinutes ?? "-"} menit</p><p className="text-xs text-slate-500">Nilai maksimum: {values.maximumScore ?? "-"}</p><p className="flex items-center gap-1 text-xs text-slate-500"><Paperclip className="size-3" /> {attachedFile?.originalName ?? "Tanpa lampiran"}</p><p className={`text-xs font-semibold ${values.isPublished ? "text-emerald-600" : "text-amber-600"}`}>{values.isPublished ? "Terbit" : "Draf"}</p></div></FormCard></aside>
+						<aside className="hidden lg:block lg:sticky lg:top-6 lg:self-start"><FormCard><h2 className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white"><FileText className="size-4 text-blue-600" /> Pratinjau</h2><div className="mt-4 space-y-3"><h3 className="text-lg font-semibold break-words">{values.title || "Judul tugas ujian"}</h3><p className="whitespace-pre-wrap text-xs text-slate-500">{values.instructions || "Instruksi atau deskripsi tugas belum diisi."}</p><div className="flex flex-wrap gap-2 text-xs"><span className="rounded-full bg-blue-50 px-2 py-1 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300">{assignmentTypes.find((type) => type.id === values.assignmentTypeId)?.name ?? "Tanpa jenis tugas"}</span><span className="rounded-full bg-slate-100 px-2 py-1 dark:bg-slate-800">{formatPreviewDate(previewScheduledAt)}</span></div><p className="text-xs text-slate-500">Durasi: {values.durationMinutes ?? "-"} menit</p><p className="text-xs text-slate-500">Total poin soal: {totalPoints}</p><p className="flex items-center gap-1 text-xs text-slate-500"><Paperclip className="size-3" /> {attachedFile?.originalName ?? "Tanpa lampiran"}</p><p className={`text-xs font-semibold ${values.isPublished ? "text-emerald-600" : "text-amber-600"}`}>{values.isPublished ? "Terbit" : "Draf"}</p></div></FormCard></aside>
 					</form>
 				</div>
 			</main>

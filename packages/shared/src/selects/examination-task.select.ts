@@ -72,6 +72,7 @@ export const examinationTaskSelect = {
       description: true,
       isRequired: true,
       allowOther: true,
+      points: true,
       sortOrder: true,
       options: {
         where: { deletedAt: null },
@@ -79,6 +80,7 @@ export const examinationTaskSelect = {
         select: {
           id: true,
           label: true,
+          isCorrect: true,
           sortOrder: true,
         },
       },
