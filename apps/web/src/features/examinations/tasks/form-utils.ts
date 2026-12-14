@@ -34,6 +34,7 @@ const questionOptionSchema = z.object({
 		.trim()
 		.min(1, "Label pilihan wajib diisi.")
 		.max(500, "Label pilihan maksimal 500 karakter."),
+	isCorrect: z.boolean().default(false),
 });
 
 const questionBaseSchema = {
@@ -47,6 +48,11 @@ const questionBaseSchema = {
 		.max(2000, "Deskripsi pertanyaan maksimal 2000 karakter.")
 		.optional(),
 	isRequired: z.boolean(),
+	points: z
+		.number()
+		.min(0, "Poin soal tidak boleh negatif.")
+		.max(1000, "Poin soal maksimal 1000.")
+		.default(0),
 };
 
 const choiceQuestionFormSchema = z
@@ -75,6 +81,17 @@ const choiceQuestionFormSchema = z
 				code: "custom",
 				path: ["options"],
 				message: "Minimal dua pilihan harus tersedia.",
+			});
+		}
+		if (
+			question.questionType === "multiple_choice" &&
+			question.options.filter((option) => option.isCorrect).length > 1
+		) {
+			context.addIssue({
+				code: "custom",
+				path: ["options"],
+				message:
+					"Soal pilihan ganda hanya dapat memiliki satu kunci jawaban.",
 			});
 		}
 	});
@@ -108,11 +125,6 @@ export const examinationTaskFormSchema = z
 			.min(1, "Durasi minimal 1 menit.")
 			.max(2147483647, "Durasi melebihi batas teknis.")
 			.optional(),
-		maximumScore: z
-			.number()
-			.min(0, "Nilai maksimum tidak boleh negatif.")
-			.max(1000, "Nilai maksimum tidak boleh lebih dari 1000.")
-			.optional(),
 		isPublished: z.boolean(),
 		questions: z
 			.array(examinationTaskQuestionFormSchema)
@@ -139,7 +151,6 @@ export const examinationTaskDefaultValues: ExaminationTaskFormValues = {
 	scheduledDate: "",
 	scheduledTime: "",
 	durationMinutes: undefined,
-	maximumScore: undefined,
 	isPublished: false,
 	questions: [],
 };
@@ -150,8 +161,20 @@ export const defaultQuestion = (): ExaminationTaskQuestion => ({
 	description: "",
 	isRequired: false,
 	allowOther: false,
-	options: [{ label: "Opsi 1" }, { label: "Opsi 2" }],
+	points: 0,
+	options: [
+		{ label: "Opsi 1", isCorrect: false },
+		{ label: "Opsi 2", isCorrect: false },
+	],
 });
+
+export function calculateTotalQuestionPoints(
+	questions: Array<{ points?: number | null | undefined }> | undefined,
+): number {
+	if (!questions || questions.length === 0) return 0;
+	const sum = questions.reduce((acc, q) => acc + (Number(q.points) || 0), 0);
+	return Math.round(sum * 100) / 100;
+}
 
 export function formatBytes(size: number | null | undefined): string {
 	if (!size || size <= 0) return "";
@@ -185,6 +208,11 @@ export function buildExaminationTaskPayload(
 			? combineExaminationDateTime(values.scheduledDate, values.scheduledTime)
 			: null;
 
+	const totalPoints =
+		includeQuestions && (values.questions?.length ?? 0) > 0
+			? calculateTotalQuestionPoints(values.questions)
+			: null;
+
 	const payload: ExaminationTaskInput = {
 		title: values.title.trim(),
 		examinationTypeId: values.examinationTypeId || null,
@@ -193,8 +221,7 @@ export function buildExaminationTaskPayload(
 		scheduledAt: scheduledAt ?? null,
 		durationMinutes:
 			values.durationMinutes !== undefined ? values.durationMinutes : null,
-		maximumScore:
-			values.maximumScore !== undefined ? values.maximumScore : null,
+		maximumScore: totalPoints,
 		isPublished: values.isPublished,
 	};
 	if (includeQuestions) {
@@ -204,9 +231,11 @@ export function buildExaminationTaskPayload(
 			description: question.description?.trim() || null,
 			isRequired: question.isRequired,
 			allowOther: question.allowOther,
+			points: Number(question.points ?? 0),
 			options: question.options.map(
 				(option): ExaminationTaskQuestionOption => ({
 					label: option.label.trim(),
+					isCorrect: Boolean(option.isCorrect),
 				}),
 			),
 		}));

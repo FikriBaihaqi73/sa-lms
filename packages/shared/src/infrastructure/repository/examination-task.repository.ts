@@ -16,6 +16,7 @@ import {
 
 export interface ExaminationTaskQuestionOptionInput {
   label: string;
+  isCorrect?: boolean | undefined;
 }
 
 export interface ExaminationTaskQuestionInput {
@@ -24,6 +25,7 @@ export interface ExaminationTaskQuestionInput {
   description?: string | null | undefined;
   isRequired?: boolean | undefined;
   allowOther?: boolean | undefined;
+  points?: number | undefined;
   options?: ExaminationTaskQuestionOptionInput[] | undefined;
 }
 
@@ -171,10 +173,23 @@ export class ExaminationTaskRepository {
   }
 
   async create(data: CreateExaminationTaskInput): Promise<ExaminationTask> {
+    const resolvedMaximumScore =
+      data.maximumScore !== undefined
+        ? data.maximumScore
+        : data.questions !== undefined
+          ? data.questions.length > 0
+            ? data.questions.reduce((sum, q) => sum + (q.points ?? 0), 0)
+            : null
+          : undefined;
     const result = await this.prisma.$transaction(async (transaction) => {
       const task = await transaction.examinationTasks.create({
         data: {
-          ...this.taskCreateData(data),
+          ...this.taskCreateData({
+            ...data,
+            ...(resolvedMaximumScore !== undefined && {
+              maximumScore: resolvedMaximumScore,
+            }),
+          }),
           ...(data.questions !== undefined && {
             questions: {
               create: data.questions.map((question, index) =>
@@ -206,10 +221,23 @@ export class ExaminationTaskRepository {
     institutionId: string,
     data: UpdateExaminationTaskInput,
   ): Promise<ExaminationTask> {
+    const resolvedMaximumScore =
+      data.maximumScore !== undefined
+        ? data.maximumScore
+        : data.questions !== undefined
+          ? data.questions.length > 0
+            ? data.questions.reduce((sum, q) => sum + (q.points ?? 0), 0)
+            : null
+          : undefined;
     const result = await this.prisma.$transaction(async (transaction) => {
       await transaction.examinationTasks.update({
         where: this.activeRecord(id, institutionId),
-        data: this.taskUpdateData(data),
+        data: this.taskUpdateData({
+          ...data,
+          ...(resolvedMaximumScore !== undefined && {
+            maximumScore: resolvedMaximumScore,
+          }),
+        }),
       });
 
       if (data.questions !== undefined) {
@@ -296,6 +324,10 @@ export class ExaminationTaskRepository {
               task.file.fileSize == null ? null : Number(task.file.fileSize),
           }
         : null,
+      questions: (task.questions ?? []).map((question) => ({
+        ...question,
+        points: Number(question.points ?? 0),
+      })),
     };
   }
 
@@ -394,11 +426,13 @@ export class ExaminationTaskRepository {
       }),
       isRequired: question.isRequired ?? false,
       allowOther: question.allowOther ?? false,
+      points: question.points ?? 0,
       sortOrder,
       ...(question.options !== undefined && {
         options: {
           create: question.options.map((option, optionSortOrder) => ({
             label: option.label,
+            isCorrect: option.isCorrect ?? false,
             sortOrder: optionSortOrder,
           })),
         },

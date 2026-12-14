@@ -14,6 +14,7 @@ import {
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { ResponseHelper } from "@repo/shared/http/response";
 import {
+  AutoGradeExaminationTaskDto,
   CreateExaminationTaskDto,
   ExaminationTaskQueryDto,
   ToggleExaminationTaskPublishDto,
@@ -122,6 +123,23 @@ export class ExaminationTaskController {
       data.isPublished
         ? "Tugas ujian berhasil dipublikasikan."
         : "Tugas ujian berhasil dikembalikan ke Draft.",
+    );
+  }
+
+  @Post(":taskId/auto-grade")
+  @ApiOperation({
+    summary:
+      "Menghitung nilai otomatis tugas ujian berdasarkan kunci jawaban dan poin setiap soal",
+  })
+  async autoGrade(
+    @Req() request: AuthenticatedRequest,
+    @Param("examinationId", ParseUUIDPipe) examinationId: string,
+    @Param("taskId", ParseUUIDPipe) taskId: string,
+    @Body(new ZodValidationPipe()) data: AutoGradeExaminationTaskDto,
+  ) {
+    return ResponseHelper.success(
+      await this.service.autoGrade(examinationId, taskId, data, request.user),
+      "Penilaian otomatis tugas ujian berhasil dihitung.",
     );
   }
 

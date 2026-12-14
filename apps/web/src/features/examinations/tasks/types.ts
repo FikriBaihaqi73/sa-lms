@@ -17,6 +17,7 @@ export type ExaminationTaskQuestionType =
 export interface ExaminationTaskQuestionOption {
 	id?: string;
 	label: string;
+	isCorrect?: boolean;
 	sortOrder?: number;
 }
 
@@ -27,6 +28,7 @@ export interface ExaminationTaskQuestion {
 	description?: string | null;
 	isRequired: boolean;
 	allowOther: boolean;
+	points?: number;
 	sortOrder?: number;
 	options: ExaminationTaskQuestionOption[];
 }

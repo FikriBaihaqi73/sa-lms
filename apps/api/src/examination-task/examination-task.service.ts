@@ -10,9 +10,14 @@ import {
   type ExaminationTaskSearchInput,
 } from "@repo/shared/infrastructure/repository/examination-task.repository";
 import type {
+  AutoGradeExaminationTaskDto,
   CreateExaminationTaskDto,
   UpdateExaminationTaskDto,
 } from "@repo/shared/schemas/examination-task.schema";
+import {
+  type ExaminationTaskAutoGradeResult,
+  gradeExaminationTask,
+} from "@repo/shared/services/examination-task-grader";
 import { PrismaService } from "../prisma/prisma.service";
 
 interface AuthenticatedUser {
@@ -181,6 +186,63 @@ export class ExaminationTaskService {
     );
     if (!current) throw new NotFoundException("Tugas ujian tidak ditemukan.");
     return this.repository.softDelete(taskId, institutionId, user.sub);
+  }
+
+  async autoGrade(
+    examinationId: string,
+    taskId: string,
+    data: AutoGradeExaminationTaskDto,
+    user: AuthenticatedUser,
+  ): Promise<
+    ExaminationTaskAutoGradeResult & { taskId: string; examinationId: string }
+  > {
+    const institutionId = await this.institutionIdFor(user.sub);
+    const task = await this.repository.findById(
+      taskId,
+      institutionId,
+      examinationId,
+    );
+    if (!task) throw new NotFoundException("Tugas ujian tidak ditemukan.");
+
+    const result = gradeExaminationTask(task.questions, data.answers);
+
+    if (data.studentId) {
+      const student = await this.prisma.client.student.findFirst({
+        where: { id: data.studentId, deletedAt: null },
+        select: { id: true },
+      });
+      if (!student) {
+        throw new NotFoundException("Siswa tidak ditemukan.");
+      }
+      await this.prisma.client.examinationScores.upsert({
+        where: {
+          examinationId_studentId: {
+            examinationId,
+            studentId: data.studentId,
+          },
+        },
+        update: {
+          score: result.earnedPoints,
+          gradedBy: user.sub,
+          gradedAt: new Date(),
+          notes: "Penilaian otomatis berdasarkan kunci jawaban",
+        },
+        create: {
+          examinationId,
+          studentId: data.studentId,
+          score: result.earnedPoints,
+          gradedBy: user.sub,
+          gradedAt: new Date(),
+          notes: "Penilaian otomatis berdasarkan kunci jawaban",
+        },
+      });
+    }
+
+    return {
+      taskId: task.id,
+      examinationId,
+      ...result,
+    };
   }
 
   private async institutionIdFor(userId: string): Promise<string> {

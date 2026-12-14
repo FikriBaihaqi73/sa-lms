@@ -1,33 +1,34 @@
-import { useState } from "react";
+import { ArrowDown, ArrowUp, Paperclip, Trash2, Upload, X } from "lucide-react";
+import { useRef, type ChangeEvent } from "react";
 import {
+	useFieldArray,
+	useWatch,
 	type Control,
 	type FieldErrors,
 	type UseFormRegister,
 	type UseFormSetValue,
-	useFieldArray,
-	useWatch,
 } from "react-hook-form";
-import {
-	AlertDialog,
-	AlertDialogAction,
-	AlertDialogCancel,
-	AlertDialogContent,
-	AlertDialogDescription,
-	AlertDialogFooter,
-	AlertDialogHeader,
-	AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { defaultQuestion, type ExaminationTaskFormValues } from "./form-utils";
-import type { ExaminationTaskQuestionType } from "./types";
+import {
+	calculateTotalQuestionPoints,
+	defaultQuestion,
+	formatBytes,
+	type ExaminationTaskFormValues,
+} from "./form-utils";
+import type { ExaminationTaskFile, ExaminationTaskQuestionType } from "./types";
 
 interface QuestionBuilderProps {
 	control: Control<ExaminationTaskFormValues>;
 	register: UseFormRegister<ExaminationTaskFormValues>;
 	setValue: UseFormSetValue<ExaminationTaskFormValues>;
 	errors: FieldErrors<ExaminationTaskFormValues>;
+	attachedFile?: ExaminationTaskFile | null;
+	isUploadingFile?: boolean;
+	onFileChange?: (event: ChangeEvent<HTMLInputElement>) => void;
+	onRemoveFile?: () => void;
+	onOpenFile?: (file: ExaminationTaskFile) => void;
 }
 
 const typeLabels: Record<ExaminationTaskQuestionType, string> = {
@@ -48,7 +49,7 @@ function QuestionCard({
 	onMove,
 	isFirst,
 	isLast,
-}: QuestionBuilderProps & {
+}: Pick<QuestionBuilderProps, "control" | "register" | "setValue" | "errors"> & {
 	index: number;
 	onDuplicate: () => void;
 	onDelete: () => void;
@@ -57,11 +58,10 @@ function QuestionCard({
 	isLast: boolean;
 }) {
 	const question = useWatch({ control, name: `questions.${index}` });
-	const {
-		fields: optionFields,
-		append,
-		remove,
-	} = useFieldArray({ control, name: `questions.${index}.options` });
+	const { fields: optionFields, append, remove } = useFieldArray({
+		control,
+		name: `questions.${index}.options`,
+	});
 	const questionErrors = errors.questions?.[index];
 	const isChoice =
 		question?.questionType === "multiple_choice" ||
@@ -81,10 +81,47 @@ function QuestionCard({
 		} else if (optionFields.length < 2) {
 			setValue(
 				`questions.${index}.options`,
-				[{ label: "Opsi 1" }, { label: "Opsi 2" }],
+				[
+					{ label: "Opsi 1", isCorrect: false },
+					{ label: "Opsi 2", isCorrect: false },
+				],
 				{ shouldDirty: true, shouldValidate: true },
 			);
+		} else if (nextType === "multiple_choice") {
+			const currentOptions = question?.options ?? [];
+			let foundCorrect = false;
+			const normalized = currentOptions.map((opt) => {
+				if (opt.isCorrect && !foundCorrect) {
+					foundCorrect = true;
+					return opt;
+				}
+				return { ...opt, isCorrect: false };
+			});
+			setValue(`questions.${index}.options`, normalized, {
+				shouldDirty: true,
+				shouldValidate: true,
+			});
 		}
+	};
+
+	const toggleAnswerKey = (optionIndex: number) => {
+		const currentOptions = question?.options ?? [];
+		if (question?.questionType === "multiple_choice") {
+			const alreadySelected = Boolean(currentOptions[optionIndex]?.isCorrect);
+			currentOptions.forEach((_, idx) => {
+				setValue(
+					`questions.${index}.options.${idx}.isCorrect`,
+					alreadySelected ? false : idx === optionIndex,
+					{ shouldDirty: true, shouldValidate: true },
+				);
+			});
+			return;
+		}
+		const current = Boolean(currentOptions[optionIndex]?.isCorrect);
+		setValue(`questions.${index}.options.${optionIndex}.isCorrect`, !current, {
+			shouldDirty: true,
+			shouldValidate: true,
+		});
 	};
 
 	return (
@@ -98,7 +135,7 @@ function QuestionCard({
 						Pertanyaan {index + 1}
 					</p>
 					<p className="mt-1 text-xs text-slate-500">
-						Susun pertanyaan, opsi, dan aturan jawabannya.
+						Susun pertanyaan, bobot poin, opsi, dan kunci jawabannya.
 					</p>
 				</div>
 				<div className="flex flex-wrap gap-1">
@@ -110,7 +147,7 @@ function QuestionCard({
 						disabled={isFirst}
 						aria-label={`Pindahkan pertanyaan ${index + 1} ke atas`}
 					>
-						↑
+						<ArrowUp className="size-3.5" />
 					</Button>
 					<Button
 						type="button"
@@ -120,14 +157,9 @@ function QuestionCard({
 						disabled={isLast}
 						aria-label={`Pindahkan pertanyaan ${index + 1} ke bawah`}
 					>
-						↓
+						<ArrowDown className="size-3.5" />
 					</Button>
-					<Button
-						type="button"
-						size="sm"
-						variant="outline"
-						onClick={onDuplicate}
-					>
+					<Button type="button" size="sm" variant="outline" onClick={onDuplicate}>
 						Duplikasi
 					</Button>
 					<Button
@@ -141,6 +173,7 @@ function QuestionCard({
 					</Button>
 				</div>
 			</div>
+
 			<Input
 				aria-label={`Pertanyaan ${index + 1}`}
 				placeholder="Pertanyaan"
@@ -152,6 +185,7 @@ function QuestionCard({
 					{questionErrors.prompt.message}
 				</p>
 			)}
+
 			<textarea
 				aria-label={`Deskripsi pertanyaan ${index + 1}`}
 				placeholder="Deskripsi (opsional)"
@@ -164,7 +198,7 @@ function QuestionCard({
 				</p>
 			)}
 
-			<div className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,220px)_1fr] sm:items-end">
+			<div className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,220px)_140px_1fr] sm:items-end">
 				<label className="text-xs font-medium">
 					Tipe soal
 					<select
@@ -182,12 +216,29 @@ function QuestionCard({
 						))}
 					</select>
 				</label>
-				<label
-					htmlFor={`required-${index}`}
-					className="flex items-center gap-2 text-xs font-medium"
-				>
+
+				<label className="text-xs font-medium">
+					Poin soal
+					<Input
+						type="number"
+						min={0}
+						max={1000}
+						step="0.5"
+						aria-label={`Poin pertanyaan ${index + 1}`}
+						{...register(`questions.${index}.points`, {
+							setValueAs: (value: string) => (value === "" ? 0 : Number(value)),
+						})}
+						className="mt-1 h-10 rounded-xl border-slate-200 bg-slate-50 text-sm dark:border-slate-700 dark:bg-[#0c1322]"
+					/>
+					{questionErrors?.points && (
+						<span role="alert" className="mt-1 block text-xs text-rose-600">
+							{questionErrors.points.message}
+						</span>
+					)}
+				</label>
+
+				<label className="flex h-10 items-center gap-2 text-xs font-medium">
 					<Switch
-						id={`required-${index}`}
 						aria-label={`Wajib dijawab pertanyaan ${index + 1}`}
 						checked={question?.isRequired ?? false}
 						onCheckedChange={(checked) =>
@@ -195,36 +246,68 @@ function QuestionCard({
 								shouldDirty: true,
 							})
 						}
-					/>{" "}
+					/>
 					Wajib dijawab
 				</label>
 			</div>
 
 			{isChoice ? (
 				<div className="mt-4 space-y-2">
-					<p className="text-xs font-semibold">Pilihan jawaban</p>
-					{optionFields.map((field, optionIndex) => (
-						<div key={field.id} className="flex items-center gap-2">
-							<span className="w-5 text-center text-slate-400">
-								{question?.questionType === "checkbox" ? "□" : "○"}
-							</span>
-							<Input
-								aria-label={`Pilihan ${optionIndex + 1} pertanyaan ${index + 1}`}
-								{...register(`questions.${index}.options.${optionIndex}.label`)}
-								className="h-9 rounded-lg"
-							/>
-							<Button
-								type="button"
-								variant="ghost"
-								size="sm"
-								aria-label={`Hapus pilihan ${optionIndex + 1}`}
-								onClick={() => remove(optionIndex)}
-								disabled={optionFields.length <= 1}
+					<div className="flex items-center justify-between gap-2">
+						<p className="text-xs font-semibold">Pilihan jawaban &amp; kunci jawaban</p>
+						<p className="text-[11px] text-slate-500">
+							{question?.questionType === "multiple_choice"
+								? "Pilih 1 kunci jawaban benar"
+								: "Pilih satu atau lebih kunci jawaban benar"}
+						</p>
+					</div>
+					{optionFields.map((field, optionIndex) => {
+						const isCorrect = Boolean(question?.options?.[optionIndex]?.isCorrect);
+						return (
+							<div
+								key={field.id}
+								className={`flex items-center gap-2 rounded-xl border px-2.5 py-1.5 transition-colors ${
+									isCorrect
+										? "border-emerald-300 bg-emerald-50/70 dark:border-emerald-700/70 dark:bg-emerald-950/30"
+										: "border-transparent"
+								}`}
 							>
-								×
-							</Button>
-						</div>
-					))}
+								<input
+									type={question?.questionType === "checkbox" ? "checkbox" : "radio"}
+									name={
+										question?.questionType === "checkbox"
+											? undefined
+											: `answer-key-${index}`
+									}
+									aria-label={`Kunci jawaban pilihan ${optionIndex + 1} pertanyaan ${index + 1}`}
+									title="Tandai sebagai kunci jawaban"
+									checked={isCorrect}
+									onChange={() => toggleAnswerKey(optionIndex)}
+									className="size-4 shrink-0 cursor-pointer accent-emerald-600"
+								/>
+								<Input
+									aria-label={`Pilihan ${optionIndex + 1} pertanyaan ${index + 1}`}
+									{...register(`questions.${index}.options.${optionIndex}.label`)}
+									className="h-9 rounded-lg"
+								/>
+								{isCorrect && (
+									<span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-300">
+										Kunci
+									</span>
+								)}
+								<Button
+									type="button"
+									variant="ghost"
+									size="sm"
+									aria-label={`Hapus pilihan ${optionIndex + 1}`}
+									onClick={() => remove(optionIndex)}
+									disabled={optionFields.length <= 1}
+								>
+									<X className="size-3.5" />
+								</Button>
+							</div>
+						);
+					})}
 					{questionErrors?.options && (
 						<p role="alert" className="text-xs text-rose-600">
 							{typeof questionErrors.options.message === "string"
@@ -232,36 +315,39 @@ function QuestionCard({
 								: "Periksa pilihan jawaban."}
 						</p>
 					)}
-					<Button
-						type="button"
-						variant="outline"
-						size="sm"
-						onClick={() => append({ label: `Opsi ${optionFields.length + 1}` })}
-						disabled={optionFields.length >= 20}
-					>
-						Tambah opsi
-					</Button>
-					<label
-						htmlFor={`other-${index}`}
-						className="flex items-center gap-2 text-xs"
-					>
-						<Switch
-							id={`other-${index}`}
-							aria-label={`Izinkan Lainnya pertanyaan ${index + 1}`}
-							checked={question?.allowOther ?? false}
-							onCheckedChange={(checked) =>
-								setValue(`questions.${index}.allowOther`, checked, {
-									shouldDirty: true,
-									shouldValidate: true,
+					<div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+						<Button
+							type="button"
+							variant="outline"
+							size="sm"
+							onClick={() =>
+								append({
+									label: `Opsi ${optionFields.length + 1}`,
+									isCorrect: false,
 								})
 							}
-						/>{" "}
-						Izinkan “Lainnya”
-					</label>
+							disabled={optionFields.length >= 20}
+						>
+							Tambah opsi
+						</Button>
+						<label className="flex items-center gap-2 text-xs">
+							<Switch
+								aria-label={`Izinkan Lainnya pertanyaan ${index + 1}`}
+								checked={question?.allowOther ?? false}
+								onCheckedChange={(checked) =>
+									setValue(`questions.${index}.allowOther`, checked, {
+										shouldDirty: true,
+										shouldValidate: true,
+									})
+								}
+							/>
+							Izinkan “Lainnya”
+						</label>
+					</div>
 				</div>
 			) : (
 				<div className="mt-4 rounded-xl border border-dashed border-slate-300 p-3 text-xs text-slate-500 dark:border-slate-700">
-					Siswa akan mengisi jawaban berbasis teks.
+					Siswa akan mengisi jawaban berbasis teks (dinilai manual oleh pengajar).
 				</div>
 			)}
 		</article>
@@ -273,35 +359,50 @@ export function QuestionBuilder({
 	register,
 	setValue,
 	errors,
+	attachedFile = null,
+	isUploadingFile = false,
+	onFileChange,
+	onRemoveFile,
+	onOpenFile,
 }: QuestionBuilderProps) {
+	const fileInputRef = useRef<HTMLInputElement | null>(null);
 	const { fields, append, remove, move, insert } = useFieldArray({
 		control,
 		name: "questions",
 	});
 	const questions = useWatch({ control, name: "questions" });
-	const insertQuestion = insert as unknown as (
-		index: number,
-		value: never,
-	) => void;
+	const totalPoints = calculateTotalQuestionPoints(questions);
+	const insertQuestion = insert as unknown as (index: number, value: never) => void;
 	const appendQuestion = append as unknown as (value: never) => void;
-	const [pendingDelete, setPendingDelete] = useState<number | null>(null);
+
 	const removeQuestion = (index: number) => {
 		const question = questions?.[index];
 		const hasContent = Boolean(
 			question?.prompt?.trim() ||
-				question?.description?.trim() ||
 				question?.options?.some((option) => option.label.trim()),
 		);
-		if (hasContent) return setPendingDelete(index);
+		if (
+			hasContent &&
+			typeof window !== "undefined" &&
+			!window.confirm("Hapus pertanyaan ini?")
+		) {
+			return;
+		}
 		remove(index);
 	};
+
 	return (
-		<section className="space-y-4" aria-label="Pembuat soal">
+		<div className="space-y-4" aria-label="Pembuat soal">
 			<div className="sticky top-3 z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-200/80 bg-slate-50/95 p-3 shadow-md backdrop-blur dark:border-blue-900/70 dark:bg-[#0e1728]/95">
 				<div>
-					<h2 className="text-sm font-bold">Soal</h2>
+					<div className="flex flex-wrap items-center gap-2">
+						<h2 className="text-sm font-bold">Soal</h2>
+						<span className="rounded-full bg-blue-100 px-2.5 py-0.5 text-[11px] font-semibold text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
+							Total Poin: {totalPoints}
+						</span>
+					</div>
 					<p className="mt-1 text-xs text-slate-500">
-						Tambahkan sampai 100 soal. Urutan dapat diubah dengan tombol panah.
+						Tambahkan sampai 100 soal atau unggah file soal. Urutan dapat diubah dengan tombol panah.
 					</p>
 				</div>
 				<Button
@@ -312,9 +413,84 @@ export function QuestionBuilder({
 					Tambah soal
 				</Button>
 			</div>
+
+			{onFileChange && (
+				<section
+					aria-label="Unggah file soal"
+					className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800/80 dark:bg-[#111927]"
+				>
+					<div className="flex items-center justify-between gap-3">
+						<div>
+							<h3 className="text-sm font-bold text-slate-900 dark:text-white">
+								Unggah File Soal
+							</h3>
+							<p className="mt-1 text-xs text-slate-500">
+								PDF, DOC/DOCX, XLS/XLSX, ZIP, PNG/JPG — maksimal 10 MB.
+							</p>
+						</div>
+						<Upload className="size-5 text-blue-600" />
+					</div>
+					<input
+						ref={fileInputRef}
+						id="task_form_file"
+						type="file"
+						accept=".pdf,.doc,.docx,.xls,.xlsx,.zip,.png,.jpg,.jpeg"
+						onChange={onFileChange}
+						className="hidden"
+					/>
+					{attachedFile ? (
+						<div className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-[#0c1322]">
+							<button
+								type="button"
+								className="flex min-w-0 items-center gap-2 text-left"
+								onClick={() => onOpenFile?.(attachedFile)}
+							>
+								<Paperclip className="size-4 shrink-0 text-blue-600" />
+								<span className="truncate text-sm">
+									{attachedFile.originalName}{" "}
+									<small className="text-slate-500">
+										({formatBytes(attachedFile.fileSize)})
+									</small>
+								</span>
+							</button>
+							<span className="flex shrink-0 gap-2">
+								<Button
+									type="button"
+									variant="outline"
+									size="sm"
+									disabled={isUploadingFile}
+									onClick={() => fileInputRef.current?.click()}
+								>
+									Ganti
+								</Button>
+								<Button
+									type="button"
+									variant="outline"
+									size="sm"
+									aria-label="Hapus lampiran"
+									onClick={() => onRemoveFile?.()}
+								>
+									<Trash2 className="size-4 text-rose-600" />
+								</Button>
+							</span>
+						</div>
+					) : (
+						<Button
+							type="button"
+							variant="outline"
+							disabled={isUploadingFile}
+							onClick={() => fileInputRef.current?.click()}
+							className="mt-4 w-full border-dashed"
+						>
+							{isUploadingFile ? "Mengunggah berkas..." : "Pilih Berkas Soal"}
+						</Button>
+					)}
+				</section>
+			)}
+
 			{fields.length === 0 ? (
 				<div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500 dark:border-slate-700 dark:bg-[#111927]">
-					Belum ada soal. Tambahkan soal pertama untuk memulai.
+					Belum ada soal. Tambahkan soal pertama atau unggah file soal untuk memulai.
 				</div>
 			) : (
 				fields.map((field, index) => (
@@ -345,33 +521,6 @@ export function QuestionBuilder({
 					{fields.length} soal tersimpan
 				</p>
 			) : null}
-			<AlertDialog
-				open={pendingDelete !== null}
-				onOpenChange={(open) => {
-					if (!open) setPendingDelete(null);
-				}}
-			>
-				<AlertDialogContent className="w-[calc(100%-2rem)] rounded-2xl">
-					<AlertDialogHeader>
-						<AlertDialogTitle>Hapus pertanyaan ini?</AlertDialogTitle>
-						<AlertDialogDescription>
-							Pertanyaan dan semua pilihan jawabannya akan dihapus dari tugas
-							ujian.
-						</AlertDialogDescription>
-					</AlertDialogHeader>
-					<AlertDialogFooter>
-						<AlertDialogCancel>Batal</AlertDialogCancel>
-						<AlertDialogAction
-							className="bg-rose-600 text-white hover:bg-rose-700"
-							onClick={() => {
-								if (pendingDelete !== null) remove(pendingDelete);
-							}}
-						>
-							Hapus pertanyaan
-						</AlertDialogAction>
-					</AlertDialogFooter>
-				</AlertDialogContent>
-			</AlertDialog>
-		</section>
+		</div>
 	);
 }
