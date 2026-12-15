@@ -17,6 +17,7 @@ import { classroomsRoute } from "./routes/_settings/classrooms/index";
 import { departmentsRoute } from "./routes/_settings/departments/index";
 import { employmentStatusesRoute } from "./routes/_settings/employment-statuses/index";
 import { examinationScoresRoute } from "./routes/_settings/examination-scores/index";
+import { examinationScoreParticipantsRoute } from "./routes/_settings/examination-scores/$examinationId";
 import { examinationTypesRoute } from "./routes/_settings/examination-types/index";
 import { examinationTasksRoute } from "./routes/_settings/examinations/$examinationId/tasks";
 import { examinationTaskEditRoute } from "./routes/_settings/examinations/$examinationId/tasks/$taskId/edit";
@@ -98,6 +99,7 @@ const settingsTree = settingsRoute.addChildren([
 	examinationTaskCreateRoute,
 	examinationTaskEditRoute,
 	examinationScoresRoute,
+	examinationScoreParticipantsRoute,
 	subjectsRoute,
 	classroomsRoute,
 	studyPlansRoute,
