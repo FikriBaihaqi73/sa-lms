@@ -4,6 +4,7 @@ import {
 	CheckCircle2,
 	ChevronLeft,
 	ChevronRight,
+	ClipboardCheck,
 	ClipboardList,
 	Edit2,
 	FileEdit,
@@ -124,6 +125,13 @@ export function ExaminationTasksPage({
 	const openEditPage = (taskId: string) => {
 		void navigate({
 			to: "/examinations/$examinationId/tasks/$taskId/edit",
+			params: { examinationId, taskId },
+		});
+	};
+
+	const openSubmissionsPage = (taskId: string) => {
+		void navigate({
+			to: "/examinations/$examinationId/tasks/$taskId/submissions",
 			params: { examinationId, taskId },
 		});
 	};
@@ -543,6 +551,15 @@ export function ExaminationTasksPage({
 												</div>
 											</td>
 											<td className="px-4 py-3 text-right whitespace-nowrap">
+												<Button
+													variant="outline"
+													size="sm"
+													onClick={() => openSubmissionsPage(row.id)}
+													className="mr-2 h-8 rounded-lg border-blue-200 bg-blue-50/70 px-2.5 text-xs text-blue-700 hover:bg-blue-100 dark:border-blue-500/30 dark:bg-blue-950/30 dark:text-blue-300 dark:hover:bg-blue-950/50"
+												>
+													<ClipboardCheck className="size-3.5" />
+													Penilaian
+												</Button>
 												<Button
 													variant="outline"
 													size="sm"
