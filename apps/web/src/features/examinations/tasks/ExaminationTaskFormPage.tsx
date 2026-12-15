@@ -267,7 +267,7 @@ export function ExaminationTaskFormPage({
 
 	return (
 		<>
-			<main className="min-h-[calc(100vh-4rem)] bg-[#f5f5f4] p-4 pb-28 text-slate-800 dark:bg-[#0e141f] dark:text-slate-100 sm:p-6 sm:pb-28">
+			<main className="min-h-[calc(100vh-4rem)] bg-[#f5f5f4] p-4 pb-44 text-slate-800 dark:bg-[#0e141f] dark:text-slate-100 sm:p-6 sm:pb-28">
 				<div className="mx-auto max-w-6xl">
 					<header className="mb-5 flex flex-wrap items-center justify-between gap-3">
 						<div>
@@ -332,7 +332,7 @@ export function ExaminationTaskFormPage({
 						</>}
 						</div>
 
-						<aside className="hidden lg:block lg:sticky lg:top-6 lg:self-start"><FormCard><h2 className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white"><FileText className="size-4 text-blue-600" /> Pratinjau</h2><div className="mt-4 space-y-3"><h3 className="text-lg font-semibold break-words">{values.title || "Judul tugas ujian"}</h3><p className="whitespace-pre-wrap text-xs text-slate-500">{values.instructions || "Instruksi atau deskripsi tugas belum diisi."}</p><div className="flex flex-wrap gap-2 text-xs"><span className="rounded-full bg-blue-50 px-2 py-1 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300">{assignmentTypes.find((type) => type.id === values.assignmentTypeId)?.name ?? "Tanpa jenis tugas"}</span><span className="rounded-full bg-slate-100 px-2 py-1 dark:bg-slate-800">{formatPreviewDate(previewScheduledAt)}</span></div><p className="text-xs text-slate-500">Durasi: {values.durationMinutes ?? "-"} menit</p><p className="text-xs text-slate-500">Nilai maksimum: {values.maximumScore ?? "-"}</p><p className="flex items-center gap-1 text-xs text-slate-500"><Paperclip className="size-3" /> {attachedFile?.originalName ?? "Tanpa lampiran"}</p><p className={`text-xs font-semibold ${values.isPublished ? "text-emerald-600" : "text-amber-600"}`}>{values.isPublished ? "Terbit" : "Draf"}</p></div></FormCard></aside>
+						<aside className="hidden lg:block lg:sticky lg:top-6 lg:self-start"><FormCard><h2 className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white"><FileText className="size-4 text-blue-600" /> Pratinjau</h2><div className="mt-4 space-y-3"><h3 className="text-lg font-semibold wrap-break-word">{values.title || "Judul tugas ujian"}</h3><p className="whitespace-pre-wrap text-xs text-slate-500">{values.instructions || "Instruksi atau deskripsi tugas belum diisi."}</p><div className="flex flex-wrap gap-2 text-xs"><span className="rounded-full bg-blue-50 px-2 py-1 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300">{assignmentTypes.find((type) => type.id === values.assignmentTypeId)?.name ?? "Tanpa jenis tugas"}</span><span className="rounded-full bg-slate-100 px-2 py-1 dark:bg-slate-800">{formatPreviewDate(previewScheduledAt)}</span></div><p className="text-xs text-slate-500">Durasi: {values.durationMinutes ?? "-"} menit</p><p className="text-xs text-slate-500">Nilai maksimum: {values.maximumScore ?? "-"}</p><p className="flex items-center gap-1 text-xs text-slate-500"><Paperclip className="size-3" /> {attachedFile?.originalName ?? "Tanpa lampiran"}</p><p className={`text-xs font-semibold ${values.isPublished ? "text-emerald-600" : "text-amber-600"}`}>{values.isPublished ? "Terbit" : "Draf"}</p></div></FormCard></aside>
 					</form>
 				</div>
 			</main>
