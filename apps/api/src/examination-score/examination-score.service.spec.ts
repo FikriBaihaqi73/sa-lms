@@ -1,9 +1,10 @@
-import { ConflictException, NotFoundException } from "@nestjs/common";
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from "@nestjs/common";
 import { ExaminationScoreRepository } from "@repo/shared/infrastructure/repository/examination-score.repository";
-import type {
-  CreateExaminationScoreDto,
-  UpdateExaminationScoreDto,
-} from "@repo/shared/schemas/examination-score.schema";
 import type { PrismaService } from "../prisma/prisma.service";
 import { ExaminationScoreService } from "./examination-score.service";
 
@@ -11,92 +12,122 @@ jest.mock("../prisma/prisma.service", () => ({
   PrismaService: class PrismaService {},
 }));
 
+const user = { sub: "grader-id" };
+function prisma() {
+  return {
+    client: {
+      profile: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ institutionId: "institution-id" }),
+      },
+      examinations: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: "exam-id",
+          classSubject: { class: { id: "class-id" } },
+        }),
+      },
+      student: { findFirst: jest.fn().mockResolvedValue({ id: "student-id" }) },
+      classStudent: {
+        findFirst: jest.fn().mockResolvedValue({ id: "membership-id" }),
+      },
+    },
+  } as unknown as PrismaService;
+}
+
 describe("ExaminationScoreService", () => {
-  let service: ExaminationScoreService;
-
-  beforeEach(() => {
-    service = new ExaminationScoreService({} as PrismaService);
-  });
-
-  afterEach(() => {
-    jest.restoreAllMocks();
-  });
-
-  it("returns paginated search results", async () => {
-    const result = {
-      data: [{ id: "score-id" }],
-      meta: {
-        totalData: 1,
-        totalPages: 1,
-        currentPage: 1,
-        perPage: 10,
-      },
-    };
-
-    jest
-      .spyOn(ExaminationScoreRepository.prototype, "findAll")
-      .mockResolvedValue(result as never);
-
-    await expect(service.findAll(1, 10, "math")).resolves.toEqual(result);
-  });
-
-  it("filters scores by user's institution when userId is provided", async () => {
-    const serviceWithPrisma = new ExaminationScoreService({
-      client: {
-        profile: {
-          findFirst: jest.fn().mockResolvedValue({ institutionId: "inst-1" }),
-        },
-      },
-    } as unknown as PrismaService);
-
-    const findAllSpy = jest
+  afterEach(() => jest.restoreAllMocks());
+  it("scopes legacy list by authenticated institution", async () => {
+    const service = new ExaminationScoreService(prisma());
+    const spy = jest
       .spyOn(ExaminationScoreRepository.prototype, "findAll")
       .mockResolvedValue([] as never);
-
-    await serviceWithPrisma.findAll(1, 10, undefined, "user-1");
-
-    expect(findAllSpy).toHaveBeenCalledWith("inst-1");
+    await service.findAll(1, 10, undefined, user);
+    expect(spy).toHaveBeenCalledWith("institution-id");
   });
-
-  it("rejects a missing examination score", async () => {
-    jest
-      .spyOn(ExaminationScoreRepository.prototype, "findById")
-      .mockResolvedValue(null);
-
-    await expect(service.findOne("missing-id")).rejects.toBeInstanceOf(
-      NotFoundException,
-    );
+  it("rejects accounts without an institution", async () => {
+    const db = prisma();
+    (db.client.profile.findFirst as jest.Mock).mockResolvedValue(null);
+    await expect(
+      new ExaminationScoreService(db).findAll(1, 10, undefined, user),
+    ).rejects.toBeInstanceOf(ForbiddenException);
   });
-
-  it("rejects duplicate examination scores for the same exam and student", async () => {
+  it("rejects an examination outside the institution", async () => {
+    const db = prisma();
+    (db.client.examinations.findFirst as jest.Mock).mockResolvedValue(null);
+    await expect(
+      new ExaminationScoreService(db).create(
+        { examinationId: "exam-id", studentId: "student-id", score: 80 },
+        user,
+      ),
+    ).rejects.toBeInstanceOf(NotFoundException);
+  });
+  it("rejects students outside the examination roster", async () => {
+    const db = prisma();
+    (db.client.classStudent.findFirst as jest.Mock).mockResolvedValue(null);
+    await expect(
+      new ExaminationScoreService(db).create(
+        { examinationId: "exam-id", studentId: "student-id", score: 80 },
+        user,
+      ),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+  it("sets grader metadata from the authenticated user", async () => {
+    const service = new ExaminationScoreService(prisma());
     jest
       .spyOn(
         ExaminationScoreRepository.prototype,
         "findByExaminationAndStudent",
       )
-      .mockResolvedValue({ id: "existing-score-id" } as never);
-
+      .mockResolvedValue(null);
+    const spy = jest
+      .spyOn(ExaminationScoreRepository.prototype, "create")
+      .mockResolvedValue({ id: "score-id" } as never);
+    await service.create(
+      { examinationId: "exam-id", studentId: "student-id", score: 80 },
+      user,
+    );
+    expect(spy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        gradedBy: "grader-id",
+        gradedAt: expect.any(Date),
+      }),
+    );
+  });
+  it("maps duplicate database errors to conflict", async () => {
+    const service = new ExaminationScoreService(prisma());
+    jest
+      .spyOn(
+        ExaminationScoreRepository.prototype,
+        "findByExaminationAndStudent",
+      )
+      .mockResolvedValue(null);
+    jest
+      .spyOn(ExaminationScoreRepository.prototype, "create")
+      .mockRejectedValue({ code: "P2002" });
     await expect(
-      service.create({
-        examinationId: "11111111-1111-4111-8111-111111111111",
-        studentId: "22222222-2222-4222-8222-222222222222",
-        score: 90,
-      } as CreateExaminationScoreDto),
+      service.create(
+        { examinationId: "exam-id", studentId: "student-id", score: 80 },
+        user,
+      ),
     ).rejects.toBeInstanceOf(ConflictException);
   });
-
-  it("updates an existing examination score", async () => {
+  it("updates only score fields and keeps record scope immutable", async () => {
+    const service = new ExaminationScoreService(prisma());
     jest
-      .spyOn(ExaminationScoreRepository.prototype, "findById")
+      .spyOn(ExaminationScoreRepository.prototype, "findByIdScoped")
       .mockResolvedValue({ id: "score-id" } as never);
-    const updateSpy = jest
+    const spy = jest
       .spyOn(ExaminationScoreRepository.prototype, "update")
       .mockResolvedValue({ id: "score-id", score: 95 } as never);
-
-    await expect(
-      service.update("score-id", { score: 95 } as UpdateExaminationScoreDto),
-    ).resolves.toEqual({ id: "score-id", score: 95 });
-
-    expect(updateSpy).toHaveBeenCalledWith("score-id", { score: 95 });
+    await service.update("score-id", { score: 95 }, user);
+    expect(spy).toHaveBeenCalledWith(
+      "score-id",
+      expect.objectContaining({
+        score: 95,
+        gradedBy: "grader-id",
+        gradedAt: expect.any(Date),
+      }),
+    );
   });
 });
