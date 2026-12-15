@@ -82,7 +82,7 @@ function FormCard({
 
 function LoadingState() {
 	return (
-		<main className="min-h-[calc(100vh-4rem)] bg-[#f5f5f4] p-4 dark:bg-[#0e141f] sm:p-6">
+		<main className="min-h-full bg-[#f5f5f4] p-4 dark:bg-[#0e141f] sm:p-6">
 			<div className="mx-auto max-w-5xl space-y-4">
 				<div className="h-10 animate-pulse rounded-2xl bg-slate-200 dark:bg-slate-800" />
 				<div className="h-56 animate-pulse rounded-2xl bg-white dark:bg-[#111927]" />
@@ -251,7 +251,7 @@ export function ExaminationTaskFormPage({
 	if (isEdit && taskQuery.isPending) return <LoadingState />;
 	if (isEdit && taskQuery.isError) {
 		return (
-			<main className="min-h-[calc(100vh-4rem)] bg-[#f5f5f4] p-4 dark:bg-[#0e141f] sm:p-6">
+			<main className="min-h-full bg-[#f5f5f4] p-4 dark:bg-[#0e141f] sm:p-6">
 				<div className="mx-auto max-w-3xl rounded-2xl border border-rose-200 bg-white p-8 text-center dark:border-rose-900/50 dark:bg-[#111927]">
 					<p className="text-sm text-rose-600 dark:text-rose-400">{errorMessage(taskQuery.error)}</p>
 					<div className="mt-4 flex justify-center gap-2">
@@ -267,7 +267,7 @@ export function ExaminationTaskFormPage({
 
 	return (
 		<>
-			<main className="min-h-[calc(100vh-4rem)] bg-[#f5f5f4] p-4 pb-44 text-slate-800 dark:bg-[#0e141f] dark:text-slate-100 sm:p-6 sm:pb-28">
+			<main className="min-h-full bg-[#f5f5f4] p-4 pb-[calc(11rem+env(safe-area-inset-bottom))] text-slate-800 dark:bg-[#0e141f] dark:text-slate-100 sm:p-6 md:pb-24">
 				<div className="mx-auto max-w-6xl">
 					<header className="mb-5 flex flex-wrap items-center justify-between gap-3">
 						<div>
@@ -337,7 +337,7 @@ export function ExaminationTaskFormPage({
 				</div>
 			</main>
 
-			<div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 p-3 shadow-lg backdrop-blur dark:border-slate-800 dark:bg-[#111927]/95"><div className="mx-auto flex max-w-6xl flex-wrap justify-end gap-2"><Button type="button" variant="outline" onClick={cancel} disabled={isSaving || uploadMutation.isPending}>Batal</Button><Button type="button" variant="outline" onClick={saveDraft} disabled={isSaving || uploadMutation.isPending}><Save className="size-4" />{isSaving ? "Menyimpan..." : "Simpan sebagai Draf"}</Button><Button type="button" onClick={requestPublish} disabled={isSaving || uploadMutation.isPending}><Check className="size-4" /> Simpan & Terbitkan</Button></div></div>
+			<div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-lg backdrop-blur dark:border-slate-800 dark:bg-[#111927]/95"><div className="mx-auto grid max-w-6xl grid-cols-1 gap-2 md:flex md:flex-wrap md:justify-end"><Button type="button" variant="outline" onClick={cancel} disabled={isSaving || uploadMutation.isPending}>Batal</Button><Button type="button" variant="outline" onClick={saveDraft} disabled={isSaving || uploadMutation.isPending}><Save className="size-4" />{isSaving ? "Menyimpan..." : "Simpan sebagai Draf"}</Button><Button type="button" onClick={requestPublish} disabled={isSaving || uploadMutation.isPending}><Check className="size-4" /> Simpan & Terbitkan</Button></div></div>
 
 			<AlertDialog open={publishConfirmationOpen} onOpenChange={setPublishConfirmationOpen}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Terbitkan tugas ujian?</AlertDialogTitle><AlertDialogDescription>Setelah diterbitkan, tugas ditandai Terbit.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Batal</AlertDialogCancel><AlertDialogAction onClick={confirmPublish}>Terbitkan</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
 			<AlertDialog open={discardConfirmationOpen} onOpenChange={setDiscardConfirmationOpen}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Buang perubahan?</AlertDialogTitle><AlertDialogDescription>Perubahan yang belum disimpan akan hilang.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Tetap di halaman</AlertDialogCancel><AlertDialogAction onClick={goBack}>Buang perubahan</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
