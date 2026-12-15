@@ -9,6 +9,7 @@ import {
   Post,
   Query,
   Req,
+  UseFilters,
 } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { ResponseHelper } from "@repo/shared/http/response";
@@ -21,12 +22,14 @@ import {
 import type { Request } from "express";
 import { ZodValidationPipe } from "nestjs-zod";
 import { Roles } from "../auth/roles.decorator";
+import { TypeValidationFilter } from "../common/filters/type-validation.filter";
 import { ExaminationTaskService } from "./examination-task.service";
 
 type AuthenticatedRequest = Request & { user: { sub: string } };
 
 @ApiTags("Examination Tasks")
 @ApiBearerAuth("JWT-auth")
+@UseFilters(TypeValidationFilter)
 @Roles("admin")
 @Controller("examinations/:examinationId/tasks")
 export class ExaminationTaskController {
@@ -48,8 +51,8 @@ export class ExaminationTaskController {
       ...(query.isPublished !== undefined && {
         isPublished: query.isPublished,
       }),
-      ...(query.assignmentTypeId !== undefined && {
-        assignmentTypeId: query.assignmentTypeId,
+      ...(query.examinationTypeId !== undefined && {
+        examinationTypeId: query.examinationTypeId,
       }),
     };
     return ResponseHelper.success(

@@ -27,6 +27,8 @@ model Institution {
   classrooms       Classroom[]
   guardians        Guardian[]
   departments      Departments[]
+  assignment_types AssignmentTypes[]
+  examination_types ExaminationTypes[]
   attendance_statuses AttendanceStatuses[]
 
   academic_years   AcademicYears[]

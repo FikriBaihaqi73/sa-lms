@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { ExaminationTypeSelect } from "@/features/examination-types/components/ExaminationTypeSelect";
 import { useDebounce } from "@/hooks/useDebounce";
 import { ApiError } from "@/lib/api";
 import { openExaminationTaskFileApi } from "./api";
@@ -27,7 +28,6 @@ import { DeleteExaminationTaskDialog } from "./DeleteExaminationTaskDialog";
 import {
 	useDeleteExaminationTask,
 	useExaminationDetail,
-	useExaminationTaskAssignmentTypes,
 	useExaminationTasks,
 	useToggleExaminationTaskPublish,
 } from "./hooks";
@@ -85,20 +85,19 @@ export function ExaminationTasksPage({
 	const [search, setSearch] = useState("");
 	const [isPublishedFilter, setIsPublishedFilter] =
 		useState<ExaminationTaskPublishFilter>("");
-	const [assignmentTypeId, setAssignmentTypeId] = useState("");
+	const [examinationTypeId, setExaminationTypeId] = useState("");
 	const [page, setPage] = useState(1);
 	const [limit, setLimit] = useState(10);
 	const [deleting, setDeleting] = useState<ExaminationTask | null>(null);
 
 	const debouncedSearch = useDebounce(search, 350);
 	const examQuery = useExaminationDetail(examinationId);
-	const taskTypesQuery = useExaminationTaskAssignmentTypes();
 	const tasksQuery = useExaminationTasks(examinationId, {
 		page,
 		limit,
 		search: debouncedSearch,
 		isPublished: isPublishedFilter,
-		assignmentTypeId: assignmentTypeId || undefined,
+		examinationTypeId: examinationTypeId || undefined,
 	});
 
 	const toggleMutation = useToggleExaminationTaskPublish(examinationId);
@@ -178,16 +177,11 @@ export function ExaminationTasksPage({
 		meta.totalData,
 	);
 	const paginationItems = buildPaginationItems(currentPage, totalPages);
-	const hasFilter = Boolean(search || isPublishedFilter || assignmentTypeId);
-	const assignmentTypes = taskTypesQuery.data ?? [];
-	const assignmentTypesError = taskTypesQuery.error
-		? errorMessage(taskTypesQuery.error)
-		: null;
-
+	const hasFilter = Boolean(search || isPublishedFilter || examinationTypeId);
 	const resetFilters = () => {
 		setSearch("");
 		setIsPublishedFilter("");
-		setAssignmentTypeId("");
+		setExaminationTypeId("");
 		setPage(1);
 	};
 
@@ -346,31 +340,24 @@ export function ExaminationTasksPage({
 
 					<div className="w-full sm:w-52">
 						<label
-							htmlFor="exam_task_assignment_type_filter"
+							htmlFor="exam_task_examination_type_filter"
 							className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400"
 						>
-							Jenis Tugas
+							Jenis Ujian
 						</label>
-						<Select
-							id="exam_task_assignment_type_filter"
-							value={assignmentTypeId}
-							disabled={taskTypesQuery.isPending || taskTypesQuery.isError}
+						<ExaminationTypeSelect
+							filter
+							id="exam_task_examination_type_filter"
+							value={examinationTypeId}
 							onChange={(event) => {
-								setAssignmentTypeId(event.target.value);
+								setExaminationTypeId(event.target.value);
 								setPage(1);
 							}}
-							className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs text-slate-800 focus:border-blue-500 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700/60 dark:bg-[#0c1322] dark:text-slate-200"
-						>
-							<option value="">Semua jenis tugas</option>
-							{assignmentTypes.map((typeOption) => (
-								<option key={typeOption.id} value={typeOption.id}>
-									{typeOption.name}
-								</option>
-							))}
-						</Select>
+							className="text-xs"
+						/>
 					</div>
 
-					{(hasFilter || taskTypesQuery.isPending || taskTypesQuery.isError) && (
+					{hasFilter && (
 						<div className="flex items-end gap-2">
 							<button
 								type="button"
@@ -385,26 +372,6 @@ export function ExaminationTasksPage({
 						</div>
 					)}
 				</div>
-
-				{taskTypesQuery.isPending && (
-					<p className="text-xs text-slate-500">Memuat jenis tugas...</p>
-				)}
-				{taskTypesQuery.isError && (
-					<div className="flex flex-wrap items-center gap-2 text-xs text-rose-600">
-						<span>{assignmentTypesError}</span>
-						<Button variant="outline" size="sm" onClick={() => void taskTypesQuery.refetch()}>
-							Coba lagi
-						</Button>
-					</div>
-				)}
-				{taskTypesQuery.isSuccess && assignmentTypes.length === 0 && (
-					<p className="text-xs text-slate-500">
-						Belum ada jenis tugas. Tambahkan dulu di halaman{" "}
-						<a className="text-blue-600 underline" href="/assignment-types">
-							Jenis Tugas
-						</a>.
-					</p>
-				)}
 
 				{/* Table Card + Integrated Pagination */}
 				<div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800/80 dark:bg-[#111927]">
@@ -456,7 +423,7 @@ export function ExaminationTasksPage({
 								<thead className="border-b border-slate-200 bg-slate-100/80 text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:border-slate-800 dark:bg-[#080d18] dark:text-slate-400">
 									<tr>
 										<th className="px-4 py-3">Judul &amp; Instruksi</th>
-										<th className="px-4 py-3">Jenis Tugas</th>
+										<th className="px-4 py-3">Jenis Ujian</th>
 										<th className="px-4 py-3">Berkas Soal</th>
 										<th className="px-4 py-3">Jadwal &amp; Durasi</th>
 										<th className="px-4 py-3">Nilai Maks.</th>
@@ -477,14 +444,16 @@ export function ExaminationTasksPage({
 												<p className="mt-0.5 line-clamp-2 text-[11px] text-slate-500 dark:text-slate-400">
 													{row.instructions || "Tidak ada instruksi tambahan."}
 												</p>
-														<p className="mt-1 text-[11px] font-medium text-blue-600 dark:text-blue-400">
-															{(row.questionCount ?? 0) > 0 ? `${row.questionCount ?? 0} soal` : "Tanpa soal"}
-														</p>
+												<p className="mt-1 text-[11px] font-medium text-blue-600 dark:text-blue-400">
+													{(row.questionCount ?? 0) > 0
+														? `${row.questionCount ?? 0} soal`
+														: "Tanpa soal"}
+												</p>
 											</td>
 											<td className="px-4 py-3">
-												{row.assignmentType?.name ? (
+												{row.examinationType?.name ? (
 													<span className="inline-flex rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-700 dark:border-slate-700/70 dark:bg-slate-800/70 dark:text-slate-200">
-														{row.assignmentType.name}
+														{row.examinationType.name}
 													</span>
 												) : (
 													<span className="text-[11px] text-slate-400 dark:text-slate-500">
@@ -546,7 +515,7 @@ export function ExaminationTasksPage({
 												<Button
 													variant="outline"
 													size="sm"
-														onClick={() => openEditPage(row.id)}
+													onClick={() => openEditPage(row.id)}
 													className="h-8 rounded-lg border-slate-200 bg-white px-2.5 text-xs text-slate-700 hover:bg-slate-50 dark:border-slate-700/70 dark:bg-slate-800/60 dark:text-slate-200 dark:hover:bg-slate-700"
 												>
 													<Edit2 className="size-3.5" />

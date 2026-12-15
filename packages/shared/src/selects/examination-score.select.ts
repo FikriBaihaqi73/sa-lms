@@ -42,7 +42,7 @@ export const examinationScoreSelect = {
       title: true,
       examinationDate: true,
       maximumScore: true,
-      assignmentType: {
+      examinationType: {
         select: {
           id: true,
           name: true,

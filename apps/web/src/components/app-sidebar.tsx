@@ -23,6 +23,7 @@ import {
 	Megaphone,
 	Settings2,
 	ShieldCheck,
+	Tags,
 	UserPlus,
 	UserRound,
 	Users,
@@ -314,6 +315,7 @@ export function AppSidebar() {
 							paths={[
 								"/grades",
 								"/examinations",
+								"/examination-types",
 								"/student-grades",
 								"/examination-scores",
 								"/study-results",
@@ -322,6 +324,13 @@ export function AppSidebar() {
 							<NavItem to="/grades" icon={Award} label="Standar Penilaian" />
 							{hasExplicitAdminRole && (
 								<NavItem to="/examinations" icon={FileText} label="Ujian" />
+							)}
+							{hasExplicitAdminRole && (
+								<NavItem
+									to="/examination-types"
+									icon={Tags}
+									label="Jenis Ujian"
+								/>
 							)}
 							{hasExplicitAdminRole && (
 								<NavItem

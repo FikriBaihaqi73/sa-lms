@@ -1,5 +1,5 @@
 import type React from "react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
 	useAcademicYears,
 	useAllExaminationScores,
@@ -55,11 +55,9 @@ export const ExaminationScoresPage: React.FC = () => {
 	const [limit, setLimit] = useState<number>(10);
 
 	// Reset classId jika kelas tidak lagi ada pada tahun ajaran yang baru dipilih
-	useEffect(() => {
-		if (selectedClassId && !classes.some((c) => c.id === selectedClassId)) {
-			setSelectedClassId("");
-		}
-	}, [classes, selectedClassId]);
+	if (selectedClassId && !classes.some((c) => c.id === selectedClassId)) {
+		setSelectedClassId("");
+	}
 
 	// 2. Queries Utama (Examinations, Scores, Grades)
 	const { data: allExaminations = [], isLoading: isLoadingExams } =
@@ -81,14 +79,12 @@ export const ExaminationScoresPage: React.FC = () => {
 	}, [allExaminations, selectedAcademicYearId, selectedClassId]);
 
 	// Reset selectedExamId jika ujian tidak lagi tersedia pada filter kelas/tahun
-	useEffect(() => {
-		if (
-			selectedExamId &&
-			!availableExaminations.some((e) => e.id === selectedExamId)
-		) {
-			setSelectedExamId("");
-		}
-	}, [availableExaminations, selectedExamId]);
+	if (
+		selectedExamId &&
+		!availableExaminations.some((e) => e.id === selectedExamId)
+	) {
+		setSelectedExamId("");
+	}
 
 	// Ujian yang ditampilkan di tabel utama
 	const displayedExaminations = useMemo(() => {
@@ -118,7 +114,8 @@ export const ExaminationScoresPage: React.FC = () => {
 	const updateScoreMutation = useUpdateScore();
 
 	// Dialogs State
-	const [isInputDialogOpened, setIsInputDialogOpened] = useState<boolean>(false);
+	const [isInputDialogOpened, setIsInputDialogOpened] =
+		useState<boolean>(false);
 	const [targetRowForDialog, setTargetRowForDialog] =
 		useState<ExaminationParticipantRow | null>(null);
 
@@ -159,7 +156,7 @@ export const ExaminationScoresPage: React.FC = () => {
 					examinationTitle: exam.title,
 					examinationDate: exam.examinationDate ?? null,
 					maximumScore: exam.maximumScore ?? null,
-					assignmentTypeName: exam.assignmentType?.name ?? null,
+					examinationTypeName: exam.examinationType?.name ?? null,
 					subjectName,
 					classId,
 					className: stu.className ?? className,
@@ -184,7 +181,7 @@ export const ExaminationScoresPage: React.FC = () => {
 					examinationTitle: exam.title,
 					examinationDate: exam.examinationDate ?? null,
 					maximumScore: exam.maximumScore ?? null,
-					assignmentTypeName: exam.assignmentType?.name ?? null,
+					examinationTypeName: exam.examinationType?.name ?? null,
 					subjectName,
 					classId,
 					className,
@@ -217,7 +214,7 @@ export const ExaminationScoresPage: React.FC = () => {
 				examinationTitle: scoreExam.title,
 				examinationDate: scoreExam.examinationDate ?? null,
 				maximumScore: scoreExam.maximumScore ?? null,
-				assignmentTypeName: scoreExam.assignmentType?.name ?? null,
+				examinationTypeName: scoreExam.examinationType?.name ?? null,
 				subjectName: scoreExam.classSubject?.subject?.name ?? null,
 				classId: clsId || null,
 				className: scoreExam.classSubject?.class?.name ?? "Kelas",
@@ -369,14 +366,36 @@ export const ExaminationScoresPage: React.FC = () => {
 		const query = search.trim().toLowerCase();
 		return availableExaminations.filter((exam) => {
 			if (selectedExamId && exam.id !== selectedExamId) return false;
-			const examRows = filteredParticipants.filter((row) => row.examinationId === exam.id);
-			if (statusFilter === "graded" && !examRows.some((row) => row.scoreRecord?.score != null)) return false;
-			if (statusFilter === "ungraded" && !examRows.some((row) => row.scoreRecord?.score == null)) return false;
+			const examRows = filteredParticipants.filter(
+				(row) => row.examinationId === exam.id,
+			);
+			if (
+				statusFilter === "graded" &&
+				!examRows.some((row) => row.scoreRecord?.score != null)
+			)
+				return false;
+			if (
+				statusFilter === "ungraded" &&
+				!examRows.some((row) => row.scoreRecord?.score == null)
+			)
+				return false;
 			if (!query) return true;
-			return [exam.title, exam.classSubject?.subject?.name, exam.classSubject?.class?.name]
-				.some((value) => value?.toLowerCase().includes(query)) || examRows.length > 0;
+			return (
+				[
+					exam.title,
+					exam.classSubject?.subject?.name,
+					exam.classSubject?.class?.name,
+				].some((value) => value?.toLowerCase().includes(query)) ||
+				examRows.length > 0
+			);
 		});
-	}, [availableExaminations, filteredParticipants, search, statusFilter, selectedExamId]);
+	}, [
+		availableExaminations,
+		filteredParticipants,
+		search,
+		statusFilter,
+		selectedExamId,
+	]);
 
 	const auditExamination: ExaminationOption | null = useMemo(() => {
 		if (!auditTargetRow) return null;

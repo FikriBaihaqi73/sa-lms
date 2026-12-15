@@ -9,7 +9,7 @@ model Examinations {
 
   // attributes
   classSubjectId   String?   @map("class_subject_id") @db.Uuid
-  assignmentTypeId String?   @map("assignment_type_id") @db.Uuid
+  examinationTypeId String?   @map("examination_type_id") @db.Uuid
   title            String    @db.VarChar(255)
   description      String?   @db.Text
   examinationDate  DateTime? @map("examination_date") @db.Timestamp
@@ -18,14 +18,14 @@ model Examinations {
 
   // relations
   classSubject   ClassSubjects?      @relation(fields: [classSubjectId], references: [id])
-  assignmentType AssignmentTypes?    @relation(fields: [assignmentTypeId], references: [id])
+  examinationType ExaminationTypes?    @relation(fields: [examinationTypeId], references: [id])
   creator        Users?              @relation("ExaminationCreatedBy", fields: [createdBy], references: [id])
   updater        Users?              @relation("ExaminationUpdatedBy", fields: [updatedBy], references: [id])
   scores         ExaminationScores[]
   tasks          ExaminationTasks[]
 
   @@index([classSubjectId])
-  @@index([assignmentTypeId])
+  @@index([examinationTypeId])
   @@index([createdBy])
   @@index([updatedBy])
   @@map("examinations")

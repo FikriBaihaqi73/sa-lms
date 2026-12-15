@@ -13,11 +13,11 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { useAcademicYears } from "@/features/academic-years/hooks/useAcademicYears";
-import { useAssignmentTypes } from "@/features/assignment-types/hooks/useAssignmentTypes";
 import { useClassSubjects } from "@/features/class-subject/hooks/useClassSubjects";
 import { useClasses } from "@/features/classes/hooks/useClasses";
 import { useDebounce } from "@/hooks/useDebounce";
 import { ApiError } from "@/lib/api";
+import { buildPaginationItems } from "@/lib/pagination";
 import {
 	useCreateExamination,
 	useDeleteExamination,
@@ -54,33 +54,13 @@ function formatDate(value: string | null) {
 		: "-";
 }
 
-function buildPaginationItems(
-	currentPage: number,
-	totalPages: number,
-): Array<number | "ellipsis"> {
-	if (totalPages <= 7) {
-		return Array.from({ length: totalPages }, (_, index) => index + 1);
-	}
-	const items: Array<number | "ellipsis"> = [1];
-	const windowStart = Math.max(2, currentPage - 1);
-	const windowEnd = Math.min(totalPages - 1, currentPage + 1);
-
-	if (windowStart > 2) items.push("ellipsis");
-	for (let p = windowStart; p <= windowEnd; p += 1) {
-		items.push(p);
-	}
-	if (windowEnd < totalPages - 1) items.push("ellipsis");
-	items.push(totalPages);
-	return items;
-}
-
 export function ExaminationsPage() {
 	const navigate = useNavigate();
 	const [search, setSearch] = useState("");
 	const [academicYearId, setAcademicYearId] = useState("");
 	const [classId, setClassId] = useState("");
 	const [subjectId, setSubjectId] = useState("");
-	const [assignmentTypeId, setAssignmentTypeId] = useState("");
+	const [examinationTypeId, setExaminationTypeId] = useState("");
 	const [status, setStatus] = useState<ExaminationStatusFilter>("");
 	const [page, setPage] = useState(1);
 	const [limit, setLimit] = useState(10);
@@ -97,7 +77,6 @@ export function ExaminationsPage() {
 	const academicYearsQuery = useAcademicYears();
 	const classesQuery = useClasses({ page: 1, limit: 100 });
 	const classSubjectsQuery = useClassSubjects({ page: 1, limit: 100 });
-	const typesQuery = useAssignmentTypes();
 	const statsQuery = useExaminationStats();
 
 	const listQuery = useExaminations({
@@ -108,7 +87,7 @@ export function ExaminationsPage() {
 		activeAcademicYearsOnly: !academicYearId,
 		classId: classId || undefined,
 		subjectId: subjectId || undefined,
-		assignmentTypeId: assignmentTypeId || undefined,
+		examinationTypeId: examinationTypeId || undefined,
 		status: status || undefined,
 	});
 
@@ -124,8 +103,14 @@ export function ExaminationsPage() {
 		perPage: limit,
 	};
 
-	const academicYears = academicYearsQuery.data ?? [];
-	const allClasses = classesQuery.data?.data ?? [];
+	const academicYears = useMemo(
+		() => academicYearsQuery.data ?? [],
+		[academicYearsQuery.data],
+	);
+	const allClasses = useMemo(
+		() => classesQuery.data?.data ?? [],
+		[classesQuery.data],
+	);
 
 	const activeAcademicYearIds = useMemo(
 		() =>
@@ -193,7 +178,7 @@ export function ExaminationsPage() {
 			academicYearId ||
 			classId ||
 			subjectId ||
-			assignmentTypeId ||
+			examinationTypeId ||
 			status,
 	);
 
@@ -212,14 +197,17 @@ export function ExaminationsPage() {
 
 	const handleSave = async (values: ExaminationFormValues) => {
 		setFieldError(null);
+		const fields = {
+			title: values.title,
+			description: values.description || undefined,
+		};
 		try {
 			if (editing) {
 				await updateMutation.mutateAsync({
 					id: editing.id,
 					input: {
 						classSubjectId: values.classSubjectId,
-						title: values.title,
-						description: values.description || undefined,
+						...fields,
 					},
 				});
 				setEditing(undefined);
@@ -229,8 +217,7 @@ export function ExaminationsPage() {
 					applyToAllClasses: true,
 					academicYearId: values.academicYearId || "all",
 					subjectId: values.subjectId,
-					title: values.title,
-					description: values.description || undefined,
+					...fields,
 				});
 				setEditing(undefined);
 				if (res && "createdCount" in res) {
@@ -243,8 +230,7 @@ export function ExaminationsPage() {
 			} else {
 				await createMutation.mutateAsync({
 					classSubjectId: values.classSubjectId,
-					title: values.title,
-					description: values.description || undefined,
+					...fields,
 				});
 				setEditing(undefined);
 				toast.success("Ujian berhasil ditambahkan.");
@@ -277,7 +263,7 @@ export function ExaminationsPage() {
 		setAcademicYearId("");
 		setClassId("");
 		setSubjectId("");
-		setAssignmentTypeId("");
+		setExaminationTypeId("");
 		setStatus("");
 		setSearch("");
 		setPage(1);
@@ -317,12 +303,11 @@ export function ExaminationsPage() {
 					academicYearId={academicYearId}
 					classId={classId}
 					subjectId={subjectId}
-					assignmentTypeId={assignmentTypeId}
+					examinationTypeId={examinationTypeId}
 					status={status}
 					academicYears={academicYears}
 					classes={filteredClasses}
 					subjects={filteredSubjectOptions}
-					assignmentTypes={typesQuery.data ?? []}
 					onSearch={(value) => {
 						setSearch(value);
 						setPage(1);
@@ -333,8 +318,8 @@ export function ExaminationsPage() {
 						setSubjectId(value);
 						setPage(1);
 					}}
-					onAssignmentType={(value) => {
-						setAssignmentTypeId(value);
+					onExaminationType={(value) => {
+						setExaminationTypeId(value);
 						setPage(1);
 					}}
 					onStatus={(value) => {
@@ -425,7 +410,7 @@ export function ExaminationsPage() {
 													</span>
 												</td>
 												<td className="px-4 py-3">
-													{row.assignmentType?.name ?? "-"}
+													{row.examinationType?.name ?? "-"}
 												</td>
 												<td className="px-4 py-3">
 													{formatDate(row.examinationDate)}

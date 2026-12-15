@@ -34,8 +34,7 @@ export class AssignmentService {
   }
 
   async create(dto: CreateAssignmentDto) {
-    await this.ensureModuleExists(dto.module_id);
-    await this.ensureAssignmentTypeExists(dto.assignment_type_id);
+    await this.validateType(dto.module_id, dto.assignment_type_id);
 
     return this.assignmentRepository.create({
       module_id: dto.module_id,
@@ -50,15 +49,13 @@ export class AssignmentService {
   }
 
   async update(id: string, dto: UpdateAssignmentDto) {
-    await this.findOne(id);
-
-    if (dto.module_id !== undefined) {
-      await this.ensureModuleExists(dto.module_id);
+    const current = await this.findOne(id);
+    if (dto.module_id !== undefined || dto.assignment_type_id !== undefined) {
+      await this.validateType(
+        dto.module_id ?? current.module_id,
+        dto.assignment_type_id ?? current.assignment_type_id,
+      );
     }
-    if (dto.assignment_type_id !== undefined) {
-      await this.ensureAssignmentTypeExists(dto.assignment_type_id);
-    }
-
     return this.assignmentRepository.update(id, {
       ...(dto.module_id !== undefined && { module_id: dto.module_id }),
       ...(dto.assignment_type_id !== undefined && {
@@ -79,15 +76,15 @@ export class AssignmentService {
     return { success: true, id };
   }
 
-  private async ensureModuleExists(id: string) {
+  private async validateType(id: string, typeId: string) {
     const module = await this.moduleRepository.findById(id);
     if (!module) {
       throw new NotFoundException("Learning module not found");
     }
-  }
-
-  private async ensureAssignmentTypeExists(id: string) {
-    const assignmentType = await this.assignmentTypeRepository.findById(id);
+    const assignmentType = await this.assignmentTypeRepository.findById(
+      module.class_subject.class.institution_id,
+      typeId,
+    );
     if (!assignmentType) {
       throw new NotFoundException("Assignment type not found");
     }

@@ -10,6 +10,7 @@ import type { ExaminationFormValues } from "../schemas/examinationSchema";
 import type { Examination } from "../types";
 import { ExaminationDialog } from "./ExaminationDialog";
 
+const typeId = "88888888-8888-4888-8888-888888888888";
 const classSubjectId = "11111111-1111-4111-8111-111111111111";
 const classSubjectId1b = "33333333-3333-4333-8333-333333333333";
 const classSubjectId2 = "22222222-2222-4222-8222-222222222222";
@@ -124,6 +125,7 @@ describe("ExaminationDialog", () => {
 			target: { value: subjectMathId },
 		});
 
+		expect(screen.queryByLabelText(/Jenis Ujian/)).toBeNull();
 		expect(screen.getByRole("note").textContent).toContain(
 			"Ujian ini akan otomatis dibuat untuk 2 kelas yang memiliki mata pelajaran Matematika.",
 		);
@@ -138,6 +140,7 @@ describe("ExaminationDialog", () => {
 		);
 
 		await waitFor(() => expect(onSave).toHaveBeenCalled());
+		expect(onSave.mock.calls[0]?.[0]).not.toHaveProperty("examinationTypeId");
 		expect(onSave.mock.calls[0]?.[0]).toEqual(
 			expect.objectContaining({
 				isBulkMode: true,
@@ -225,22 +228,22 @@ describe("ExaminationDialog", () => {
 		);
 	});
 
-	it("loads existing title, description, and class/subject into edit mode", () => {
-		renderDialog(
-			vi.fn(async () => undefined),
-			{
-				id: "exam-1",
-				classSubjectId,
-				assignmentTypeId: null,
-				title: "Ujian",
-				description: "Catatan ujian",
-				examinationDate: null,
-				duration: null,
-				maximumScore: null,
-				classSubject: null,
-				assignmentType: null,
-			},
-		);
+	it("loads existing title, description, and class/subject into edit mode without sending a type", async () => {
+		const onSave = vi
+			.fn<(values: ExaminationFormValues) => Promise<void>>()
+			.mockResolvedValue(undefined);
+		renderDialog(onSave, {
+			id: "exam-1",
+			classSubjectId,
+			examinationTypeId: typeId,
+			title: "Ujian",
+			description: "Catatan ujian",
+			examinationDate: null,
+			duration: null,
+			maximumScore: null,
+			classSubject: null,
+			examinationType: null,
+		});
 		const classSelect = screen.getByLabelText(
 			"Filter Kelas Modal",
 		) as HTMLSelectElement;
@@ -253,7 +256,13 @@ describe("ExaminationDialog", () => {
 		expect(classSelect.value).toBe("cls-1");
 		expect(subjectSelect.disabled).toBe(false);
 		expect(subjectSelect.value).toBe(classSubjectId);
+		expect(screen.queryByLabelText(/Jenis Ujian/)).toBeNull();
 		expect(titleInput.value).toBe("Ujian");
 		expect(descInput.value).toBe("Catatan ujian");
+		fireEvent.change(titleInput, { target: { value: "Ujian revisi" } });
+		fireEvent.submit(titleInput.form as HTMLFormElement);
+		await waitFor(() => expect(onSave).toHaveBeenCalled());
+		expect(onSave.mock.calls[0][0]).not.toHaveProperty("examinationTypeId");
+		expect(onSave.mock.calls[0][0].title).toBe("Ujian revisi");
 	});
 });

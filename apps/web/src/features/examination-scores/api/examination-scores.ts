@@ -49,7 +49,7 @@ function mapExaminationOption(ex: Record<string, unknown>): ExaminationOption {
 	const ayObj = classSubject?.academic_year as
 		| Record<string, unknown>
 		| undefined;
-	const assignmentType = ex.assignmentType as
+	const examinationType = ex.examinationType as
 		| Record<string, unknown>
 		| undefined;
 
@@ -90,10 +90,10 @@ function mapExaminationOption(ex: Record<string, unknown>): ExaminationOption {
 						: null,
 				}
 			: null,
-		assignmentType: assignmentType
+		examinationType: examinationType
 			? {
-					id: String(assignmentType.id ?? ""),
-					name: String(assignmentType.name ?? ""),
+					id: String(examinationType.id ?? ""),
+					name: String(examinationType.name ?? ""),
 				}
 			: null,
 	};
@@ -121,7 +121,7 @@ function mapExaminationScoreItem(
 	const examAy = examClassSubject?.academic_year as
 		| Record<string, unknown>
 		| undefined;
-	const examAssignmentType = examination?.assignmentType as
+	const examExaminationType = examination?.examinationType as
 		| Record<string, unknown>
 		| undefined;
 
@@ -172,10 +172,10 @@ function mapExaminationScoreItem(
 						examination.maximumScore != null
 							? Number(examination.maximumScore)
 							: null,
-					assignmentType: examAssignmentType
+					examinationType: examExaminationType
 						? {
-								id: String(examAssignmentType.id ?? ""),
-								name: String(examAssignmentType.name ?? ""),
+								id: String(examExaminationType.id ?? ""),
+								name: String(examExaminationType.name ?? ""),
 							}
 						: null,
 					classSubject: examClassSubject

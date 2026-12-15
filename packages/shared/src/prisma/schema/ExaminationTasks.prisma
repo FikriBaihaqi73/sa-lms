@@ -9,7 +9,7 @@ model ExaminationTasks {
 
   // attributes
   examinationId    String    @map("examination_id") @db.Uuid
-  assignmentTypeId String?   @map("assignment_type_id") @db.Uuid
+  examinationTypeId String?   @map("examination_type_id") @db.Uuid
   title            String    @db.VarChar(255)
   instructions     String?   @db.Text
   fileId           String?   @map("file_id") @db.Uuid
@@ -21,14 +21,14 @@ model ExaminationTasks {
 
   // relations
   examination    Examinations     @relation(fields: [examinationId], references: [id])
-  assignmentType AssignmentTypes? @relation(fields: [assignmentTypeId], references: [id])
+  examinationType ExaminationTypes? @relation(fields: [examinationTypeId], references: [id])
   file           Files?           @relation(fields: [fileId], references: [id])
   creator        Users?           @relation("ExaminationTaskCreatedBy", fields: [createdBy], references: [id])
   updater        Users?           @relation("ExaminationTaskUpdatedBy", fields: [updatedBy], references: [id])
   questions      ExaminationTaskQuestions[]
 
   @@index([examinationId])
-  @@index([assignmentTypeId])
+  @@index([examinationTypeId])
   @@index([fileId])
   @@map("examination_tasks")
 }
