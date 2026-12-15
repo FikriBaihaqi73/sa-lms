@@ -8,6 +8,9 @@ import type {
 	StandardGrade,
 	StudentParticipant,
 	UpdateScoreInput,
+	ExaminationSummary,
+	ExaminationParticipantsResult,
+	PaginatedResult,
 } from "../types";
 
 interface ApiResponse<T> {
@@ -454,4 +457,31 @@ export async function deleteExaminationScoreApi(id: string): Promise<void> {
 	await apiFetch(`/examination-scores/${encodeURIComponent(id)}`, {
 		method: "DELETE",
 	});
+}
+
+function queryString(params: Record<string, string | number | undefined>) {
+	const query = new URLSearchParams();
+	Object.entries(params).forEach(([key, value]) => {
+		if (value !== undefined && value !== "") query.set(key, String(value));
+	});
+	return query.toString();
+}
+
+export async function getExaminationSummariesApi(params: {
+	page: number;
+	limit: number;
+	search?: string;
+	academicYearId?: string;
+	classId?: string;
+	status?: string;
+}): Promise<PaginatedResult<ExaminationSummary[]>> {
+	const response = (await apiFetch(`/examination-scores/examinations?${queryString(params)}`)) as ApiResponse<PaginatedResult<ExaminationSummary[]>>;
+	if (!response.data) throw new Error(response.message || "Gagal memuat ringkasan ujian.");
+	return response.data;
+}
+
+export async function getExaminationParticipantsApi(examinationId: string, params: { page: number; limit: number; search?: string; status?: string }): Promise<PaginatedResult<ExaminationParticipantsResult>> {
+	const response = (await apiFetch(`/examination-scores/examinations/${encodeURIComponent(examinationId)}/participants?${queryString(params)}`)) as ApiResponse<PaginatedResult<ExaminationParticipantsResult>>;
+	if (!response.data) throw new Error(response.message || "Gagal memuat peserta ujian.");
+	return response.data;
 }

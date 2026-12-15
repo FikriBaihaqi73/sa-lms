@@ -83,6 +83,60 @@ export interface ExaminationParticipantRow extends StudentParticipant {
 	academicYearName?: string | null;
 }
 
+export interface ExaminationSummary {
+	id: string;
+	title: string;
+	examinationDate: string | null;
+	classSubject: {
+		class: { id: string; name: string } | null;
+		subject: { id: string; name: string } | null;
+		academic_year: { id: string; academic_year: string } | null;
+	} | null;
+	participantCount: number;
+	gradedCount: number;
+	unggradedCount: number;
+	averageScore: number | null;
+	progressPercent: number;
+	progress: "all" | "complete" | "incomplete" | "empty";
+}
+
+export interface ExaminationParticipantApiRow {
+	studentId: string;
+	studentNumber: string;
+	fullName: string;
+	email: string | null;
+	className: string;
+	isClassMember: boolean;
+	score: {
+		id: string;
+		score: number | null;
+		notes: string | null;
+		gradedBy: { email: string } | null;
+		gradedAt: string | null;
+	} | null;
+}
+
+export interface ExaminationParticipantsResult {
+	examination: ExaminationOption;
+	stats: {
+		participantCount: number;
+		gradedCount: number;
+		ungradedCount: number;
+		averageScore: number | null;
+		minScore: number | null;
+		maxScore: number | null;
+	};
+	participants: ExaminationParticipantApiRow[];
+}
+
+export interface PaginatedResult<T> {
+	data: T;
+	totalData: number;
+	totalPages: number;
+	currentPage: number;
+	perPage: number;
+}
+
 export interface GradeMatchResult {
 	grade: string;
 	description: string | null;
