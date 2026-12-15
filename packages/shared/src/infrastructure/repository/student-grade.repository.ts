@@ -480,7 +480,7 @@ export class StudentGradeRepository {
             id: true,
             title: true,
             maximumScore: true,
-            assignmentType: { select: { name: true } },
+            examinationType: { select: { name: true } },
             scores: {
               where: {
                 deletedAt: null,
@@ -535,7 +535,7 @@ export class StudentGradeRepository {
         for (const exam of examinations) {
           const category = classifyAssessmentComponent(
             "examination",
-            exam.assignmentType?.name,
+            exam.examinationType?.name,
             exam.title,
           );
           const examScore = exam.scores.find(

@@ -34,7 +34,7 @@ export interface ExaminationTaskQuestion {
 export interface ExaminationTask {
 	id: string;
 	examinationId: string;
-	assignmentTypeId: string | null;
+	examinationTypeId: string | null;
 	title: string;
 	instructions: string | null;
 	fileId: string | null;
@@ -45,7 +45,7 @@ export interface ExaminationTask {
 	isPublished: boolean;
 	createdAt: string;
 	updatedAt: string;
-	assignmentType: { id: string; name: string } | null;
+	examinationType: { id: string; name: string } | null;
 	file: ExaminationTaskFile | null;
 	questions: ExaminationTaskQuestion[];
 	questionCount?: number;
@@ -75,12 +75,12 @@ export interface ExaminationTaskFilters {
 	limit?: number;
 	search?: string;
 	isPublished?: ExaminationTaskPublishFilter;
-	assignmentTypeId?: string;
+	examinationTypeId?: string;
 }
 
 export interface ExaminationTaskInput {
 	title: string;
-	assignmentTypeId?: string | null;
+	examinationTypeId?: string | null;
 	instructions?: string | null;
 	fileId?: string | null;
 	scheduledAt?: string | null;

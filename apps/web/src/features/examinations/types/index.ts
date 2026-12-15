@@ -1,7 +1,7 @@
 export interface Examination {
 	id: string;
 	classSubjectId: string;
-	assignmentTypeId: string | null;
+	examinationTypeId: string | null;
 	title: string;
 	description: string | null;
 	examinationDate: string | null;
@@ -13,7 +13,7 @@ export interface Examination {
 		subject: { id: string; name: string } | null;
 		academic_year: { id: string; academic_year: string } | null;
 	} | null;
-	assignmentType: { id: string; name: string } | null;
+	examinationType: { id: string; name: string } | null;
 	_count?: { tasks: number };
 }
 
@@ -28,7 +28,7 @@ export interface ExaminationFilters {
 	classId?: string;
 	classSubjectId?: string;
 	subjectId?: string;
-	assignmentTypeId?: string;
+	examinationTypeId?: string;
 	status?: ExaminationStatusFilter;
 	dateFrom?: string;
 	dateTo?: string;
@@ -71,7 +71,7 @@ export interface ExaminationInput {
 	applyToAllClasses?: boolean;
 	academicYearId?: string;
 	subjectId?: string;
-	assignmentTypeId?: string;
+	examinationTypeId?: string | null;
 	title: string;
 	description?: string;
 	examinationDate?: string;

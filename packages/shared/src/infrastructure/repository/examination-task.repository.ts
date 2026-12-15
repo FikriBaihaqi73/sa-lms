@@ -30,7 +30,7 @@ export interface ExaminationTaskQuestionInput {
 export interface CreateExaminationTaskInput {
   createdBy: string;
   examinationId: string;
-  assignmentTypeId?: string | null;
+  examinationTypeId?: string | null;
   title: string;
   instructions?: string | null;
   fileId?: string | null;
@@ -44,7 +44,7 @@ export interface CreateExaminationTaskInput {
 
 export interface UpdateExaminationTaskInput {
   updatedBy?: string;
-  assignmentTypeId?: string | null;
+  examinationTypeId?: string | null;
   title?: string;
   instructions?: string | null;
   fileId?: string | null;
@@ -61,7 +61,7 @@ export interface ExaminationTaskSearchInput {
   limit?: number | undefined;
   search?: string | undefined;
   isPublished?: boolean | undefined;
-  assignmentTypeId?: string | undefined;
+  examinationTypeId?: string | undefined;
 }
 
 export interface ExaminationTaskStats {
@@ -107,8 +107,8 @@ export class ExaminationTaskRepository {
       ...(query.isPublished !== undefined
         ? { isPublished: query.isPublished }
         : {}),
-      ...(query.assignmentTypeId
-        ? { assignmentTypeId: query.assignmentTypeId }
+      ...(query.examinationTypeId
+        ? { examinationTypeId: query.examinationTypeId }
         : {}),
       ...(search
         ? {
@@ -190,13 +190,25 @@ export class ExaminationTaskRepository {
     return this.toResponse(result);
   }
 
+  private activeRecord(id: string, institutionId: string) {
+    return {
+      id,
+      deletedAt: null,
+      examination: {
+        deletedAt: null,
+        classSubject: { class: { institution_id: institutionId } },
+      },
+    };
+  }
+
   async update(
     id: string,
+    institutionId: string,
     data: UpdateExaminationTaskInput,
   ): Promise<ExaminationTask> {
     const result = await this.prisma.$transaction(async (transaction) => {
       await transaction.examinationTasks.update({
-        where: { id },
+        where: this.activeRecord(id, institutionId),
         data: this.taskUpdateData(data),
       });
 
@@ -228,7 +240,7 @@ export class ExaminationTaskRepository {
       }
 
       return transaction.examinationTasks.findUniqueOrThrow({
-        where: { id },
+        where: this.activeRecord(id, institutionId),
         select: examinationTaskSelect,
       });
     });
@@ -237,11 +249,12 @@ export class ExaminationTaskRepository {
 
   async togglePublish(
     id: string,
+    institutionId: string,
     isPublished: boolean,
     updatedBy?: string,
   ): Promise<ExaminationTask> {
     const result = await this.prisma.examinationTasks.update({
-      where: { id },
+      where: this.activeRecord(id, institutionId),
       data: {
         isPublished,
         ...(updatedBy !== undefined && {
@@ -253,9 +266,13 @@ export class ExaminationTaskRepository {
     return this.toResponse(result);
   }
 
-  async softDelete(id: string, updatedBy?: string): Promise<ExaminationTask> {
+  async softDelete(
+    id: string,
+    institutionId: string,
+    updatedBy?: string,
+  ): Promise<ExaminationTask> {
     const result = await this.prisma.examinationTasks.update({
-      where: { id },
+      where: this.activeRecord(id, institutionId),
       data: {
         deletedAt: new Date(),
         ...(updatedBy !== undefined && {
@@ -306,9 +323,11 @@ export class ExaminationTaskRepository {
     return {
       examination: { connect: { id: data.examinationId } },
       creator: { connect: { id: data.createdBy } },
-      ...(data.assignmentTypeId ? {
-        assignmentType: { connect: { id: data.assignmentTypeId } },
-      } : {}),
+      ...(data.examinationTypeId
+        ? {
+            examinationType: { connect: { id: data.examinationTypeId } },
+          }
+        : {}),
       title: data.title,
       ...(data.instructions !== undefined && {
         instructions: data.instructions,
@@ -333,11 +352,11 @@ export class ExaminationTaskRepository {
       ...(data.updatedBy !== undefined && {
         updater: { connect: { id: data.updatedBy } },
       }),
-      ...(data.assignmentTypeId !== undefined && {
-        assignmentType:
-          data.assignmentTypeId === null
+      ...(data.examinationTypeId !== undefined && {
+        examinationType:
+          data.examinationTypeId === null
             ? { disconnect: true }
-            : { connect: { id: data.assignmentTypeId } },
+            : { connect: { id: data.examinationTypeId } },
       }),
       ...(data.title !== undefined && { title: data.title }),
       ...(data.instructions !== undefined && {

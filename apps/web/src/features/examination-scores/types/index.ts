@@ -39,7 +39,7 @@ export interface ExaminationScoreItem {
 		title: string;
 		examinationDate?: string | null;
 		maximumScore?: number | null;
-		assignmentType?: {
+		examinationType?: {
 			id: string;
 			name: string;
 		} | null;
@@ -76,7 +76,7 @@ export interface ExaminationParticipantRow extends StudentParticipant {
 	examinationTitle: string;
 	examinationDate?: string | null;
 	maximumScore?: number | null;
-	assignmentTypeName?: string | null;
+	examinationTypeName?: string | null;
 	subjectName?: string | null;
 	classId?: string | null;
 	academicYearId?: string | null;
@@ -119,7 +119,7 @@ export interface ExaminationOption {
 			academic_year: string;
 		} | null;
 	} | null;
-	assignmentType?: {
+	examinationType?: {
 		id: string;
 		name: string;
 	} | null;

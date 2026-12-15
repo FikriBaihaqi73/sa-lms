@@ -50,6 +50,7 @@ const INSTITUTION_ADMIN_ONLY_PREFIXES = [
 	"/attendances",
 	"/attendance-schedules",
 	"/examinations",
+	"/examination-types",
 	"/student-grades",
 	"/examination-scores",
 	"/attendance-statuses",

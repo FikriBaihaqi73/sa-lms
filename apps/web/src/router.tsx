@@ -17,15 +17,16 @@ import { classroomsRoute } from "./routes/_settings/classrooms/index";
 import { departmentsRoute } from "./routes/_settings/departments/index";
 import { employmentStatusesRoute } from "./routes/_settings/employment-statuses/index";
 import { examinationScoresRoute } from "./routes/_settings/examination-scores/index";
-import { examinationTaskCreateRoute } from "./routes/_settings/examinations/$examinationId/tasks/create";
-import { examinationTaskEditRoute } from "./routes/_settings/examinations/$examinationId/tasks/$taskId/edit";
+import { examinationTypesRoute } from "./routes/_settings/examination-types/index";
 import { examinationTasksRoute } from "./routes/_settings/examinations/$examinationId/tasks";
+import { examinationTaskEditRoute } from "./routes/_settings/examinations/$examinationId/tasks/$taskId/edit";
+import { examinationTaskCreateRoute } from "./routes/_settings/examinations/$examinationId/tasks/create";
 import { examinationsRoute } from "./routes/_settings/examinations/index";
 import { gradesRoute } from "./routes/_settings/grades/index";
 import { institutionLevelsRoute } from "./routes/_settings/jenjang-institusi/index";
-import { moduleCreateRoute } from "./routes/_settings/modules/create";
 import { moduleDetailRoute } from "./routes/_settings/modules/$moduleId";
 import { moduleChapterRoute } from "./routes/_settings/modules/$moduleId.chapters.$chapterId";
+import { moduleCreateRoute } from "./routes/_settings/modules/create";
 import { modulesRoute } from "./routes/_settings/modules/index";
 import { nationalitiesRoute } from "./routes/_settings/nationalities/index";
 import { permissionsRoute } from "./routes/_settings/permissions/index";
@@ -92,6 +93,7 @@ const settingsTree = settingsRoute.addChildren([
 	teachingJournalsRoute,
 	attendancesRoute,
 	examinationsRoute,
+	examinationTypesRoute,
 	examinationTasksRoute,
 	examinationTaskCreateRoute,
 	examinationTaskEditRoute,

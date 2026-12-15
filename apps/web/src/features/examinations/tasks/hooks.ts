@@ -5,7 +5,6 @@ import {
 	deleteExaminationTaskApi,
 	getExaminationDetailApi,
 	getExaminationTaskApi,
-	getExaminationTaskAssignmentTypesApi,
 	getExaminationTasksApi,
 	toggleExaminationTaskPublishApi,
 	updateExaminationTaskApi,
@@ -41,14 +40,6 @@ export function useExaminationTask(examinationId: string, taskId: string) {
 		queryKey: [...examinationTasksQueryKey(examinationId), "detail", taskId],
 		queryFn: () => getExaminationTaskApi(examinationId, taskId),
 		enabled: Boolean(examinationId && taskId),
-	});
-}
-
-export function useExaminationTaskAssignmentTypes() {
-	return useQuery({
-		queryKey: ["assignment-types", "examination-task-options"],
-		queryFn: getExaminationTaskAssignmentTypesApi,
-		staleTime: 5 * 60 * 1000,
 	});
 }
 

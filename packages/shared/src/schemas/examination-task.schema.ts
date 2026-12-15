@@ -53,10 +53,7 @@ const choiceQuestionSchema = z
     questionType: z
       .enum(["multiple_choice", "checkbox"])
       .describe("Tipe pertanyaan pilihan"),
-    allowOther: z
-      .boolean()
-      .default(false)
-      .describe("Izinkan pilihan Lainnya"),
+    allowOther: z.boolean().default(false).describe("Izinkan pilihan Lainnya"),
     options: z
       .array(optionSchema)
       .min(1, "Minimal satu pilihan harus diisi.")
@@ -82,20 +79,22 @@ const choiceQuestionSchema = z
     }
   });
 
-const textQuestionSchema = z.object({
-  ...questionBaseShape,
-  questionType: z
-    .enum(["short_answer", "paragraph"])
-    .describe("Tipe pertanyaan berbasis teks"),
-  allowOther: z
-    .literal(false)
-    .default(false)
-    .describe("Tipe teks tidak mendukung pilihan Lainnya"),
-  options: z
-    .tuple([])
-    .optional()
-    .describe("Tipe teks tidak memiliki pilihan jawaban"),
-}).strict();
+const textQuestionSchema = z
+  .object({
+    ...questionBaseShape,
+    questionType: z
+      .enum(["short_answer", "paragraph"])
+      .describe("Tipe pertanyaan berbasis teks"),
+    allowOther: z
+      .literal(false)
+      .default(false)
+      .describe("Tipe teks tidak mendukung pilihan Lainnya"),
+    options: z
+      .tuple([])
+      .optional()
+      .describe("Tipe teks tidak memiliki pilihan jawaban"),
+  })
+  .strict();
 
 export const examinationTaskQuestionSchema = z.discriminatedUnion(
   "questionType",
@@ -112,12 +111,12 @@ export const createExaminationTaskSchema = z.object({
     .uuid("ID ujian tidak valid.")
     .optional()
     .describe("ID ujian yang terkait dengan tugas ini"),
-  assignmentTypeId: z
+  examinationTypeId: z
     .string()
-    .uuid("Jenis tugas tidak valid.")
+    .uuid("Jenis ujian tidak valid.")
     .optional()
     .nullable()
-    .describe("ID jenis tugas dari master Jenis Tugas"),
+    .describe("ID jenis ujian"),
   title: z
     .string()
     .trim()
@@ -184,11 +183,11 @@ export const examinationTaskQuerySchema = z.object({
       return value;
     }, z.boolean().optional())
     .describe("Filter status publikasi (true = Publik, false = Draft)"),
-  assignmentTypeId: z
+  examinationTypeId: z
     .string()
-    .uuid("Jenis tugas tidak valid.")
+    .uuid("Jenis ujian tidak valid.")
     .optional()
-    .describe("Filter berdasarkan jenis tugas"),
+    .describe("Filter berdasarkan jenis ujian"),
 });
 
 export class CreateExaminationTaskDto extends createZodDto(

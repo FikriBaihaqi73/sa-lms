@@ -49,7 +49,7 @@ describe("examination task form utilities", () => {
 			buildExaminationTaskPayload(
 				{
 					title: " Tugas valid ",
-					assignmentTypeId: "",
+					examinationTypeId: "",
 					instructions: "",
 					scheduledDate: "",
 					scheduledTime: "",
@@ -61,7 +61,7 @@ describe("examination task form utilities", () => {
 			),
 		).toEqual({
 			title: "Tugas valid",
-			assignmentTypeId: null,
+			examinationTypeId: null,
 			instructions: null,
 			fileId: null,
 			scheduledAt: null,
