@@ -1,6 +1,8 @@
 # Dokumentasi Implementasi Halaman Overview Presensi & Absensi (Admin)
 
-Dokumen ini merupakan panduan lengkap mengenai implementasi fitur **Overview & Rekapitulasi Presensi Siswa** berbasis **Tab Switcher Navigasi** (`Overview & Rangkuman` vs `Matriks Presensi Kelas`) dengan **6 KPI Ringkasan Global**, **Performa Kehadiran per Kelas**, **Tabel Rangkuman Siswa Lengkap**, dan fitur **Ekspor Rekap (CSV)** untuk role **Admin Institusi** dan **Guru** (*multi-tenant*).
+Dokumen ini merupakan panduan lengkap mengenai implementasi fitur **Overview & Rekapitulasi Presensi Siswa** berbasis **Tab Switcher Navigasi** (`Overview & Rangkuman` vs `Matriks Presensi Kelas`) dengan **6 KPI Ringkasan Global**, **Performa Kehadiran per Kelas**, dan **Tabel Rangkuman Siswa Lengkap** untuk role **Admin Institusi** dan **Guru** (*multi-tenant*).
+
+> Fitur ekspor dihapus pada task 0276.
 
 ---
 
@@ -8,7 +10,6 @@ Dokumen ini merupakan panduan lengkap mengenai implementasi fitur **Overview & R
 - **Halaman**: `/attendances` (Menu: *Konfigurasi Akademik* -> *Presensi & Absensi*).
 - **Tab Utama**:
   1. **Tab Overview & Rangkuman (`Overview & Rekapitulasi Presensi`)**:
-     - **Header & Ekspor Rekap**: Tombol `Ekspor Rekap (CSV)` yang mengekspor seluruh akumulasi per siswa (Total Sesi, Hadir, Izin, Sakit, Alpa, Rate %) dalam format CSV UTF-8.
      - **6 KPI Ringkasan Global**:
        - Total Presensi
        - Hadir

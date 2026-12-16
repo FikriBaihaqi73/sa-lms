@@ -434,18 +434,11 @@ describe("StudyResultsPage", () => {
 		});
 	});
 
-	it("triggers CSV export when export button is clicked", async () => {
+	it("does not render an export button", async () => {
 		renderStudyResultsPage();
 
 		await waitFor(() => {
-			expect(screen.getByLabelText("Ekspor Data Rekap Nilai")).toBeTruthy();
-		});
-
-		const exportBtn = screen.getByLabelText("Ekspor Data Rekap Nilai");
-		fireEvent.click(exportBtn);
-
-		await waitFor(() => {
-			expect(exportBtn).toBeTruthy();
+			expect(screen.queryByLabelText("Ekspor Data Rekap Nilai")).toBeNull();
 		});
 	});
 

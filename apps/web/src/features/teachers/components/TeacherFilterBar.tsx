@@ -1,5 +1,4 @@
-import { Download, Search } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import type { TeacherReference } from "../types";
@@ -85,26 +84,6 @@ export function TeacherFilterBar({
 						))}
 					</Select>
 				)}
-				<Button
-					type="button"
-					variant="outline"
-					className="h-10 border-slate-200 bg-white hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:hover:bg-slate-800"
-					onClick={() => {
-						const csvRows = [
-							["Nama", "Email", "NIP", "Departemen", "Spesialisasi", "Status"],
-						];
-						const blob = new Blob([csvRows.join("\n")], { type: "text/csv" });
-						const url = URL.createObjectURL(blob);
-						const a = document.createElement("a");
-						a.href = url;
-						a.download = `data-guru-${new Date().toISOString().slice(0, 10)}.csv`;
-						a.click();
-						URL.revokeObjectURL(url);
-					}}
-					title="Ekspor daftar guru"
-				>
-					<Download className="mr-2 size-4" /> Ekspor
-				</Button>
 			</div>
 		</div>
 	);

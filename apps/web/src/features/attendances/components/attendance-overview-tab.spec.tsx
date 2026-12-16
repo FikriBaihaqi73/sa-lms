@@ -100,7 +100,7 @@ describe("AttendanceOverviewTab", () => {
 		).not.toBeNull();
 		expect(screen.getByText("Ahmad Dahlan")).not.toBeNull();
 		expect(screen.getByText("Budi Utomo")).not.toBeNull();
-		expect(screen.getByText("Ekspor Rekap (CSV)")).not.toBeNull();
+		expect(screen.queryByText("Ekspor Rekap (CSV)")).toBeNull();
 	});
 
 	it("filters students based on search input", () => {
