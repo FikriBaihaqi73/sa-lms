@@ -1,6 +1,8 @@
 # Dokumentasi Implementasi Halaman Presensi & Absensi (Auto-Populated Monthly Matrix)
 
-Dokumen ini merupakan panduan lengkap mengenai implementasi fitur **Presensi & Absensi Siswa** berbasis **Auto-Populated Matrix Kehadiran Bulanan & Jadwal Pelajaran** dengan **Inline Pill Dropdown**, **Tombol Set Semua Hadir Hari Ini**, **Ekspor Rekap (CSV)**, dan **6 Kartu Ringkasan Real-Time** untuk role **Admin Institusi** dan **Guru** (*multi-tenant*).
+Dokumen ini merupakan panduan lengkap mengenai implementasi fitur **Presensi & Absensi Siswa** berbasis **Auto-Populated Matrix Kehadiran Bulanan & Jadwal Pelajaran** dengan **Inline Pill Dropdown**, **Tombol Set Semua Hadir Hari Ini**, dan **6 Kartu Ringkasan Real-Time** untuk role **Admin Institusi** dan **Guru** (*multi-tenant*).
+
+> Fitur ekspor dihapus pada task 0276.
 
 ---
 
@@ -10,7 +12,6 @@ Dokumen ini merupakan panduan lengkap mengenai implementasi fitur **Presensi & A
   1. **Header & Fast Actions**:
      - Judul: `Overview & Report Presensi Siswa` dengan subteks deskriptif.
      - Tombol `Set Semua Hadir Hari Ini` (`✓` hijau): Mencatat presensi seluruh siswa kelas pada jadwal terpilih sebagai **Hadir** untuk tanggal hari ini secara massal (*bulk upsert*) dalam 1 kali klik.
-     - Tombol `Ekspor Rekap` (`Download` biru): Mengunduh seluruh rekapitulasi matriks kehadiran kelas dalam format file CSV (.csv) ber-BOM UTF-8.
   2. **6 Kartu Ringkasan Real-Time**:
      - Layout horizontal kompak (*left-icon card*): Total Presensi, Hadir, Izin, Sakit, Alpa, dan Tingkat Kehadiran (%) yang reaktif terhadap data matriks.
   3. **Filter Bar Kompak (1 Baris)**:
@@ -183,7 +184,7 @@ apps/web/src/features/attendances/
 │   ├── attendance-filter.tsx          # Filter bar kompak 1-baris (Pencarian, Kelas, Jadwal, TA, Bulan-Tahun, Status, Reset)
 │   ├── attendance-matrix-table.tsx    # Monthly Attendance Matrix Table dengan pill status & footer ratio
 │   ├── attendance-note-popover.tsx    # Dialog catatan presensi siswa
-│   ├── attendances-page.tsx           # Halaman utama pengelola state & aksi (Set Semua Hadir, Ekspor CSV)
+│   ├── attendances-page.tsx           # Halaman utama pengelola state & aksi (Set Semua Hadir)
 │   ├── AttendancesPage.tsx            # Barrel export
 │   └── AttendancesPage.spec.tsx       # Vitest unit tests (5 passed)
 ├── hooks/

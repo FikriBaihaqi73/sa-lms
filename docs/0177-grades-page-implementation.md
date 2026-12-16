@@ -77,7 +77,7 @@ Error penting untuk frontend:
 3. Statistik atas terhitung dari data terfilter: `final = tugas*0.3 + uts*0.3 + uas*0.4` (1 desimal). `null` jika ada komponen kosong.
 4. Status: `Belum lengkap` (final null), `Lulus` (>=70), `Remedial` (<70). Predikat: A >=90, B >=80, C >=70, D <70, `Menunggu UAS` jika null.
 5. Klik **Edit** → dialog Tugas/UTS/UAS (0–100, boleh kosong) → **Simpan Perubahan** → `PATCH /student-grades/:id` → invalidasi query → notice sukses.
-6. Tombol **Export** dan **Tambah Nilai** saat ini aksi placeholder (belum memanggil API create/export).
+6. Tombol **Export** tidak tersedia pada implementasi saat ini dan dihapus pada task 0276. Tombol **Tambah Nilai** tetap menjadi aksi placeholder.
 
 ---
 
