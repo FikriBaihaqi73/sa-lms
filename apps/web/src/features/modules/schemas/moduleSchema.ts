@@ -7,7 +7,6 @@ export const moduleFormSchema = z.object({
     .min(1, "Judul buku wajib diisi")
     .max(200, "Judul buku maksimal 200 karakter"),
   description: z.string().nullable().optional(),
-  display_order: z.number().int().nullable().optional(),
   is_published: z.boolean(),
   is_locked: z.boolean(),
 });

@@ -16,8 +16,7 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 const options: ClassSubjectOption[] = [{ id: "cs-1", label: "Matematika - X-A", className: "X-A", subjectName: "Matematika" }];
 const modules: LearningModule[] = [{
-	id: "book-1", title: "Aljabar Dasar", class_subject_id: "cs-1", description: "Pengenalan aljabar", display_order: 1,
-	is_published: true, is_locked: false,
+	id: "book-1", title: "Aljabar Dasar", class_subject_id: "cs-1", description: "Pengenalan aljabar", is_published: true, is_locked: false,
 	class_subject: { id: "cs-1", class: { id: "class-1", name: "X-A" }, subject: { id: "subject-1", name: "Matematika" } },
 	moduleContents: [{ id: "chapter-1", moduleId: "book-1", title: "Variabel", contentType: "text", content: "Bab pertama", fileId: null, sortOrder: 1 }],
 }];
