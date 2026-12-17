@@ -81,6 +81,7 @@ describe("ModuleCreatePage", () => {
 		expect(container.querySelector(".ql-editor")).toBeTruthy();
 		expect(screen.queryByTestId("quill-readstate-badge")).toBeNull();
 		expect(screen.getByText("Metadata Buku")).toBeTruthy();
+		expect(screen.queryByLabelText(/Urutan Buku/i)).toBeNull();
 
 		await waitFor(() => {
 			expect(
@@ -118,7 +119,6 @@ describe("ModuleCreatePage", () => {
 			title: "IPA Bab 1: Ekosistem",
 			class_subject_id: "cs-2",
 			description: "<p>Pembahasan komponen biotik dan abiotik.</p>",
-			display_order: 2,
 			is_published: true,
 			is_locked: false,
 		});
@@ -160,9 +160,6 @@ describe("ModuleCreatePage", () => {
 		fireEvent.change(screen.getByLabelText(/Mata Pelajaran Kelas/i), {
 			target: { value: "cs-2" },
 		});
-		fireEvent.change(screen.getByLabelText(/Urutan Buku/i), {
-			target: { value: "2" },
-		});
 		fireEvent.click(screen.getByLabelText(/Terbitkan Buku/i));
 
 		fireEvent.click(screen.getByRole("button", { name: /Simpan Buku/i }));
@@ -172,7 +169,6 @@ describe("ModuleCreatePage", () => {
 				title: "IPA Bab 1: Ekosistem",
 				class_subject_id: "cs-2",
 				description: "<p>Pembahasan komponen biotik dan abiotik.</p>",
-				display_order: 2,
 				is_published: true,
 				is_locked: false,
 			});
