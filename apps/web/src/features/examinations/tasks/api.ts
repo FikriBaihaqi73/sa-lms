@@ -6,6 +6,10 @@ import type {
 	ExaminationTaskFilters,
 	ExaminationTaskInput,
 	ExaminationTaskListResult,
+	ExaminationTaskSubmissionDetail,
+	ExaminationTaskSubmissionFilters,
+	ExaminationTaskSubmissionListResult,
+	GradeExaminationTaskSubmissionInput,
 } from "./types";
 
 interface ApiResponse<T> {
@@ -170,4 +174,54 @@ export async function openExaminationTaskFileApi(
 	link.click();
 	document.body.removeChild(link);
 	setTimeout(() => URL.revokeObjectURL(objectUrl), 10_000);
+}
+
+export async function getExaminationTaskSubmissionsApi(
+	examinationId: string,
+	taskId: string,
+	params: ExaminationTaskSubmissionFilters = {},
+): Promise<ExaminationTaskSubmissionListResult> {
+	const query = new URLSearchParams({
+		page: String(params.page ?? 1),
+		limit: String(params.limit ?? 10),
+	});
+	if (params.search?.trim()) query.set("search", params.search.trim());
+	if (params.status) query.set("status", params.status);
+	const response = (await apiFetch(
+		`/examinations/${encodeURIComponent(examinationId)}/tasks/${encodeURIComponent(taskId)}/submissions?${query.toString()}`,
+	)) as ApiResponse<ExaminationTaskSubmissionListResult>;
+	return response.data;
+}
+
+export async function getExaminationTaskSubmissionDetailApi(
+	examinationId: string,
+	taskId: string,
+	submissionId: string,
+): Promise<ExaminationTaskSubmissionDetail> {
+	const response = (await apiFetch(
+		`/examinations/${encodeURIComponent(examinationId)}/tasks/${encodeURIComponent(taskId)}/submissions/${encodeURIComponent(submissionId)}`,
+	)) as ApiResponse<ExaminationTaskSubmissionDetail>;
+	return response.data;
+}
+
+export async function gradeExaminationTaskSubmissionApi(
+	examinationId: string,
+	taskId: string,
+	submissionId: string,
+	input: GradeExaminationTaskSubmissionInput,
+): Promise<{
+	submission: ExaminationTaskSubmissionDetail;
+	syncedToStudentGrades: boolean;
+}> {
+	const response = (await apiFetch(
+		`/examinations/${encodeURIComponent(examinationId)}/tasks/${encodeURIComponent(taskId)}/submissions/${encodeURIComponent(submissionId)}/grade`,
+		{
+			method: "PATCH",
+			body: JSON.stringify(input),
+		},
+	)) as ApiResponse<{
+		submission: ExaminationTaskSubmissionDetail;
+		syncedToStudentGrades: boolean;
+	}>;
+	return response.data;
 }
