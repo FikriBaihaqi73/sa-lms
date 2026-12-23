@@ -26,6 +26,7 @@ model ExaminationTasks {
   creator        Users?           @relation("ExaminationTaskCreatedBy", fields: [createdBy], references: [id])
   updater        Users?           @relation("ExaminationTaskUpdatedBy", fields: [updatedBy], references: [id])
   questions      ExaminationTaskQuestions[]
+  submissions    ExaminationTaskSubmissions[]
 
   @@index([examinationId])
   @@index([examinationTypeId])

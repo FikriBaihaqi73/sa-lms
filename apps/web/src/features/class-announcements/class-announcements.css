@@ -1,0 +1,123 @@
+@keyframes class-announcement-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes class-announcement-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes class-announcement-dialog-open {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes class-announcement-dialog-close {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+}
+
+@keyframes class-announcement-card-enter {
+  0% {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes class-announcement-ring-highlight {
+  0% {
+    opacity: 0.65;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.class-announcement-enter {
+  animation: class-announcement-enter 260ms ease-out backwards;
+}
+
+.class-announcement-fade {
+  animation: class-announcement-fade 180ms ease-out both;
+}
+
+.class-announcement-new-card {
+  position: relative;
+  isolation: isolate;
+  animation: class-announcement-card-enter 280ms ease-out backwards;
+}
+
+.class-announcement-new-card::after {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  content: "";
+  inset: -1px;
+  border: 1px solid hsl(var(--primary) / 55%);
+  border-radius: inherit;
+  animation: class-announcement-ring-highlight 1200ms ease-out both;
+}
+
+.class-announcement-dialog[data-state="open"] {
+  animation: class-announcement-dialog-open 260ms ease-out both;
+}
+
+.class-announcement-dialog[data-state="closed"] {
+  animation: class-announcement-dialog-close 220ms ease-out both;
+}
+
+@keyframes class-announcement-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+.class-announcement-overlay[data-state="open"] {
+  animation: class-announcement-fade 260ms ease-out both;
+}
+.class-announcement-overlay[data-state="closed"] {
+  animation: class-announcement-fade-out 220ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .class-announcement-enter,
+  .class-announcement-fade,
+  .class-announcement-new-card,
+  .class-announcement-new-card::after,
+  .class-announcement-overlay[data-state],
+  .class-announcement-dialog[data-state] {
+    animation: none;
+  }
+  .class-announcement-new-card::after {
+    opacity: 0;
+  }
+}

@@ -11,12 +11,15 @@ import { attendanceSchedulesRoute } from "./routes/_settings/attendance-schedule
 import { attendanceStatusesRoute } from "./routes/_settings/attendance-statuses/index";
 import { attendancesRoute } from "./routes/_settings/attendances/index";
 import { classStudentsRoute } from "./routes/_settings/class-students/index";
+import { classAnnouncementsRoute } from "./routes/_settings/class-announcements/index";
 import { classSubjectsRoute } from "./routes/_settings/class-subjects/index";
 import { classesRoute } from "./routes/_settings/classes/index";
 import { classroomsRoute } from "./routes/_settings/classrooms/index";
 import { departmentsRoute } from "./routes/_settings/departments/index";
 import { employmentStatusesRoute } from "./routes/_settings/employment-statuses/index";
 import { examinationScoresRoute } from "./routes/_settings/examination-scores/index";
+import { examinationScoreParticipantsRoute } from "./routes/_settings/examination-scores/$examinationId";
+import { examinationTaskSubmissionsRoute } from "./routes/_settings/examinations/$examinationId/tasks/$taskId/submissions";
 import { examinationTypesRoute } from "./routes/_settings/examination-types/index";
 import { examinationTasksRoute } from "./routes/_settings/examinations/$examinationId/tasks";
 import { examinationTaskEditRoute } from "./routes/_settings/examinations/$examinationId/tasks/$taskId/edit";
@@ -86,6 +89,7 @@ const settingsTree = settingsRoute.addChildren([
 	academicYearsRoute,
 	classesRoute,
 	classStudentsRoute,
+	classAnnouncementsRoute,
 	classSubjectsRoute,
 	subjectPrerequisitesRoute,
 	semestersRoute,
@@ -97,7 +101,9 @@ const settingsTree = settingsRoute.addChildren([
 	examinationTasksRoute,
 	examinationTaskCreateRoute,
 	examinationTaskEditRoute,
+	examinationTaskSubmissionsRoute,
 	examinationScoresRoute,
+	examinationScoreParticipantsRoute,
 	subjectsRoute,
 	classroomsRoute,
 	studyPlansRoute,

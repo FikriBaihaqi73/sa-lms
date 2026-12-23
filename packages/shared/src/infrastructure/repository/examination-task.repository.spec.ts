@@ -166,7 +166,11 @@ describe("ExaminationTaskRepository", () => {
         {
           questionType: "multiple_choice",
           prompt: "Pilih jawaban",
-          options: [{ label: "A" }, { label: "B" }],
+          points: 25,
+          options: [
+            { label: "A", isCorrect: true },
+            { label: "B", isCorrect: false },
+          ],
         },
       ],
     });
@@ -175,14 +179,16 @@ describe("ExaminationTaskRepository", () => {
     expect(prisma.examinationTasks.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
+          maximumScore: 25,
           questions: {
             create: [
               expect.objectContaining({
                 sortOrder: 0,
+                points: 25,
                 options: {
                   create: [
-                    { label: "A", sortOrder: 0 },
-                    { label: "B", sortOrder: 1 },
+                    { label: "A", isCorrect: true, sortOrder: 0 },
+                    { label: "B", isCorrect: false, sortOrder: 1 },
                   ],
                 },
               }),

@@ -16,10 +16,12 @@ model ExaminationTaskQuestions {
   description       String?                     @db.Text
   isRequired        Boolean                     @default(false) @map("is_required")
   allowOther        Boolean                     @default(false) @map("allow_other")
+  points            Decimal                     @default(0) @map("points") @db.Decimal(6, 2)
   sortOrder         Int                         @map("sort_order")
 
   examinationTask ExaminationTasks                 @relation(fields: [examinationTaskId], references: [id], onDelete: Cascade)
   options         ExaminationTaskQuestionOptions[]
+  answers         ExaminationTaskAnswers[]
 
   @@index([examinationTaskId])
   @@map("examination_task_questions")

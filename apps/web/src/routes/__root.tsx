@@ -63,6 +63,7 @@ const INSTITUTION_ADMIN_ONLY_PREFIXES = [
 	"/modules",
 	"/study-results",
 	"/announcements",
+	"/class-announcements",
 ];
 
 function AccessDenied({ message }: { message: string }) {

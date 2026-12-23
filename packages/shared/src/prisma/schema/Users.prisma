@@ -20,9 +20,10 @@ model Users {
   modulesUpdated          Modules[]              @relation("ModuleUpdater")
   examinationsCreated     Examinations[]         @relation("ExaminationCreatedBy")
   examinationsUpdated     Examinations[]         @relation("ExaminationUpdatedBy")
-  examinationTasksCreated ExaminationTasks[]     @relation("ExaminationTaskCreatedBy")
-  examinationTasksUpdated ExaminationTasks[]     @relation("ExaminationTaskUpdatedBy")
-  examinationScores       ExaminationScores[]
+  examinationTasksCreated       ExaminationTasks[]           @relation("ExaminationTaskCreatedBy")
+  examinationTasksUpdated       ExaminationTasks[]           @relation("ExaminationTaskUpdatedBy")
+  examinationTaskSubmissionsGraded ExaminationTaskSubmissions[] @relation("ExaminationTaskSubmissionGrader")
+  examinationScores             ExaminationScores[]
   assignmentSubmissions   AssignmentSubmission[]
   filesUploaded           Files[]                @relation("FileUploadedBy")
   announcement_created    Announcements[]        @relation("AnnouncementCreator")
