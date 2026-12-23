@@ -36,12 +36,6 @@ const questionBaseShape = {
     .boolean()
     .default(false)
     .describe("Apakah pertanyaan wajib dijawab"),
-  points: z
-    .number()
-    .min(0, "Poin soal tidak boleh negatif.")
-    .max(1000, "Poin soal maksimal 1000.")
-    .default(0)
-    .describe("Bobot poin soal untuk penilaian"),
 };
 
 const optionSchema = z.object({
@@ -51,10 +45,6 @@ const optionSchema = z.object({
     .min(1, "Label pilihan wajib diisi.")
     .max(500, "Label pilihan maksimal 500 karakter.")
     .describe("Label pilihan jawaban"),
-  isCorrect: z
-    .boolean()
-    .default(false)
-    .describe("Apakah pilihan ini merupakan kunci jawaban yang benar"),
 });
 
 const choiceQuestionSchema = z
@@ -85,16 +75,6 @@ const choiceQuestionSchema = z
         code: "custom",
         path: ["options"],
         message: "Minimal dua pilihan harus tersedia.",
-      });
-    }
-    if (
-      question.questionType === "multiple_choice" &&
-      question.options.filter((option) => option.isCorrect).length > 1
-    ) {
-      context.addIssue({
-        code: "custom",
-        path: ["options"],
-        message: "Soal pilihan ganda hanya dapat memiliki satu kunci jawaban.",
       });
     }
   });
@@ -131,12 +111,12 @@ export const createExaminationTaskSchema = z.object({
     .uuid("ID ujian tidak valid.")
     .optional()
     .describe("ID ujian yang terkait dengan tugas ini"),
-  assignmentTypeId: z
+  examinationTypeId: z
     .string()
-    .uuid("Jenis tugas tidak valid.")
+    .uuid("Jenis ujian tidak valid.")
     .optional()
     .nullable()
-    .describe("ID jenis tugas dari master Jenis Tugas"),
+    .describe("ID jenis ujian"),
   title: z
     .string()
     .trim()
@@ -203,41 +183,11 @@ export const examinationTaskQuerySchema = z.object({
       return value;
     }, z.boolean().optional())
     .describe("Filter status publikasi (true = Publik, false = Draft)"),
-  assignmentTypeId: z
+  examinationTypeId: z
     .string()
-    .uuid("Jenis tugas tidak valid.")
+    .uuid("Jenis ujian tidak valid.")
     .optional()
-    .describe("Filter berdasarkan jenis tugas"),
-});
-
-export const examinationTaskAnswerItemSchema = z.object({
-  questionId: z
-    .string()
-    .uuid("ID pertanyaan tidak valid.")
-    .describe("ID pertanyaan yang dijawab"),
-  selectedOptionIds: z
-    .array(z.string().uuid("ID pilihan tidak valid."))
-    .default([])
-    .describe("Daftar ID opsi yang dipilih siswa"),
-  textAnswer: z
-    .string()
-    .optional()
-    .nullable()
-    .describe("Jawaban teks untuk soal isian atau paragraf"),
-});
-
-export const autoGradeExaminationTaskSchema = z.object({
-  studentId: z
-    .string()
-    .uuid("ID siswa tidak valid.")
-    .optional()
-    .describe(
-      "ID siswa jika hasil penilaian otomatis ingin disimpan ke nilai ujian",
-    ),
-  answers: z
-    .array(examinationTaskAnswerItemSchema)
-    .default([])
-    .describe("Daftar jawaban siswa untuk setiap soal pada tugas ujian"),
+    .describe("Filter berdasarkan jenis ujian"),
 });
 
 export class CreateExaminationTaskDto extends createZodDto(
@@ -251,7 +201,4 @@ export class ToggleExaminationTaskPublishDto extends createZodDto(
 ) {}
 export class ExaminationTaskQueryDto extends createZodDto(
   examinationTaskQuerySchema,
-) {}
-export class AutoGradeExaminationTaskDto extends createZodDto(
-  autoGradeExaminationTaskSchema,
 ) {}

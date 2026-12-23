@@ -3,7 +3,7 @@ import type { Prisma } from "#generated/client";
 const examinationTaskBaseSelect = {
   id: true,
   examinationId: true,
-  assignmentTypeId: true,
+  examinationTypeId: true,
   title: true,
   instructions: true,
   fileId: true,
@@ -17,7 +17,8 @@ const examinationTaskBaseSelect = {
   createdAt: true,
   updatedAt: true,
   deletedAt: true,
-  assignmentType: {
+  examinationType: {
+    where: { deleted_at: null },
     select: {
       id: true,
       name: true,
@@ -72,7 +73,6 @@ export const examinationTaskSelect = {
       description: true,
       isRequired: true,
       allowOther: true,
-      points: true,
       sortOrder: true,
       options: {
         where: { deletedAt: null },
@@ -80,7 +80,6 @@ export const examinationTaskSelect = {
         select: {
           id: true,
           label: true,
-          isCorrect: true,
           sortOrder: true,
         },
       },

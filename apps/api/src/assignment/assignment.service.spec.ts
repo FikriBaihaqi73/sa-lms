@@ -49,9 +49,10 @@ describe("AssignmentService", () => {
   });
 
   it("validates relations before creating an assignment and syncs student grades", async () => {
-    jest
-      .spyOn(ModuleRepository.prototype, "findById")
-      .mockResolvedValue({ id: "module-1" } as never);
+    jest.spyOn(ModuleRepository.prototype, "findById").mockResolvedValue({
+      id: "module-1",
+      class_subject: { class: { institution_id: "inst-1" } },
+    } as never);
     jest
       .spyOn(AssignmentTypeRepository.prototype, "findById")
       .mockResolvedValue({ id: "type-1" } as never);
@@ -93,15 +94,22 @@ describe("AssignmentService", () => {
     jest
       .spyOn(AssignmentRepository.prototype, "findById")
       .mockResolvedValue({ id: "assignment-1" } as never);
-    jest
-      .spyOn(ModuleRepository.prototype, "findById")
-      .mockResolvedValue({ id: "module-2" } as never);
+    jest.spyOn(ModuleRepository.prototype, "findById").mockResolvedValue({
+      id: "module-2",
+      class_subject: { class: { institution_id: "inst-1" } },
+    } as never);
     jest
       .spyOn(AssignmentTypeRepository.prototype, "findById")
       .mockResolvedValue({ id: "type-2" } as never);
     const update = jest
       .spyOn(AssignmentRepository.prototype, "update")
-      .mockResolvedValue({ id: "assignment-1" } as never);
+      .mockResolvedValue({
+        id: "assignment-1",
+        module_id: "module-2",
+      } as never);
+    jest
+      .spyOn(StudentGradeRepository.prototype, "syncByModuleId")
+      .mockResolvedValue(undefined);
 
     await service.update("assignment-1", {
       module_id: "module-2",
@@ -116,6 +124,33 @@ describe("AssignmentService", () => {
       due_date: null,
       max_score: 90,
     });
+  });
+
+  it.each([
+    [{ module_id: "other-module" }, "original-type"],
+    [{ assignment_type_id: "foreign-type" }, "foreign-type"],
+  ] as const)("rejects incompatible partial relation updates %p", async (changes, expected) => {
+    jest.spyOn(AssignmentRepository.prototype, "findById").mockResolvedValue({
+      module_id: "original-module",
+      assignment_type_id: "original-type",
+    } as never);
+    const moduleLookup = jest
+      .spyOn(ModuleRepository.prototype, "findById")
+      .mockResolvedValue({
+        class_subject: { class: { institution_id: "inst-2" } },
+      } as never);
+    const typeLookup = jest
+      .spyOn(AssignmentTypeRepository.prototype, "findById")
+      .mockResolvedValue(null);
+    const update = jest.spyOn(AssignmentRepository.prototype, "update");
+    await expect(service.update("a", changes)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    expect(moduleLookup).toHaveBeenCalledWith(
+      "module_id" in changes ? changes.module_id : "original-module",
+    );
+    expect(typeLookup).toHaveBeenCalledWith("inst-2", expected);
+    expect(update).not.toHaveBeenCalled();
   });
 
   it("does not delete an assignment that is already missing", async () => {

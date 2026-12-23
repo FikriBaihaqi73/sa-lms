@@ -50,6 +50,7 @@ const INSTITUTION_ADMIN_ONLY_PREFIXES = [
 	"/attendances",
 	"/attendance-schedules",
 	"/examinations",
+	"/examination-types",
 	"/student-grades",
 	"/examination-scores",
 	"/attendance-statuses",
@@ -187,7 +188,7 @@ function RootLayout() {
 			<AppSidebar />
 			<div className="flex min-w-0 flex-1 flex-col h-full overflow-hidden">
 				<AppTopbar />
-				<div className="flex-1 overflow-y-auto">
+				<div className="min-h-0 flex-1 overflow-y-auto">
 					<Outlet />
 				</div>
 			</div>

@@ -48,7 +48,7 @@ describe("ExaminationTaskController", () => {
       limit: 10,
       search: "praktik",
       isPublished: true,
-      assignmentTypeId: "type-1",
+      examinationTypeId: "type-1",
     });
     expect(service.findAll).toHaveBeenCalledWith(
       "exam-1",
@@ -57,7 +57,7 @@ describe("ExaminationTaskController", () => {
         limit: 10,
         search: "praktik",
         isPublished: true,
-        assignmentTypeId: "type-1",
+        examinationTypeId: "type-1",
       },
       request.user,
     );

@@ -49,13 +49,13 @@ export class ExaminationService {
     user: ExaminationUser,
   ): Promise<ExaminationResponse | BulkCreateExaminationResult> {
     const institutionId = await this.institutionIdFor(user.sub);
-    if (data.assignmentTypeId)
-      await this.requireAssignmentType(data.assignmentTypeId);
+    if (data.examinationTypeId)
+      await this.requireExaminationType(data.examinationTypeId, institutionId);
 
     const commonPayload = {
       createdBy: user.sub,
-      ...(data.assignmentTypeId !== undefined && {
-        assignmentTypeId: data.assignmentTypeId,
+      ...(data.examinationTypeId !== undefined && {
+        examinationTypeId: data.examinationTypeId,
       }),
       title: data.title,
       ...(data.description !== undefined && {
@@ -131,6 +131,8 @@ export class ExaminationService {
     user: ExaminationUser,
   ): Promise<ExaminationPaginationResult> {
     const institutionId = await this.institutionIdFor(user.sub);
+    if (query.examinationTypeId)
+      await this.requireExaminationType(query.examinationTypeId, institutionId);
     const filters: ExaminationSearchInput & { institutionId: string } = {
       institutionId,
       ...(query.search !== undefined && { search: query.search }),
@@ -145,8 +147,8 @@ export class ExaminationService {
         classSubjectId: query.classSubjectId,
       }),
       ...(query.subjectId !== undefined && { subjectId: query.subjectId }),
-      ...(query.assignmentTypeId !== undefined && {
-        assignmentTypeId: query.assignmentTypeId,
+      ...(query.examinationTypeId !== undefined && {
+        examinationTypeId: query.examinationTypeId,
       }),
       ...(query.status !== undefined && { status: query.status }),
       ...(query.dateFrom !== undefined && {
@@ -185,16 +187,16 @@ export class ExaminationService {
     if (!classSubjectId)
       throw new NotFoundException("Mata pelajaran kelas tidak ditemukan.");
     await this.requireClassSubject(classSubjectId, institutionId);
-    if (data.assignmentTypeId)
-      await this.requireAssignmentType(data.assignmentTypeId);
+    if (data.examinationTypeId)
+      await this.requireExaminationType(data.examinationTypeId, institutionId);
     try {
-      return await this.repository.update(id, {
+      return await this.repository.update(id, institutionId, {
         updatedBy: user.sub,
         ...(data.classSubjectId !== undefined && {
           classSubjectId: data.classSubjectId,
         }),
-        ...(data.assignmentTypeId !== undefined && {
-          assignmentTypeId: data.assignmentTypeId,
+        ...(data.examinationTypeId !== undefined && {
+          examinationTypeId: data.examinationTypeId,
         }),
         ...(data.title !== undefined && { title: data.title }),
         ...(data.description !== undefined && {
@@ -223,7 +225,7 @@ export class ExaminationService {
     if (!(await this.repository.findById(id, institutionId)))
       throw new NotFoundException("Ujian tidak ditemukan.");
     try {
-      return await this.repository.softDelete(id);
+      return await this.repository.softDelete(id, institutionId);
     } catch (error) {
       throw this.mapPrismaError(error);
     }
@@ -248,13 +250,15 @@ export class ExaminationService {
       throw new NotFoundException("Mata pelajaran kelas tidak ditemukan.");
   }
 
-  private async requireAssignmentType(id: string) {
-    const assignmentType = await this.prisma.client.assignmentTypes.findFirst({
-      where: { id, deleted_at: null },
-      select: { id: true },
-    });
-    if (!assignmentType)
-      throw new NotFoundException("Jenis tugas tidak ditemukan.");
+  private async requireExaminationType(id: string, institutionId: string) {
+    const examinationType = await this.prisma.client.examinationTypes.findFirst(
+      {
+        where: { id, institution_id: institutionId, deleted_at: null },
+        select: { id: true },
+      },
+    );
+    if (!examinationType)
+      throw new NotFoundException("Jenis ujian tidak ditemukan.");
   }
 
   private mapPrismaError(error: unknown): Error {

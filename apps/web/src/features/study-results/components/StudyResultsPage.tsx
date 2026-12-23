@@ -44,7 +44,6 @@ export const StudyResultsPage: React.FC = () => {
 	const [deletingResult, setDeletingResult] = useState<StudyResult | null>(
 		null,
 	);
-	const [isExporting, setIsExporting] = useState(false);
 	const [serverError, setServerError] = useState<string | undefined>();
 	const [serverFieldErrors, setServerFieldErrors] = useState<ApiFieldError[]>(
 		[],
@@ -80,15 +79,6 @@ export const StudyResultsPage: React.FC = () => {
 	const totalData = meta?.totalData ?? resultsList.length;
 
 	const stats = useStudyResultStats(resultsList, totalData);
-
-	// Department lookup map
-	const deptMap = React.useMemo(() => {
-		const map = new Map<string, string>();
-		for (const d of departmentsQuery.data || []) {
-			map.set(d.id, `${d.name} (${d.code})`);
-		}
-		return map;
-	}, [departmentsQuery.data]);
 
 	// Handlers
 	const handleOpenAdd = () => {
@@ -192,102 +182,12 @@ export const StudyResultsPage: React.FC = () => {
 		setPage(1);
 	};
 
-	// CSV Export
-	const handleExportCSV = () => {
-		try {
-			setIsExporting(true);
-			if (resultsList.length === 0) {
-				toast.error("Tidak ada data rekap nilai yang dapat diekspor.");
-				setIsExporting(false);
-				return;
-			}
-
-			const headers = [
-				"No",
-				"NIS",
-				"Nama Siswa",
-				"Email",
-				"Kelas",
-				"Departemen",
-				"Tahun Ajaran",
-				"Semester",
-				"Beban SKS",
-				"IPS",
-				"IPK",
-				"Status Akademik",
-			];
-
-			const rows = resultsList.map((r, idx) => {
-				const studentName = r.student?.profile?.fullName || "-";
-				const studentNumber = r.student?.studentNumber || "-";
-				const email = r.student?.profile?.email || "-";
-				const classNames =
-					r.student?.classStudents
-						?.map((cs) => cs.classes?.name)
-						.filter(Boolean)
-						.join(", ") || "-";
-				const deptName = r.student?.departmentId
-					? deptMap.get(r.student.departmentId) || "-"
-					: "-";
-				const ay = r.academicYear?.academic_year || "-";
-				const sem = r.semester?.name || "-";
-				const credits = r.totalCredits ?? 0;
-				const sgpa =
-					r.semesterGpa !== null && r.semesterGpa !== undefined
-						? Number(r.semesterGpa).toFixed(2)
-						: "-";
-				const cgpa =
-					r.cumulativeGpa !== null && r.cumulativeGpa !== undefined
-						? Number(r.cumulativeGpa).toFixed(2)
-						: "-";
-				const status = r.academicStatus?.name || "Aktif";
-
-				return [
-					idx + 1,
-					`"${studentNumber.replace(/"/g, '""')}"`,
-					`"${studentName.replace(/"/g, '""')}"`,
-					`"${email.replace(/"/g, '""')}"`,
-					`"${classNames.replace(/"/g, '""')}"`,
-					`"${deptName.replace(/"/g, '""')}"`,
-					`"${ay.replace(/"/g, '""')}"`,
-					`"${sem.replace(/"/g, '""')}"`,
-					credits,
-					sgpa,
-					cgpa,
-					`"${status.replace(/"/g, '""')}"`,
-				];
-			});
-
-			const csvContent =
-				"data:text/csv;charset=utf-8,\uFEFF" +
-				[headers.join(","), ...rows.map((row) => row.join(","))].join("\n");
-			const encodedUri = encodeURI(csvContent);
-			const link = document.createElement("a");
-			link.setAttribute("href", encodedUri);
-			const dateStr = new Date().toISOString().slice(0, 10);
-			link.setAttribute("download", `rekap-nilai-siswa-${dateStr}.csv`);
-			document.body.appendChild(link);
-			link.click();
-			document.body.removeChild(link);
-
-			toast.success("Data rekap nilai siswa berhasil diekspor sebagai CSV.");
-		} catch (err) {
-			const msg =
-				err instanceof Error ? err.message : "Gagal mengekspor data ke CSV.";
-			toast.error(msg);
-		} finally {
-			setIsExporting(false);
-		}
-	};
-
 	return (
 		<main className="min-h-[calc(100vh-4rem)] bg-slate-50 p-4 text-slate-900 dark:bg-slate-950 dark:text-slate-100 sm:p-6 lg:p-8">
 			<div className="mx-auto max-w-7xl space-y-6">
 				{/* Page Header */}
 				<StudyResultsHeader
 					onAddResult={handleOpenAdd}
-					onExport={handleExportCSV}
-					isExporting={isExporting}
 				/>
 
 				{/* 4 Stats Cards */}

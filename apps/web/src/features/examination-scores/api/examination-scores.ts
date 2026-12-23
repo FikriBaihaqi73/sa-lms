@@ -8,9 +8,6 @@ import type {
 	StandardGrade,
 	StudentParticipant,
 	UpdateScoreInput,
-	ExaminationSummary,
-	ExaminationParticipantsResult,
-	PaginatedResult,
 } from "../types";
 
 interface ApiResponse<T> {
@@ -52,7 +49,7 @@ function mapExaminationOption(ex: Record<string, unknown>): ExaminationOption {
 	const ayObj = classSubject?.academic_year as
 		| Record<string, unknown>
 		| undefined;
-	const assignmentType = ex.assignmentType as
+	const examinationType = ex.examinationType as
 		| Record<string, unknown>
 		| undefined;
 
@@ -93,10 +90,10 @@ function mapExaminationOption(ex: Record<string, unknown>): ExaminationOption {
 						: null,
 				}
 			: null,
-		assignmentType: assignmentType
+		examinationType: examinationType
 			? {
-					id: String(assignmentType.id ?? ""),
-					name: String(assignmentType.name ?? ""),
+					id: String(examinationType.id ?? ""),
+					name: String(examinationType.name ?? ""),
 				}
 			: null,
 	};
@@ -124,7 +121,7 @@ function mapExaminationScoreItem(
 	const examAy = examClassSubject?.academic_year as
 		| Record<string, unknown>
 		| undefined;
-	const examAssignmentType = examination?.assignmentType as
+	const examExaminationType = examination?.examinationType as
 		| Record<string, unknown>
 		| undefined;
 
@@ -175,10 +172,10 @@ function mapExaminationScoreItem(
 						examination.maximumScore != null
 							? Number(examination.maximumScore)
 							: null,
-					assignmentType: examAssignmentType
+					examinationType: examExaminationType
 						? {
-								id: String(examAssignmentType.id ?? ""),
-								name: String(examAssignmentType.name ?? ""),
+								id: String(examExaminationType.id ?? ""),
+								name: String(examExaminationType.name ?? ""),
 							}
 						: null,
 					classSubject: examClassSubject
@@ -457,31 +454,4 @@ export async function deleteExaminationScoreApi(id: string): Promise<void> {
 	await apiFetch(`/examination-scores/${encodeURIComponent(id)}`, {
 		method: "DELETE",
 	});
-}
-
-function queryString(params: Record<string, string | number | undefined>) {
-	const query = new URLSearchParams();
-	Object.entries(params).forEach(([key, value]) => {
-		if (value !== undefined && value !== "") query.set(key, String(value));
-	});
-	return query.toString();
-}
-
-export async function getExaminationSummariesApi(params: {
-	page: number;
-	limit: number;
-	search?: string;
-	academicYearId?: string;
-	classId?: string;
-	status?: string;
-}): Promise<PaginatedResult<ExaminationSummary[]>> {
-	const response = (await apiFetch(`/examination-scores/examinations?${queryString(params)}`)) as ApiResponse<PaginatedResult<ExaminationSummary[]>>;
-	if (!response.data) throw new Error(response.message || "Gagal memuat ringkasan ujian.");
-	return response.data;
-}
-
-export async function getExaminationParticipantsApi(examinationId: string, params: { page: number; limit: number; search?: string; status?: string }): Promise<PaginatedResult<ExaminationParticipantsResult>> {
-	const response = (await apiFetch(`/examination-scores/examinations/${encodeURIComponent(examinationId)}/participants?${queryString(params)}`)) as ApiResponse<PaginatedResult<ExaminationParticipantsResult>>;
-	if (!response.data) throw new Error(response.message || "Gagal memuat peserta ujian.");
-	return response.data;
 }

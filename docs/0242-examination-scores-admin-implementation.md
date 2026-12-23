@@ -35,7 +35,7 @@ Halaman **Nilai Ujian (`Examination Scores`)** dirancang sebagai pusat evaluasi 
 6. **Modal Audit Metadata Penilaian (`ExaminationScoreAuditDialog`)**:
    - Menampilkan ID UUID record skor, judul ujian, nama & NIS siswa, nama penilai (`graded_by`), waktu penilaian (`graded_at`), waktu pembuatan/pembaruan, dan catatan lengkap.
 7. **Ekspor Rekap Nilai CSV**:
-   - Ekspor rekap nilai per ujian dan kelas ke format CSV UTF-8.
+   - Fitur ekspor tidak tersedia pada implementasi saat ini dan dihapus pada task 0276.
 
 ---
 

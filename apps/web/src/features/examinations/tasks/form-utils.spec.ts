@@ -44,107 +44,31 @@ describe("examination task form utilities", () => {
 		).toBe(false);
 	});
 
-	it("preserves null optional values in the existing API payload and computes maximumScore from questions", () => {
+	it("preserves null optional values in the existing API payload", () => {
 		expect(
 			buildExaminationTaskPayload(
 				{
 					title: " Tugas valid ",
-					assignmentTypeId: "",
+					examinationTypeId: "",
 					instructions: "",
 					scheduledDate: "",
 					scheduledTime: "",
 					durationMinutes: undefined,
+					maximumScore: 0,
 					isPublished: false,
 				},
 				null,
 			),
 		).toEqual({
 			title: "Tugas valid",
-			assignmentTypeId: null,
+			examinationTypeId: null,
 			instructions: null,
 			fileId: null,
 			scheduledAt: null,
 			durationMinutes: null,
-			maximumScore: null,
+			maximumScore: 0,
 			isPublished: false,
 		});
-
-		const withQuestions = buildExaminationTaskPayload(
-			{
-				title: "Ujian PG",
-				assignmentTypeId: "",
-				instructions: "",
-				scheduledDate: "",
-				scheduledTime: "",
-				durationMinutes: undefined,
-				isPublished: true,
-				questions: [
-					{
-						questionType: "multiple_choice",
-						prompt: "1+1?",
-						isRequired: true,
-						allowOther: false,
-						points: 25,
-						options: [
-							{ label: "2", isCorrect: true },
-							{ label: "3", isCorrect: false },
-						],
-					},
-					{
-						questionType: "checkbox",
-						prompt: "Genap?",
-						isRequired: true,
-						allowOther: false,
-						points: 35,
-						options: [
-							{ label: "2", isCorrect: true },
-							{ label: "4", isCorrect: true },
-						],
-					},
-				],
-			},
-			null,
-		);
-		expect(withQuestions.maximumScore).toBe(60);
-		expect(withQuestions.questions?.[0]?.points).toBe(25);
-		expect(withQuestions.questions?.[0]?.options[0]?.isCorrect).toBe(true);
-	});
-
-	it("rejects multiple_choice questions with more than one answer key or negative points", () => {
-		const multiKey = examinationTaskFormSchema.safeParse({
-			title: "Ujian Valid",
-			isPublished: false,
-			questions: [
-				{
-					questionType: "multiple_choice",
-					prompt: "Pilih satu",
-					isRequired: false,
-					allowOther: false,
-					points: 10,
-					options: [
-						{ label: "A", isCorrect: true },
-						{ label: "B", isCorrect: true },
-					],
-				},
-			],
-		});
-		expect(multiKey.success).toBe(false);
-
-		const negativePoints = examinationTaskFormSchema.safeParse({
-			title: "Ujian Valid",
-			isPublished: false,
-			questions: [
-				{
-					questionType: "short_answer",
-					prompt: "Isian",
-					isRequired: false,
-					allowOther: false,
-					points: -5,
-					options: [],
-				},
-			],
-		});
-		expect(negativePoints.success).toBe(false);
 	});
 
 	it("rejects unsupported and oversized files before upload", () => {

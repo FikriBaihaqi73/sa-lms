@@ -7,7 +7,7 @@ import {
 export interface CreateExaminationInput {
   createdBy: string;
   classSubjectId: string;
-  assignmentTypeId?: string | null;
+  examinationTypeId?: string | null;
   title: string;
   description?: string | null;
   examinationDate?: Date | null;
@@ -18,7 +18,7 @@ export interface CreateExaminationInput {
 export interface UpdateExaminationInput {
   updatedBy?: string;
   classSubjectId?: string;
-  assignmentTypeId?: string | null;
+  examinationTypeId?: string | null;
   title?: string;
   description?: string | null;
   examinationDate?: Date | null;
@@ -33,7 +33,7 @@ export interface ExaminationSearchInput {
   classId?: string | undefined;
   classSubjectId?: string | undefined;
   subjectId?: string | undefined;
-  assignmentTypeId?: string | undefined;
+  examinationTypeId?: string | undefined;
   status?: "upcoming" | "completed" | undefined;
   dateFrom?: Date | undefined;
   dateTo?: Date | undefined;
@@ -78,8 +78,8 @@ export class ExaminationRepository {
 
         classSubjectId: data.classSubjectId,
 
-        ...(data.assignmentTypeId !== undefined && {
-          assignmentTypeId: data.assignmentTypeId,
+        ...(data.examinationTypeId !== undefined && {
+          examinationTypeId: data.examinationTypeId,
         }),
 
         ...(data.description !== undefined && {
@@ -115,8 +115,8 @@ export class ExaminationRepository {
             title: data.title,
             createdBy: data.createdBy,
             classSubjectId,
-            ...(data.assignmentTypeId !== undefined && {
-              assignmentTypeId: data.assignmentTypeId,
+            ...(data.examinationTypeId !== undefined && {
+              examinationTypeId: data.examinationTypeId,
             }),
             ...(data.description !== undefined && {
               description: data.description,
@@ -202,8 +202,8 @@ export class ExaminationRepository {
       ...(filters.classSubjectId
         ? { classSubjectId: filters.classSubjectId }
         : {}),
-      ...(filters.assignmentTypeId
-        ? { assignmentTypeId: filters.assignmentTypeId }
+      ...(filters.examinationTypeId
+        ? { examinationTypeId: filters.examinationTypeId }
         : {}),
       ...(andFilters.length > 0 ? { AND: andFilters } : {}),
       ...(search
@@ -259,14 +259,21 @@ export class ExaminationRepository {
     return { total, upcoming, completed, withoutDate };
   }
 
+  private activeRecord(id: string, institutionId: string) {
+    return {
+      id,
+      deletedAt: null,
+      classSubject: { class: { institution_id: institutionId } },
+    };
+  }
+
   async update(
     id: string,
+    institutionId: string,
     data: UpdateExaminationInput,
   ): Promise<ExaminationResponse> {
     const result = await this.prisma.examinations.update({
-      where: {
-        id,
-      },
+      where: this.activeRecord(id, institutionId),
       data: {
         ...(data.updatedBy !== undefined && {
           updatedBy: data.updatedBy,
@@ -276,8 +283,8 @@ export class ExaminationRepository {
           classSubjectId: data.classSubjectId,
         }),
 
-        ...(data.assignmentTypeId !== undefined && {
-          assignmentTypeId: data.assignmentTypeId,
+        ...(data.examinationTypeId !== undefined && {
+          examinationTypeId: data.examinationTypeId,
         }),
 
         ...(data.title !== undefined && {
@@ -305,11 +312,12 @@ export class ExaminationRepository {
     return this.toResponse(result);
   }
 
-  async softDelete(id: string): Promise<ExaminationResponse> {
+  async softDelete(
+    id: string,
+    institutionId: string,
+  ): Promise<ExaminationResponse> {
     const result = await this.prisma.examinations.update({
-      where: {
-        id,
-      },
+      where: this.activeRecord(id, institutionId),
       data: {
         deletedAt: new Date(),
       },

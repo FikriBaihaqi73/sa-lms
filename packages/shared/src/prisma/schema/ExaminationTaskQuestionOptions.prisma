@@ -5,7 +5,6 @@ model ExaminationTaskQuestionOptions {
   deletedAt  DateTime? @map("deleted_at") @db.Timestamp
   questionId String    @map("question_id") @db.Uuid
   label      String    @db.VarChar(500)
-  isCorrect  Boolean   @default(false) @map("is_correct")
   sortOrder  Int       @map("sort_order")
 
   question ExaminationTaskQuestions @relation(fields: [questionId], references: [id], onDelete: Cascade)

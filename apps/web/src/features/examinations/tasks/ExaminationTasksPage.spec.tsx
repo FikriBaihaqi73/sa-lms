@@ -31,51 +31,45 @@ vi.mock("./api", async (importOriginal) => {
 const mockUseExaminationTasks = vi.fn((...args: unknown[]) => {
 	void args;
 	return {
-	data: {
-		data: [
-			{
-				id: "task-1",
-				examinationId: "exam-1",
-				assignmentTypeId: "type-1",
-				title: "Soal Praktik Web API",
-				instructions: "Buat endpoint CRUD sesuai spesifikasi",
-				fileId: "file-1",
-				scheduledAt: "2026-12-10T10:00:00.000Z",
-				dueDate: "2026-12-10T10:00:00.000Z",
-				durationMinutes: 90,
-				maximumScore: 100,
-				isPublished: false,
-				createdAt: "2026-12-01T00:00:00.000Z",
-				updatedAt: "2026-12-01T00:00:00.000Z",
-				assignmentType: { id: "type-1", name: "UTS" },
-				file: {
-					id: "file-1",
-					originalName: "soal-praktik.pdf",
-					fileName: "soal-praktik.pdf",
-					filePath: "/uploads/soal-praktik.pdf",
-					fileExtension: ".pdf",
-					mimeType: "application/pdf",
-					fileSize: 1024,
+		data: {
+			data: [
+				{
+					id: "task-1",
+					examinationId: "exam-1",
+					examinationTypeId: "type-1",
+					title: "Soal Praktik Web API",
+					instructions: "Buat endpoint CRUD sesuai spesifikasi",
+					fileId: "file-1",
+					scheduledAt: "2026-12-10T10:00:00.000Z",
+					dueDate: "2026-12-10T10:00:00.000Z",
+					durationMinutes: 90,
+					maximumScore: 100,
+					isPublished: false,
+					createdAt: "2026-12-01T00:00:00.000Z",
+					updatedAt: "2026-12-01T00:00:00.000Z",
+					examinationType: { id: "type-1", name: "UTS" },
+					file: {
+						id: "file-1",
+						originalName: "soal-praktik.pdf",
+						fileName: "soal-praktik.pdf",
+						filePath: "/uploads/soal-praktik.pdf",
+						fileExtension: ".pdf",
+						mimeType: "application/pdf",
+						fileSize: 1024,
+					},
 				},
-			},
-		],
-		meta: { totalData: 1, totalPages: 1, currentPage: 1, perPage: 10 },
-		stats: { total: 1, published: 0, draft: 1 },
-	},
+			],
+			meta: { totalData: 1, totalPages: 1, currentPage: 1, perPage: 10 },
+			stats: { total: 1, published: 0, draft: 1 },
+		},
 		isPending: false,
 		isError: false,
 		refetch: vi.fn(),
 	};
 });
 
-vi.mock("@/features/assignment-types/hooks/useAssignmentTypes", () => ({
-	useAssignmentTypes: () => ({
-		data: [{ id: "type-1", name: "UTS" }],
-	}),
-}));
-
-vi.mock("./hooks", () => ({
-	useExaminationTaskAssignmentTypes: () => ({
+vi.mock("@/features/examination-types/hooks/useExaminationTypes", () => ({
+	useExaminationTypeOptions: () => ({
 		data: [{ id: "type-1", name: "UTS" }],
 		isPending: false,
 		isError: false,
@@ -83,6 +77,8 @@ vi.mock("./hooks", () => ({
 		error: null,
 		refetch: vi.fn(),
 	}),
+}));
+vi.mock("./hooks", () => ({
 	useExaminationDetail: () => ({
 		data: {
 			id: "exam-1",
@@ -196,7 +192,7 @@ describe("ExaminationTasksPage", () => {
 		fireEvent.change(screen.getByLabelText("Status Publikasi"), {
 			target: { value: "true" },
 		});
-		fireEvent.change(screen.getByLabelText("Jenis Tugas"), {
+		fireEvent.change(screen.getByLabelText("Jenis Ujian"), {
 			target: { value: "type-1" },
 		});
 
@@ -205,7 +201,7 @@ describe("ExaminationTasksPage", () => {
 			expect.objectContaining({
 				search: "praktik",
 				isPublished: "true",
-				assignmentTypeId: "type-1",
+				examinationTypeId: "type-1",
 				page: 1,
 			}),
 		);
@@ -218,7 +214,7 @@ describe("ExaminationTasksPage", () => {
 			(screen.getByLabelText("Status Publikasi") as HTMLSelectElement).value,
 		).toBe("");
 		expect(
-			(screen.getByLabelText("Jenis Tugas") as HTMLSelectElement).value,
+			(screen.getByLabelText("Jenis Ujian") as HTMLSelectElement).value,
 		).toBe("");
 	});
 });

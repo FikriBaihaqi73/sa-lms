@@ -17,7 +17,7 @@ describe("examinations API", () => {
 			classId: "cls-1",
 			subjectId: "sub-1",
 			classSubjectId: "class-1",
-			assignmentTypeId: "type-1",
+			examinationTypeId: "type-1",
 			status: "upcoming",
 			dateFrom: "2026-01-01T00:00:00.000Z",
 		});

@@ -17,7 +17,6 @@ export type ExaminationTaskQuestionType =
 export interface ExaminationTaskQuestionOption {
 	id?: string;
 	label: string;
-	isCorrect?: boolean;
 	sortOrder?: number;
 }
 
@@ -28,7 +27,6 @@ export interface ExaminationTaskQuestion {
 	description?: string | null;
 	isRequired: boolean;
 	allowOther: boolean;
-	points?: number;
 	sortOrder?: number;
 	options: ExaminationTaskQuestionOption[];
 }
@@ -36,7 +34,7 @@ export interface ExaminationTaskQuestion {
 export interface ExaminationTask {
 	id: string;
 	examinationId: string;
-	assignmentTypeId: string | null;
+	examinationTypeId: string | null;
 	title: string;
 	instructions: string | null;
 	fileId: string | null;
@@ -47,7 +45,7 @@ export interface ExaminationTask {
 	isPublished: boolean;
 	createdAt: string;
 	updatedAt: string;
-	assignmentType: { id: string; name: string } | null;
+	examinationType: { id: string; name: string } | null;
 	file: ExaminationTaskFile | null;
 	questions: ExaminationTaskQuestion[];
 	questionCount?: number;
@@ -77,12 +75,12 @@ export interface ExaminationTaskFilters {
 	limit?: number;
 	search?: string;
 	isPublished?: ExaminationTaskPublishFilter;
-	assignmentTypeId?: string;
+	examinationTypeId?: string;
 }
 
 export interface ExaminationTaskInput {
 	title: string;
-	assignmentTypeId?: string | null;
+	examinationTypeId?: string | null;
 	instructions?: string | null;
 	fileId?: string | null;
 	scheduledAt?: string | null;
@@ -91,94 +89,4 @@ export interface ExaminationTaskInput {
 	maximumScore?: number | null;
 	isPublished: boolean;
 	questions?: ExaminationTaskQuestion[];
-}
-
-export type ExaminationTaskSubmissionStatus =
-	| "in_progress"
-	| "pending_manual_grading"
-	| "graded";
-
-export interface ExaminationTaskSubmissionListItem {
-	id: string;
-	examinationTaskId: string;
-	studentId: string;
-	status: ExaminationTaskSubmissionStatus;
-	autoScore: number;
-	manualScore: number;
-	totalScore: number;
-	maxScore: number;
-	percentageScore: number;
-	submittedAt: string | null;
-	gradedAt: string | null;
-	gradedBy: string | null;
-	feedback: string | null;
-	pendingManualCount: number;
-	student: {
-		id: string;
-		studentNumber: string;
-		profile: { fullName: string } | null;
-	};
-}
-
-export interface ExaminationTaskSubmissionAnswer {
-	id: string;
-	questionId: string;
-	selectedOptionIds: string[];
-	textAnswer: string | null;
-	isCorrect: boolean | null;
-	earnedPoints: number;
-	requiresManualGrading: boolean;
-	isManuallyGraded: boolean;
-	graderNotes: string | null;
-	question: {
-		id: string;
-		questionType: ExaminationTaskQuestionType;
-		prompt: string;
-		description: string | null;
-		points: number;
-		sortOrder: number;
-		options: Array<{
-			id: string;
-			label: string;
-			isCorrect: boolean;
-			sortOrder: number;
-		}>;
-	};
-}
-
-export interface ExaminationTaskSubmissionDetail
-	extends ExaminationTaskSubmissionListItem {
-	answers: ExaminationTaskSubmissionAnswer[];
-}
-
-export interface ExaminationTaskSubmissionListResult {
-	data: ExaminationTaskSubmissionListItem[];
-	meta: {
-		totalData: number;
-		totalPages: number;
-		currentPage: number;
-		perPage: number;
-	};
-	stats: {
-		total: number;
-		pendingManualGrading: number;
-		graded: number;
-		averagePercentageScore: number | null;
-	};
-}
-
-export interface ExaminationTaskSubmissionFilters {
-	page?: number;
-	limit?: number;
-	search?: string;
-	status?: ExaminationTaskSubmissionStatus | "";
-}
-
-export interface GradeExaminationTaskSubmissionInput {
-	grades: Array<{
-		questionId: string;
-		earnedPoints: number;
-		graderNotes?: string | null;
-	}>;
-	feedback?: string | null;
 }

@@ -5,21 +5,12 @@ import {
 	deleteExaminationTaskApi,
 	getExaminationDetailApi,
 	getExaminationTaskApi,
-	getExaminationTaskAssignmentTypesApi,
-	getExaminationTaskSubmissionDetailApi,
-	getExaminationTaskSubmissionsApi,
 	getExaminationTasksApi,
-	gradeExaminationTaskSubmissionApi,
 	toggleExaminationTaskPublishApi,
 	updateExaminationTaskApi,
 	uploadExaminationTaskFileApi,
 } from "./api";
-import type {
-	ExaminationTaskFilters,
-	ExaminationTaskInput,
-	ExaminationTaskSubmissionFilters,
-	GradeExaminationTaskSubmissionInput,
-} from "./types";
+import type { ExaminationTaskFilters, ExaminationTaskInput } from "./types";
 
 export const examinationTasksQueryKey = (examinationId: string) =>
 	["examination-tasks", examinationId] as const;
@@ -49,14 +40,6 @@ export function useExaminationTask(examinationId: string, taskId: string) {
 		queryKey: [...examinationTasksQueryKey(examinationId), "detail", taskId],
 		queryFn: () => getExaminationTaskApi(examinationId, taskId),
 		enabled: Boolean(examinationId && taskId),
-	});
-}
-
-export function useExaminationTaskAssignmentTypes() {
-	return useQuery({
-		queryKey: ["assignment-types", "examination-task-options"],
-		queryFn: getExaminationTaskAssignmentTypesApi,
-		staleTime: 5 * 60 * 1000,
 	});
 }
 
@@ -128,77 +111,5 @@ export function useDeleteExaminationTask(examinationId: string) {
 export function useUploadExaminationTaskFile() {
 	return useMutation({
 		mutationFn: (file: File) => uploadExaminationTaskFileApi(file),
-	});
-}
-
-export function useExaminationTaskSubmissions(
-	examinationId: string,
-	taskId: string,
-	params: ExaminationTaskSubmissionFilters,
-) {
-	return useQuery({
-		queryKey: [
-			...examinationTasksQueryKey(examinationId),
-			"submissions",
-			taskId,
-			params,
-		],
-		queryFn: () => getExaminationTaskSubmissionsApi(examinationId, taskId, params),
-		placeholderData: (previous) => previous,
-		enabled: Boolean(examinationId && taskId),
-	});
-}
-
-export function useExaminationTaskSubmissionDetail(
-	examinationId: string,
-	taskId: string,
-	submissionId: string,
-) {
-	return useQuery({
-		queryKey: [
-			...examinationTasksQueryKey(examinationId),
-			"submission-detail",
-			taskId,
-			submissionId,
-		],
-		queryFn: () =>
-			getExaminationTaskSubmissionDetailApi(examinationId, taskId, submissionId),
-		enabled: Boolean(examinationId && taskId && submissionId),
-	});
-}
-
-export function useGradeExaminationTaskSubmission(
-	examinationId: string,
-	taskId: string,
-) {
-	const queryClient = useQueryClient();
-	return useMutation({
-		mutationFn: ({
-			submissionId,
-			input,
-		}: {
-			submissionId: string;
-			input: GradeExaminationTaskSubmissionInput;
-		}) =>
-			gradeExaminationTaskSubmissionApi(
-				examinationId,
-				taskId,
-				submissionId,
-				input,
-			),
-		onSuccess: () => {
-			void queryClient.invalidateQueries({
-				queryKey: [...examinationTasksQueryKey(examinationId), "submissions", taskId],
-			});
-			void queryClient.invalidateQueries({
-				queryKey: [
-					...examinationTasksQueryKey(examinationId),
-					"submission-detail",
-					taskId,
-				],
-			});
-			void queryClient.invalidateQueries({ queryKey: ["student-grades"] });
-			void queryClient.invalidateQueries({ queryKey: ["examination-scores"] });
-		},
 	});
 }

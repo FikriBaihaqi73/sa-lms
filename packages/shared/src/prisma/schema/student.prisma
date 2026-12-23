@@ -17,9 +17,8 @@ model Student {
   // relations
   profile               Profile?                @relation(fields: [profileId], references: [id])
   studentGuardians      StudentGuardian[]
-  examinationScores         ExaminationScores[]
-  examinationTaskSubmissions ExaminationTaskSubmissions[]
-  classStudents             ClassStudent[]
+  examinationScores     ExaminationScores[]
+  classStudents         ClassStudent[]
   attendances           Attendances[]
   studyPlans            StudyPlans[]
   assignmentSubmissions AssignmentSubmission[]

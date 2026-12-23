@@ -25,6 +25,7 @@ import { EmploymentStatusModule } from "./employment-status/employment-status.mo
 import { ExaminationModule } from "./examination/examination.module";
 import { ExaminationScoreModule } from "./examination-score/examination-score.module";
 import { ExaminationTaskModule } from "./examination-task/examination-task.module";
+import { ExaminationTypeModule } from "./examination-type/examination-type.module";
 import { FilesModule } from "./files/files.module";
 import { GradeModule } from "./grades/grades.module";
 import { GuardianModule } from "./guardian/guardian.module";
@@ -98,6 +99,7 @@ import { UserModule } from "./user/user.module";
     ScheduleModule,
     StudentGradeModule,
     GradeModule,
+    ExaminationTypeModule,
     ExaminationModule,
     ExaminationScoreModule,
     ExaminationTaskModule,
