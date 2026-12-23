@@ -10,19 +10,19 @@ import { assignmentsRoute } from "./routes/_settings/assignments/index";
 import { attendanceSchedulesRoute } from "./routes/_settings/attendance-schedules/index";
 import { attendanceStatusesRoute } from "./routes/_settings/attendance-statuses/index";
 import { attendancesRoute } from "./routes/_settings/attendances/index";
-import { classStudentsRoute } from "./routes/_settings/class-students/index";
 import { classAnnouncementsRoute } from "./routes/_settings/class-announcements/index";
+import { classStudentsRoute } from "./routes/_settings/class-students/index";
 import { classSubjectsRoute } from "./routes/_settings/class-subjects/index";
 import { classesRoute } from "./routes/_settings/classes/index";
 import { classroomsRoute } from "./routes/_settings/classrooms/index";
 import { departmentsRoute } from "./routes/_settings/departments/index";
 import { employmentStatusesRoute } from "./routes/_settings/employment-statuses/index";
-import { examinationScoresRoute } from "./routes/_settings/examination-scores/index";
 import { examinationScoreParticipantsRoute } from "./routes/_settings/examination-scores/$examinationId";
-import { examinationTaskSubmissionsRoute } from "./routes/_settings/examinations/$examinationId/tasks/$taskId/submissions";
+import { examinationScoresRoute } from "./routes/_settings/examination-scores/index";
 import { examinationTypesRoute } from "./routes/_settings/examination-types/index";
 import { examinationTasksRoute } from "./routes/_settings/examinations/$examinationId/tasks";
 import { examinationTaskEditRoute } from "./routes/_settings/examinations/$examinationId/tasks/$taskId/edit";
+import { examinationTaskSubmissionsRoute } from "./routes/_settings/examinations/$examinationId/tasks/$taskId/submissions";
 import { examinationTaskCreateRoute } from "./routes/_settings/examinations/$examinationId/tasks/create";
 import { examinationsRoute } from "./routes/_settings/examinations/index";
 import { gradesRoute } from "./routes/_settings/grades/index";
@@ -32,6 +32,7 @@ import { moduleChapterRoute } from "./routes/_settings/modules/$moduleId.chapter
 import { moduleCreateRoute } from "./routes/_settings/modules/create";
 import { modulesRoute } from "./routes/_settings/modules/index";
 import { nationalitiesRoute } from "./routes/_settings/nationalities/index";
+import { notificationsRoute } from "./routes/_settings/notifications/index";
 import { permissionsRoute } from "./routes/_settings/permissions/index";
 import { profileRoute } from "./routes/_settings/profile/index";
 import { religionsRoute } from "./routes/_settings/religions/index";
@@ -115,6 +116,7 @@ const settingsTree = settingsRoute.addChildren([
 	moduleDetailRoute,
 	moduleChapterRoute,
 	announcementsRoute,
+	notificationsRoute,
 ]);
 
 const userTree = userRoute.addChildren([indexRoute]);

@@ -10,6 +10,7 @@ describe("NotificationService", () => {
   const mockRepository = {
     create: jest.fn(),
     findMany: jest.fn(),
+    getStats: jest.fn(),
     findById: jest.fn(),
     update: jest.fn(),
     delete: jest.fn(),
@@ -50,7 +51,6 @@ describe("NotificationService", () => {
       expect(repository.findMany).toHaveBeenCalledWith({
         skip: 0,
         take: 10,
-        search: undefined,
       });
       expect(result).toEqual({
         data: mockData,
@@ -115,6 +115,20 @@ describe("NotificationService", () => {
       const result = await service.remove("1");
       expect(repository.delete).toHaveBeenCalledWith("1");
       expect(result).toEqual(mockData);
+    });
+  });
+
+  describe("getStats", () => {
+    it("should return notification stats from repository", async () => {
+      repository.getStats.mockResolvedValue({
+        total: 10,
+        unread: 4,
+        read: 6,
+      });
+
+      const result = await service.getStats();
+      expect(repository.getStats).toHaveBeenCalled();
+      expect(result).toEqual({ total: 10, unread: 4, read: 6 });
     });
   });
 });

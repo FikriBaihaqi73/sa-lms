@@ -2,6 +2,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import {
 	Activity,
 	Award,
+	Bell,
 	BookOpen,
 	BookOpenCheck,
 	Briefcase,
@@ -32,6 +33,7 @@ import {
 import { SidebarNavGroup } from "@/components/sidebar-nav-group";
 import { SkyToggle } from "@/components/ui/sky-toggle";
 import { useAuth } from "@/features/auth/hooks/useAuth";
+import { useNotificationStats } from "@/features/notifications/hooks/useNotifications";
 
 export function AppSidebar() {
 	const { user, logout } = useAuth();
@@ -358,6 +360,7 @@ export function AppSidebar() {
 							paths={[
 								"/announcements",
 								"/class-announcements",
+								"/notifications",
 								"/activity-logs",
 								"/settings",
 								"/profile",
@@ -373,6 +376,7 @@ export function AppSidebar() {
 								icon={Megaphone}
 								label="Pengumuman Kelas"
 							/>
+							<NavItem to="/notifications" icon={Bell} label="Notifikasi" />
 							<NavItem
 								to="/activity-logs"
 								icon={Activity}
@@ -469,17 +473,30 @@ function NavItem({
 
 export function AppTopbar() {
 	const { user } = useAuth();
+	const role = user?.role?.toLowerCase() ?? "";
+	const canViewNotifications = role === "admin" || role === "superadmin";
+	const { data: notificationStats } =
+		useNotificationStats(canViewNotifications);
+	const unreadCount = notificationStats?.unread ?? 0;
+
 	return (
 		<header className="flex h-16 shrink-0 items-center justify-end gap-3 border-b border-slate-200/80 bg-white px-5 dark:border-slate-800/80 dark:bg-[#0c1322]">
 			<SkyToggle />
-			<button
-				type="button"
-				aria-label="Notifikasi"
-				className="relative rounded-lg p-2 text-slate-500 hover:bg-slate-100/80 dark:text-slate-400 dark:hover:bg-slate-800/60 transition-colors"
-			>
-				<span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-blue-500 ring-2 ring-white dark:ring-[#0c1322]" />
-				<UserRound className="h-4 w-4" />
-			</button>
+			{canViewNotifications && (
+				<Link
+					to="/notifications"
+					aria-label="Notifikasi"
+					title="Notifikasi"
+					className="relative rounded-lg p-2 text-slate-500 hover:bg-slate-100/80 dark:text-slate-400 dark:hover:bg-slate-800/60 transition-colors"
+				>
+					{unreadCount > 0 && (
+						<span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-blue-600 px-1 text-[10px] font-bold text-white ring-2 ring-white dark:ring-[#0c1322]">
+							{unreadCount > 99 ? "99+" : unreadCount}
+						</span>
+					)}
+					<Bell className="h-4 w-4" />
+				</Link>
+			)}
 			<Link
 				to="/profile"
 				className="flex items-center gap-2.5 hover:opacity-85 transition-opacity"

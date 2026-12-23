@@ -18,14 +18,40 @@ export class NotificationRepository {
     skip?: number;
     take?: number;
     search?: string;
+    isRead?: boolean;
+    userId?: string;
   }): Promise<[NotificationEntity[], number]> {
-    const { skip, take, search } = params;
-    const where: Prisma.NotificationsWhereInput = {};
+    const { skip, take, search, isRead, userId } = params;
+    const where: Prisma.NotificationsWhereInput = {
+      deleted_at: null,
+    };
+
+    if (isRead !== undefined) {
+      where.is_read = isRead;
+    }
+
+    if (userId) {
+      where.user_id = userId;
+    }
 
     if (search) {
       where.OR = [
         { title: { contains: search, mode: "insensitive" } },
         { message: { contains: search, mode: "insensitive" } },
+        {
+          users: {
+            email: { contains: search, mode: "insensitive" },
+          },
+        },
+        {
+          users: {
+            profile: {
+              some: {
+                fullName: { contains: search, mode: "insensitive" },
+              },
+            },
+          },
+        },
       ];
     }
 
@@ -41,6 +67,20 @@ export class NotificationRepository {
     ]);
 
     return [data, total];
+  }
+
+  async getStats(): Promise<{ total: number; unread: number; read: number }> {
+    const [total, unread, read] = await Promise.all([
+      this.prisma.notifications.count({ where: { deleted_at: null } }),
+      this.prisma.notifications.count({
+        where: { deleted_at: null, is_read: false },
+      }),
+      this.prisma.notifications.count({
+        where: { deleted_at: null, is_read: true },
+      }),
+    ]);
+
+    return { total, unread, read };
   }
 
   async findById(id: string): Promise<NotificationEntity | null> {
