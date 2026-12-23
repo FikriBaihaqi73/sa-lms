@@ -3,10 +3,8 @@ import {
 	Edit2,
 	GraduationCap,
 	Layers,
-	Plus,
 	RotateCcw,
 	Search,
-	Sparkles,
 	Trash2,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -20,7 +18,6 @@ import {
 	useAutoCalculateStudentGrades,
 	useCreateStudentGrade,
 	useDeleteStudentGrade,
-	useMultiClassGradeStudents,
 	useStudentGradeClassSubjects,
 	useStudentGradeStats,
 	useStudentGradeStudents,
@@ -28,13 +25,8 @@ import {
 	useUpdateStudentGrade,
 } from "../hooks/useStudentGrades";
 import type { StudentGradeFormValues } from "../schemas/studentGradeSchema";
-import type {
-	AutoCalculateStudentGradeInput,
-	AutoCalculateStudentGradeResult,
-	StudentGrade,
-} from "../types";
+import type { StudentGrade } from "../types";
 import { formatScore } from "../utils/formatScore";
-import { AutoGradeDialog } from "./AutoGradeDialog";
 import { StudentGradeDialog } from "./StudentGradeDialog";
 import { StudentGradeStats } from "./StudentGradeStats";
 
@@ -121,13 +113,6 @@ export function StudentGradesPage() {
 	);
 	const [deleting, setDeleting] = useState<StudentGrade | null>(null);
 	const [dialogClassSubjectId, setDialogClassSubjectId] = useState("");
-	const [isAutoGradeOpen, setIsAutoGradeOpen] = useState(false);
-	const [autoGradeClassSubjectIds, setAutoGradeClassSubjectIds] = useState<
-		string[]
-	>([]);
-	const [autoGradePreview, setAutoGradePreview] =
-		useState<AutoCalculateStudentGradeResult | null>(null);
-	const [autoGradeError, setAutoGradeError] = useState<string | null>(null);
 	const [fieldErrors, setFieldErrors] = useState<
 		{ field: string; message: string }[]
 	>([]);
@@ -155,20 +140,9 @@ export function StudentGradesPage() {
 	const selectedDialogClassSubject = classSubjects.find(
 		(option) => option.id === dialogClassSubjectId,
 	);
-	const selectedAutoGradeClassIds = useMemo(
-		() =>
-			autoGradeClassSubjectIds
-				.map((id) => classSubjects.find((option) => option.id === id)?.classId)
-				.filter((id): id is string => Boolean(id)),
-		[autoGradeClassSubjectIds, classSubjects],
-	);
 	const studentsQuery = useStudentGradeStudents(
 		selectedDialogClassSubject?.classId,
 		editing === null,
-	);
-	const autoGradeStudentsQuery = useMultiClassGradeStudents(
-		selectedAutoGradeClassIds,
-		isAutoGradeOpen,
 	);
 	const students = studentsQuery.data ?? [];
 	const years = useMemo(
@@ -252,55 +226,10 @@ export function StudentGradesPage() {
 		setAcademicYearId("");
 		setPage(1);
 	};
-	const openCreateDialog = () => {
-		setFieldErrors([]);
-		setDialogClassSubjectId("");
-		setEditing(null);
-	};
 	const openEditDialog = (grade: StudentGrade) => {
 		setFieldErrors([]);
 		setDialogClassSubjectId(grade.classSubjectId);
 		setEditing(grade);
-	};
-
-	const openAutoGradeDialog = () => {
-		setAutoGradeClassSubjectIds([]);
-		setAutoGradePreview(null);
-		setAutoGradeError(null);
-		setIsAutoGradeOpen(true);
-	};
-
-	const handlePreviewAutoGrade = async (
-		input: AutoCalculateStudentGradeInput,
-	) => {
-		setAutoGradeError(null);
-		try {
-			const result = await autoCalculateMutation.mutateAsync({
-				...input,
-				dryRun: true,
-			});
-			setAutoGradePreview(result);
-		} catch (error) {
-			setAutoGradeError(errorMessage(error));
-		}
-	};
-
-	const handleApplyAutoGrade = async (
-		input: AutoCalculateStudentGradeInput,
-	) => {
-		setAutoGradeError(null);
-		try {
-			const result = await autoCalculateMutation.mutateAsync({
-				...input,
-				dryRun: false,
-			});
-			toast.success(
-				`Penilaian otomatis selesai: ${result.processedCount} siswa diproses (${result.createdCount} dibuat, ${result.updatedCount} diperbarui).`,
-			);
-			setIsAutoGradeOpen(false);
-		} catch (error) {
-			setAutoGradeError(errorMessage(error));
-		}
 	};
 
 	const handleDialogAutoCalculate = async (params: {
@@ -347,24 +276,6 @@ export function StudentGradesPage() {
 								tahun ajaran.
 							</p>
 						</div>
-					</div>
-					<div className="flex flex-wrap items-center gap-2">
-						<Button
-							type="button"
-							variant="outline"
-							className="h-9 gap-2 rounded-xl px-4 text-xs font-semibold"
-							onClick={openAutoGradeDialog}
-						>
-							<Sparkles className="size-4 text-blue-600 dark:text-blue-400" />
-							<span>Hitung Nilai Otomatis</span>
-						</Button>
-						<Button
-							className="h-9 gap-2 rounded-xl bg-blue-600 px-4 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700"
-							onClick={openCreateDialog}
-						>
-							<Plus className="size-4" />
-							<span>Tambah Nilai</span>
-						</Button>
 					</div>
 				</header>
 
@@ -461,7 +372,7 @@ export function StudentGradesPage() {
 							<p className="text-xs text-slate-500">
 								{hasFilter
 									? "Coba ubah filter yang dipilih."
-									: "Klik Tambah Nilai untuk mulai mengisi."}
+									: "Nilai siswa akan terisi dan tersinkronisasi otomatis dari tugas, submission, dan ujian."}
 							</p>
 						</div>
 					) : (
@@ -606,24 +517,6 @@ export function StudentGradesPage() {
 				onFieldChange={() => setFieldErrors([])}
 				onClose={() => setEditing(undefined)}
 				onSave={save}
-			/>
-
-			<AutoGradeDialog
-				open={isAutoGradeOpen}
-				classSubjects={classSubjects}
-				students={autoGradeStudentsQuery.data ?? []}
-				isStudentsLoading={autoGradeStudentsQuery.isPending}
-				isProcessing={autoCalculateMutation.isPending}
-				previewResult={autoGradePreview}
-				errorMessage={autoGradeError}
-				onClassSubjectsChange={(values) => {
-					setAutoGradeClassSubjectIds(values);
-					setAutoGradePreview(null);
-					setAutoGradeError(null);
-				}}
-				onPreview={handlePreviewAutoGrade}
-				onApply={handleApplyAutoGrade}
-				onClose={() => setIsAutoGradeOpen(false)}
 			/>
 
 			{deleting && (
