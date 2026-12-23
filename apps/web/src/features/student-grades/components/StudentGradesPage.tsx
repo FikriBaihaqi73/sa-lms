@@ -3,7 +3,6 @@ import {
 	Edit2,
 	GraduationCap,
 	Layers,
-	Plus,
 	RotateCcw,
 	Search,
 	Trash2,
@@ -227,11 +226,6 @@ export function StudentGradesPage() {
 		setAcademicYearId("");
 		setPage(1);
 	};
-	const openCreateDialog = () => {
-		setFieldErrors([]);
-		setDialogClassSubjectId("");
-		setEditing(null);
-	};
 	const openEditDialog = (grade: StudentGrade) => {
 		setFieldErrors([]);
 		setDialogClassSubjectId(grade.classSubjectId);
@@ -282,15 +276,6 @@ export function StudentGradesPage() {
 								tahun ajaran.
 							</p>
 						</div>
-					</div>
-					<div className="flex flex-wrap items-center gap-2">
-						<Button
-							className="h-9 gap-2 rounded-xl bg-blue-600 px-4 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700"
-							onClick={openCreateDialog}
-						>
-							<Plus className="size-4" />
-							<span>Tambah Nilai</span>
-						</Button>
 					</div>
 				</header>
 
@@ -387,7 +372,7 @@ export function StudentGradesPage() {
 							<p className="text-xs text-slate-500">
 								{hasFilter
 									? "Coba ubah filter yang dipilih."
-									: "Klik Tambah Nilai untuk mulai mengisi."}
+									: "Nilai siswa akan terisi dan tersinkronisasi otomatis dari tugas, submission, dan ujian."}
 							</p>
 						</div>
 					) : (

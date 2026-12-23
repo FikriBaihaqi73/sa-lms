@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { AssignmentSubmissionRepository } from "@repo/shared/infrastructure/repository/assignment-submission.repository";
+import { StudentGradeRepository } from "@repo/shared/infrastructure/repository/student-grade.repository";
 import {
   CreateAssignmentSubmissionDto,
   UpdateAssignmentSubmissionDto,
@@ -9,9 +10,13 @@ import { PrismaService } from "../prisma/prisma.service";
 @Injectable()
 export class AssignmentSubmissionService {
   private readonly repository: AssignmentSubmissionRepository;
+  private readonly studentGradeRepository: StudentGradeRepository;
 
   constructor(private readonly prisma: PrismaService) {
     this.repository = new AssignmentSubmissionRepository(this.prisma.client);
+    this.studentGradeRepository = new StudentGradeRepository(
+      this.prisma.client,
+    );
   }
 
   async findAll(params?: { page?: number; limit?: number; search?: string }) {
@@ -27,16 +32,31 @@ export class AssignmentSubmissionService {
   }
 
   async create(data: CreateAssignmentSubmissionDto) {
-    return this.repository.create(data as any);
+    const created = await this.repository.create(data as never);
+    await this.studentGradeRepository.syncByAssignmentId(
+      created.assignmentId,
+      created.studentId,
+    );
+    return created;
   }
 
   async update(id: string, data: UpdateAssignmentSubmissionDto) {
-    await this.findById(id); // Ensure it exists
-    return this.repository.update(id, data as any);
+    const existing = await this.findById(id);
+    const updated = await this.repository.update(id, data as never);
+    await this.studentGradeRepository.syncByAssignmentId(
+      updated.assignmentId ?? existing.assignmentId,
+      updated.studentId ?? existing.studentId,
+    );
+    return updated;
   }
 
   async delete(id: string) {
-    await this.findById(id); // Ensure it exists
-    return this.repository.delete(id);
+    const existing = await this.findById(id);
+    const deleted = await this.repository.delete(id);
+    await this.studentGradeRepository.syncByAssignmentId(
+      existing.assignmentId,
+      existing.studentId,
+    );
+    return deleted;
   }
 }

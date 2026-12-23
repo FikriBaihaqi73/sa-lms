@@ -692,6 +692,47 @@ export class StudentGradeRepository {
     };
   }
 
+  async syncByModuleId(moduleId: string, studentId?: string): Promise<void> {
+    if (!this.prisma?.modules?.findFirst) return;
+    const mod = await this.prisma.modules.findFirst({
+      where: { id: moduleId, deleted_at: null },
+      select: {
+        class_subject: {
+          select: {
+            id: true,
+            academic_year_id: true,
+            deleted_at: true,
+            class: { select: { institution_id: true } },
+          },
+        },
+      },
+    });
+    const cs = mod?.class_subject;
+    const institutionId = cs?.class?.institution_id;
+    if (!cs || cs.deleted_at || !institutionId) return;
+
+    await this.autoCalculate({
+      classSubjectId: cs.id,
+      academicYearId: cs.academic_year_id,
+      ...(studentId ? { studentId } : {}),
+      institutionId,
+      dryRun: false,
+    });
+  }
+
+  async syncByAssignmentId(
+    assignmentId: string,
+    studentId?: string,
+  ): Promise<void> {
+    if (!this.prisma?.assignments?.findFirst) return;
+    const assignment = await this.prisma.assignments.findFirst({
+      where: { id: assignmentId },
+      select: { module_id: true },
+    });
+    if (!assignment?.module_id) return;
+    await this.syncByModuleId(assignment.module_id, studentId);
+  }
+
   private async findMany(filters: {
     studentId?: string;
     classSubjectId?: string;
