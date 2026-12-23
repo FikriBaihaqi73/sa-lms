@@ -2,6 +2,7 @@ import { NotFoundException } from "@nestjs/common";
 import { AssignmentRepository } from "@repo/shared/infrastructure/repository/assignment.repository";
 import { AssignmentTypeRepository } from "@repo/shared/infrastructure/repository/assignment-type.repository";
 import { ModuleRepository } from "@repo/shared/infrastructure/repository/module.repository";
+import { StudentGradeRepository } from "@repo/shared/infrastructure/repository/student-grade.repository";
 import type {
   CreateAssignmentDto,
   UpdateAssignmentDto,
@@ -47,7 +48,7 @@ describe("AssignmentService", () => {
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 
-  it("validates relations before creating an assignment", async () => {
+  it("validates relations before creating an assignment and syncs student grades", async () => {
     jest.spyOn(ModuleRepository.prototype, "findById").mockResolvedValue({
       id: "module-1",
       class_subject: { class: { institution_id: "inst-1" } },
@@ -57,7 +58,13 @@ describe("AssignmentService", () => {
       .mockResolvedValue({ id: "type-1" } as never);
     const create = jest
       .spyOn(AssignmentRepository.prototype, "create")
-      .mockResolvedValue({ id: "assignment-1" } as never);
+      .mockResolvedValue({
+        id: "assignment-1",
+        module_id: "module-1",
+      } as never);
+    const syncSpy = jest
+      .spyOn(StudentGradeRepository.prototype, "syncByModuleId")
+      .mockResolvedValue(undefined);
 
     await service.create({
       module_id: "module-1",
@@ -70,6 +77,7 @@ describe("AssignmentService", () => {
       assignment_type_id: "type-1",
       title: "Algebra quiz",
     });
+    expect(syncSpy).toHaveBeenCalledWith("module-1");
   });
 
   it("throws when an assignment cannot be found", async () => {
@@ -95,7 +103,13 @@ describe("AssignmentService", () => {
       .mockResolvedValue({ id: "type-2" } as never);
     const update = jest
       .spyOn(AssignmentRepository.prototype, "update")
-      .mockResolvedValue({ id: "assignment-1" } as never);
+      .mockResolvedValue({
+        id: "assignment-1",
+        module_id: "module-2",
+      } as never);
+    jest
+      .spyOn(StudentGradeRepository.prototype, "syncByModuleId")
+      .mockResolvedValue(undefined);
 
     await service.update("assignment-1", {
       module_id: "module-2",
@@ -149,5 +163,22 @@ describe("AssignmentService", () => {
       expect.objectContaining({ message: "Assignment not found" }),
     );
     expect(remove).not.toHaveBeenCalled();
+  });
+
+  it("syncs student grades when deleting an existing assignment", async () => {
+    jest.spyOn(AssignmentRepository.prototype, "findById").mockResolvedValue({
+      id: "assignment-1",
+      module_id: "module-1",
+    } as never);
+    jest
+      .spyOn(AssignmentRepository.prototype, "delete")
+      .mockResolvedValue({ id: "assignment-1" } as never);
+    const syncSpy = jest
+      .spyOn(StudentGradeRepository.prototype, "syncByModuleId")
+      .mockResolvedValue(undefined);
+
+    await service.remove("assignment-1");
+
+    expect(syncSpy).toHaveBeenCalledWith("module-1");
   });
 });
