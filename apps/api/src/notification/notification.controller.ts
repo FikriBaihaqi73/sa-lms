@@ -44,6 +44,16 @@ export class NotificationController {
     );
   }
 
+  @Get("stats")
+  @ApiOperation({ summary: "Get notification statistics" })
+  async getStats() {
+    const result = await this.notificationService.getStats();
+    return ResponseHelper.success(
+      result,
+      "Notification statistics successfully retrieved",
+    );
+  }
+
   @Get(":id")
   @ApiOperation({ summary: "Get a notification by ID" })
   async findOne(@Param("id") id: string) {

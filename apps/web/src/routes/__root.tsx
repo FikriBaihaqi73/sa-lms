@@ -27,7 +27,12 @@ const SUPERADMIN_ONLY_PREFIXES = [
 ];
 
 // Pages accessible by Superadmin & Admin
-const ADMIN_ACCESSIBLE_PREFIXES = ["/users", "/activity-logs", "/settings"];
+const ADMIN_ACCESSIBLE_PREFIXES = [
+	"/users",
+	"/activity-logs",
+	"/settings",
+	"/notifications",
+];
 
 // Student records belong to the institution owner/admin area, not Superadmin.
 const INSTITUTION_ADMIN_ONLY_PREFIXES = [
