@@ -11,6 +11,7 @@ import { attendanceSchedulesRoute } from "./routes/_settings/attendance-schedule
 import { attendanceStatusesRoute } from "./routes/_settings/attendance-statuses/index";
 import { attendancesRoute } from "./routes/_settings/attendances/index";
 import { classStudentsRoute } from "./routes/_settings/class-students/index";
+import { classAnnouncementsRoute } from "./routes/_settings/class-announcements/index";
 import { classSubjectsRoute } from "./routes/_settings/class-subjects/index";
 import { classesRoute } from "./routes/_settings/classes/index";
 import { classroomsRoute } from "./routes/_settings/classrooms/index";
@@ -88,6 +89,7 @@ const settingsTree = settingsRoute.addChildren([
 	academicYearsRoute,
 	classesRoute,
 	classStudentsRoute,
+	classAnnouncementsRoute,
 	classSubjectsRoute,
 	subjectPrerequisitesRoute,
 	semestersRoute,

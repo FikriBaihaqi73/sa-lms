@@ -357,6 +357,7 @@ export function AppSidebar() {
 							title="Sistem & Pengaturan"
 							paths={[
 								"/announcements",
+								"/class-announcements",
 								"/activity-logs",
 								"/settings",
 								"/profile",
@@ -366,6 +367,11 @@ export function AppSidebar() {
 								to="/announcements"
 								icon={Megaphone}
 								label="Pengumuman"
+							/>
+							<NavItem
+								to="/class-announcements"
+								icon={Megaphone}
+								label="Pengumuman Kelas"
 							/>
 							<NavItem
 								to="/activity-logs"
