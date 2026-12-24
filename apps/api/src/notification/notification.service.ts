@@ -5,12 +5,17 @@ import type {
   NotificationQueryDto,
   UpdateNotificationDto,
 } from "@repo/shared/schemas/notification.schema";
+import { PrismaService } from "../prisma/prisma.service";
 
 @Injectable()
 export class NotificationService {
-  constructor(
-    private readonly notificationRepository: NotificationRepository,
-  ) {}
+  private readonly notificationRepository: NotificationRepository;
+
+  constructor(private readonly prisma: PrismaService) {
+    this.notificationRepository = new NotificationRepository(
+      this.prisma.client,
+    );
+  }
 
   async create(data: CreateNotificationDto) {
     return this.notificationRepository.create({
