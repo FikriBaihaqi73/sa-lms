@@ -15,6 +15,7 @@ describe("NotificationService", () => {
     create: jest.fn(),
     findMany: jest.fn(),
     getStats: jest.fn(),
+    markAllAsRead: jest.fn(),
     findById: jest.fn(),
     update: jest.fn(),
     delete: jest.fn(),
@@ -35,6 +36,9 @@ describe("NotificationService", () => {
       getStats: jest
         .spyOn(NotificationRepository.prototype, "getStats")
         .mockImplementation(mockRepository.getStats),
+      markAllAsRead: jest
+        .spyOn(NotificationRepository.prototype, "markAllAsRead")
+        .mockImplementation(mockRepository.markAllAsRead),
       findById: jest
         .spyOn(NotificationRepository.prototype, "findById")
         .mockImplementation(mockRepository.findById),
@@ -145,6 +149,16 @@ describe("NotificationService", () => {
       const result = await service.getStats();
       expect(repository.getStats).toHaveBeenCalled();
       expect(result).toEqual({ total: 10, unread: 4, read: 6 });
+    });
+  });
+
+  describe("markAllAsRead", () => {
+    it("should mark all unread notifications as read", async () => {
+      repository.markAllAsRead.mockResolvedValue({ updatedCount: 5 });
+
+      const result = await service.markAllAsRead("user-1");
+      expect(repository.markAllAsRead).toHaveBeenCalledWith("user-1");
+      expect(result).toEqual({ updatedCount: 5 });
     });
   });
 });

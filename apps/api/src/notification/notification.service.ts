@@ -58,6 +58,10 @@ export class NotificationService {
     return this.notificationRepository.getStats();
   }
 
+  async markAllAsRead(userId?: string) {
+    return this.notificationRepository.markAllAsRead(userId);
+  }
+
   async findOne(id: string) {
     const notification = await this.notificationRepository.findById(id);
     if (!notification) {

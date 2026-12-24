@@ -77,6 +77,16 @@ export async function updateNotificationApi(
 	return response.data;
 }
 
+export async function markAllNotificationsAsReadApi(
+	userId?: string,
+): Promise<{ updatedCount: number }> {
+	const query = userId ? `?userId=${encodeURIComponent(userId)}` : "";
+	const response = (await apiFetch(`/notifications/mark-all-read${query}`, {
+		method: "PATCH",
+	})) as ApiResponse<{ updatedCount: number }>;
+	return response.data;
+}
+
 export async function deleteNotificationApi(id: string): Promise<void> {
 	await apiFetch(`/notifications/${encodeURIComponent(id)}`, {
 		method: "DELETE",

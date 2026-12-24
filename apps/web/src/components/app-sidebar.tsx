@@ -361,6 +361,7 @@ export function AppSidebar() {
 								"/announcements",
 								"/class-announcements",
 								"/notifications",
+								"/profile-approvals",
 								"/activity-logs",
 								"/settings",
 								"/profile",
@@ -377,6 +378,11 @@ export function AppSidebar() {
 								label="Pengumuman Kelas"
 							/>
 							<NavItem to="/notifications" icon={Bell} label="Notifikasi" />
+							<NavItem
+								to="/profile-approvals"
+								icon={ShieldCheck}
+								label="Persetujuan Profil"
+							/>
 							<NavItem
 								to="/activity-logs"
 								icon={Activity}

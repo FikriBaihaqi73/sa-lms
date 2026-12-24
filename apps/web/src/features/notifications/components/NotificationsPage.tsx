@@ -18,6 +18,7 @@ import { ApiError } from "@/lib/api";
 import {
 	useCreateNotifications,
 	useDeleteNotification,
+	useMarkAllNotificationsAsRead,
 	useNotificationRecipients,
 	useNotificationStats,
 	useNotifications,
@@ -78,6 +79,7 @@ export function NotificationsPage() {
 
 	const createMutation = useCreateNotifications();
 	const updateMutation = useUpdateNotification();
+	const markAllReadMutation = useMarkAllNotificationsAsRead();
 	const deleteMutation = useDeleteNotification();
 
 	const rows = listQuery.data?.data ?? [];
@@ -140,6 +142,15 @@ export function NotificationsPage() {
 		}
 	};
 
+	const handleMarkAllAsRead = async () => {
+		try {
+			const res = await markAllReadMutation.mutateAsync(undefined);
+			toast.success(`${res.updatedCount} notifikasi ditandai sudah dibaca.`);
+		} catch (error) {
+			toast.error(errorMessage(error));
+		}
+	};
+
 	const handleDelete = async () => {
 		if (!deleteTarget) return;
 		try {
@@ -176,14 +187,26 @@ export function NotificationsPage() {
 							</p>
 						</div>
 					</div>
-					<Button
-						type="button"
-						className="h-9 gap-2 rounded-xl bg-blue-600 px-4 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700"
-						onClick={() => setDialogTarget(null)}
-					>
-						<Plus className="size-4" />
-						<span>Kirim Notifikasi</span>
-					</Button>
+					<div className="flex flex-wrap items-center gap-2">
+						<Button
+							type="button"
+							variant="outline"
+							disabled={stats.unread === 0 || markAllReadMutation.isPending}
+							className="h-9 gap-2 rounded-xl px-4 text-xs font-semibold"
+							onClick={() => void handleMarkAllAsRead()}
+						>
+							<CheckCheck className="size-4" />
+							<span>Tandai Semua Dibaca</span>
+						</Button>
+						<Button
+							type="button"
+							className="h-9 gap-2 rounded-xl bg-blue-600 px-4 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700"
+							onClick={() => setDialogTarget(null)}
+						>
+							<Plus className="size-4" />
+							<span>Kirim Notifikasi</span>
+						</Button>
+					</div>
 				</header>
 
 				{/* Kartu Statistik */}

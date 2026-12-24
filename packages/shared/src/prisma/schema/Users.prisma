@@ -32,5 +32,7 @@ model Users {
   settingsUpdated         Settings[]             @relation("SettingUpdatedBy")
   notifications           Notifications[]
   activityLogs            ActivityLogs[]
+  profileChangeRequests   ProfileChangeRequests[] @relation("ProfileChangeRequester")
+  profileChangeReviews    ProfileChangeRequests[] @relation("ProfileChangeReviewer")
 
 }
