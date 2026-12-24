@@ -1,7 +1,11 @@
 import { NotFoundException } from "@nestjs/common";
-import { Test, TestingModule } from "@nestjs/testing";
 import { NotificationRepository } from "@repo/shared/infrastructure/repository/notification.repository";
+import type { PrismaService } from "../prisma/prisma.service";
 import { NotificationService } from "./notification.service";
+
+jest.mock("../prisma/prisma.service", () => ({
+  PrismaService: class PrismaService {},
+}));
 
 describe("NotificationService", () => {
   let service: NotificationService;
@@ -16,19 +20,31 @@ describe("NotificationService", () => {
     delete: jest.fn(),
   };
 
-  beforeEach(async () => {
-    const module: TestingModule = await Test.createTestingModule({
-      providers: [
-        NotificationService,
-        {
-          provide: NotificationRepository,
-          useValue: mockRepository,
-        },
-      ],
-    }).compile();
-
-    service = module.get<NotificationService>(NotificationService);
-    repository = module.get(NotificationRepository);
+  beforeEach(() => {
+    jest.restoreAllMocks();
+    service = new NotificationService({
+      client: {},
+    } as unknown as PrismaService);
+    repository = {
+      create: jest
+        .spyOn(NotificationRepository.prototype, "create")
+        .mockImplementation(mockRepository.create),
+      findMany: jest
+        .spyOn(NotificationRepository.prototype, "findMany")
+        .mockImplementation(mockRepository.findMany),
+      getStats: jest
+        .spyOn(NotificationRepository.prototype, "getStats")
+        .mockImplementation(mockRepository.getStats),
+      findById: jest
+        .spyOn(NotificationRepository.prototype, "findById")
+        .mockImplementation(mockRepository.findById),
+      update: jest
+        .spyOn(NotificationRepository.prototype, "update")
+        .mockImplementation(mockRepository.update),
+      delete: jest
+        .spyOn(NotificationRepository.prototype, "delete")
+        .mockImplementation(mockRepository.delete),
+    } as unknown as jest.Mocked<NotificationRepository>;
   });
 
   afterEach(() => {
