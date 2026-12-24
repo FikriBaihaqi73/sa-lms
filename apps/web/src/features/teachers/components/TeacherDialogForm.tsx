@@ -182,7 +182,7 @@ export function TeacherDialogForm({
 				</div>
 
 				{/* Form Body */}
-				<form onSubmit={handleSubmit(onSubmit)} className="space-y-6 p-6">
+				<form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-6 p-6">
 					{/* ================= BAGIAN 1 ================= */}
 					<div className="space-y-4 rounded-xl border border-slate-200/80 bg-slate-50/50 p-4 dark:border-slate-800 dark:bg-slate-950/40">
 						<div className="flex items-center gap-2 text-blue-600 dark:text-blue-400">

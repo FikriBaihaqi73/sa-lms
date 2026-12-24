@@ -390,7 +390,7 @@ describe("AuthService refresh", () => {
     jest.spyOn(ProfileRepository.prototype, "findByUserId").mockResolvedValue({
       id: "profile-1",
       institutionId: "inst-1",
-      role: { name: "Admin" },
+      role: { name: "role_teacher" },
     } as never);
 
     const result = await service.refresh("valid-refresh");
@@ -401,5 +401,9 @@ describe("AuthService refresh", () => {
       tokenType: "Bearer",
       expiresIn: expect.any(Number),
     });
+    expect(jwtService.signAsync).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({ role: "teacher", tokenType: "access" }),
+    );
   });
 });

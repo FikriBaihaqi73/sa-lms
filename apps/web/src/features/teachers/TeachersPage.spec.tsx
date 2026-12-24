@@ -232,6 +232,14 @@ describe("TeachersPage Component", () => {
 		expect(
 			screen.getByText("Akun login dan data guru berhasil dibuat."),
 		).toBeTruthy();
+		expect(api.createTeacherApi).toHaveBeenCalledWith(
+			expect.objectContaining({
+			full_name: "Ahmad Dahlan, M.Pd",
+			email: "ahmad.dahlan@sekolah.sch.id",
+			password: "Password123#",
+			teacher_number: "198801012015011002",
+		}),
+		);
 
 		const closeNoticeBtn = screen.getByRole("button", {
 			name: /Tutup notifikasi/i,

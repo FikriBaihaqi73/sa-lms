@@ -16,6 +16,7 @@ export const AuthContext = createContext<AuthContextType | undefined>(
 function normalizeRole(value: unknown): User["role"] | null {
 	if (typeof value !== "string") return null;
 	const role = value.trim().toLowerCase();
+	if (role === "role_teacher") return "teacher";
 	if (
 		role === "superadmin" ||
 		role === "admin" ||

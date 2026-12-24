@@ -4,7 +4,11 @@ async function main() {
   const prisma = getPrisma();
   console.log("Seeding roles...");
 
-  const rolesToSeed = [
+  const rolesToSeed: {
+    name: string;
+    description: string;
+    aliases?: string[];
+  }[] = [
     {
       name: "superadmin",
       description: "System Owner / Super Administrator",
@@ -18,7 +22,8 @@ async function main() {
       description: "Guardian User",
     },
     {
-      name: "teacher",
+      name: "role_teacher",
+      aliases: ["teacher"],
       description: "Teacher / Instructor",
     },
     {
@@ -28,13 +33,16 @@ async function main() {
   ];
 
   for (const role of rolesToSeed) {
-    const existingRole = await prisma.role.findUnique({
-      where: { name: role.name },
-    });
+    const roleNames = [role.name, ...(role.aliases ?? [])];
+    let existingRole = null;
+    for (const name of roleNames) {
+      existingRole = await prisma.role.findUnique({ where: { name } });
+      if (existingRole) break;
+    }
 
     if (!existingRole) {
       await prisma.role.create({
-        data: role,
+        data: { name: role.name, description: role.description },
       });
       console.log(`Created role: ${role.name}`);
     } else if (existingRole.deletedAt) {
@@ -44,7 +52,7 @@ async function main() {
       });
       console.log(`Restored soft-deleted role: ${role.name}`);
     } else {
-      console.log(`Role already exists: ${role.name}`);
+      console.log(`Role already exists: ${existingRole.name}`);
     }
   }
 

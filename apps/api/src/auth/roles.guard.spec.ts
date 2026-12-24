@@ -54,6 +54,14 @@ describe("RolesGuard", () => {
     ).resolves.toBe(true);
   });
 
+  it("maps the stored role_teacher name to the teacher authorization role", async () => {
+    jest.spyOn(reflector, "getAllAndOverride").mockReturnValue(["teacher"]);
+
+    await expect(
+      guard.canActivate(createContext({ sub: "teacher-user", role: "role_teacher" })),
+    ).resolves.toBe(true);
+  });
+
   it("rejects a non-matching JWT role", async () => {
     jest.spyOn(reflector, "getAllAndOverride").mockReturnValue(["admin"]);
 
@@ -70,6 +78,17 @@ describe("RolesGuard", () => {
 
     await expect(
       guard.canActivate(createContext({ sub: "user-id" })),
+    ).resolves.toBe(true);
+  });
+
+  it("maps role_teacher when authorization falls back to the stored profile", async () => {
+    jest.spyOn(reflector, "getAllAndOverride").mockReturnValue(["teacher"]);
+    jest
+      .spyOn(ProfileRepository.prototype, "findByUserId")
+      .mockResolvedValue({ role: { name: "role_teacher" } } as never);
+
+    await expect(
+      guard.canActivate(createContext({ sub: "teacher-user" })),
     ).resolves.toBe(true);
   });
 

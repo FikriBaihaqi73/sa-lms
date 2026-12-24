@@ -97,8 +97,10 @@ export function QuestionBuilder({ control, register, setValue, errors }: Questio
 		remove(index);
 	};
 	return <div className="space-y-4" aria-label="Pembuat soal">
-		<div className="sticky top-3 z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-200/80 bg-slate-50/95 p-3 shadow-md backdrop-blur dark:border-blue-900/70 dark:bg-[#0e1728]/95"><div><h2 className="text-sm font-bold">Soal</h2><p className="mt-1 text-xs text-slate-500">Tambahkan sampai 100 soal. Urutan dapat diubah dengan tombol panah.</p></div><Button type="button" onClick={() => appendQuestion(defaultQuestion() as never)} className="shadow-sm">Tambah soal</Button></div>
+		<div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-200/80 bg-slate-50/95 p-3 shadow-md dark:border-blue-900/70 dark:bg-[#0e1728]/95"><div><h2 className="text-sm font-bold">Soal</h2><p className="mt-1 text-xs text-slate-500">Tambahkan sampai 100 soal. Urutan dapat diubah dengan tombol panah.</p></div><Button type="button" onClick={() => appendQuestion(defaultQuestion() as never)} className="shadow-sm">Tambah soal</Button></div>
+		<div className="max-h-[calc(100dvh-18rem)] space-y-4 overflow-y-auto overscroll-contain pr-1 pb-2" aria-label="Daftar soal">
 		{fields.length === 0 ? <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500 dark:border-slate-700 dark:bg-[#111927]">Belum ada soal. Tambahkan soal pertama untuk memulai.</div> : fields.map((field, index) => <QuestionCard key={field.id} index={index} control={control} register={register} setValue={setValue} errors={errors} isFirst={index === 0} isLast={index === fields.length - 1} onMove={(direction) => move(index, direction === "up" ? index - 1 : index + 1)} onDuplicate={() => insertQuestion(index + 1, (questions?.[index] ?? defaultQuestion()) as never)} onDelete={() => removeQuestion(index)} />)}
+		</div>
 		{fields.length > 0 ? <p className="sr-only" aria-live="polite">{fields.length} soal tersimpan</p> : null}
 	</div>;
 }

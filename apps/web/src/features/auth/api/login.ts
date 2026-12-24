@@ -6,6 +6,7 @@ type RoleLike = User["role"];
 function normalizeRole(value: unknown): RoleLike | null {
 	if (typeof value !== "string") return null;
 	const role = value.trim().toLowerCase();
+	if (role === "role_teacher") return "teacher";
 	if (
 		role === "superadmin" ||
 		role === "admin" ||

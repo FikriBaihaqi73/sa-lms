@@ -73,14 +73,21 @@ export class TeachersService {
       throw new ConflictException("Email sudah digunakan untuk akun lain");
     }
 
-    // 3. Ambil role 'teacher'
-    const teacherRole = await this.prisma.client.role.findFirst({
+    // The database uses role_teacher; keep compatibility with older databases
+    // that still have the original teacher role name.
+    const teacherRole = (await this.prisma.client.role.findFirst({
+      where: {
+        name: { equals: "role_teacher", mode: "insensitive" },
+        deletedAt: null,
+      },
+      select: { id: true },
+    })) ?? (await this.prisma.client.role.findFirst({
       where: {
         name: { equals: "teacher", mode: "insensitive" },
         deletedAt: null,
       },
       select: { id: true },
-    });
+    }));
     if (!teacherRole) {
       throw new NotFoundException("Role 'teacher' tidak ditemukan di sistem");
     }

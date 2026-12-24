@@ -23,7 +23,8 @@ interface RoleAwareRequest extends Request {
 function normalizeRole(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const normalized = value.trim().toLowerCase();
-  return normalized.length > 0 ? normalized : null;
+  if (!normalized) return null;
+  return normalized === "role_teacher" ? "teacher" : normalized;
 }
 
 function extractRolesFromUser(user: RoleAwareUser | undefined): string[] {

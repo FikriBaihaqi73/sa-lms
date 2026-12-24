@@ -151,11 +151,12 @@ describe("TeachersService", () => {
       });
       expect(roleFindFirst).toHaveBeenCalledWith({
         where: {
-          name: { equals: "teacher", mode: "insensitive" },
+          name: { equals: "role_teacher", mode: "insensitive" },
           deletedAt: null,
         },
         select: { id: true },
       });
+      expect(roleFindFirst).toHaveBeenCalledTimes(1);
       expect(transactionMock).toHaveBeenCalled();
       expect(response.status).toBe("success");
       expect(response.code).toBe(201);
@@ -180,12 +181,37 @@ describe("TeachersService", () => {
     });
 
     it("throws NotFoundException if teacher role is missing", async () => {
-      roleFindFirst.mockResolvedValueOnce(null);
+      roleFindFirst.mockResolvedValue(null);
 
       await expect(service.create(validDto, ADMIN_ID)).rejects.toThrow(
         NotFoundException,
       );
       expect(transactionMock).not.toHaveBeenCalled();
+    });
+
+    it("falls back to the legacy teacher role when role_teacher is absent", async () => {
+      roleFindFirst
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce({ id: ROLE_TEACHER_ID });
+
+      await expect(service.create(validDto, ADMIN_ID)).resolves.toMatchObject({
+        status: "success",
+      });
+      expect(roleFindFirst).toHaveBeenNthCalledWith(1, {
+        where: {
+          name: { equals: "role_teacher", mode: "insensitive" },
+          deletedAt: null,
+        },
+        select: { id: true },
+      });
+      expect(roleFindFirst).toHaveBeenNthCalledWith(2, {
+        where: {
+          name: { equals: "teacher", mode: "insensitive" },
+          deletedAt: null,
+        },
+        select: { id: true },
+      });
+      expect(transactionMock).toHaveBeenCalledTimes(1);
     });
 
     it("throws NotFoundException if department does not belong to institution", async () => {

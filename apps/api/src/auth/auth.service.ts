@@ -54,6 +54,12 @@ function isUniqueConstraintViolation(error: unknown): boolean {
   );
 }
 
+function normalizeProfileRole(roleName: string | null | undefined): string | null {
+  const normalized = roleName?.trim().toLowerCase();
+  if (!normalized) return null;
+  return normalized === "role_teacher" ? "teacher" : normalized;
+}
+
 @Injectable()
 export class AuthService {
   private readonly authRepository: AuthRepository;
@@ -152,7 +158,7 @@ export class AuthService {
       await this.authRepository.updateLastLogin(user.id);
 
       const profile = await this.profileRepository.findByUserId(user.id);
-      const role = profile?.role?.name?.trim().toLowerCase() ?? null;
+      const role = normalizeProfileRole(profile?.role?.name);
 
       const tokens = await this.issueSessionTokens(user.id, user.email, role);
       const updatedUser = await this.authRepository.updateAccessToken(
@@ -234,7 +240,7 @@ export class AuthService {
     }
 
     const profile = await this.profileRepository.findByUserId(user.id);
-    const role = profile?.role?.name?.trim().toLowerCase() ?? null;
+    const role = normalizeProfileRole(profile?.role?.name);
 
     const tokens = await this.issueSessionTokens(user.id, user.email, role);
     await this.authRepository.updateAccessToken(user.id, tokens.accessToken);
