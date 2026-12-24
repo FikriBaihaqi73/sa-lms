@@ -33,5 +33,6 @@ model Institution {
 
   academic_years   AcademicYears[]
   referralCodes    ReferralCodes[]
+  profileChangeRequests ProfileChangeRequests[]
   @@map("institutions")
 }

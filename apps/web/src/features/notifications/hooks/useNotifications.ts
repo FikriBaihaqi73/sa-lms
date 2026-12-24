@@ -5,6 +5,7 @@ import {
 	getNotificationRecipientsApi,
 	getNotificationStatsApi,
 	getNotificationsApi,
+	markAllNotificationsAsReadApi,
 	updateNotificationApi,
 } from "../api/notifications";
 import type { NotificationFilters, UpdateNotificationInput } from "../types";
@@ -59,6 +60,14 @@ export function useUpdateNotification() {
 			id: string;
 			input: UpdateNotificationInput;
 		}) => updateNotificationApi(id, input),
+		onSuccess: () => invalidateNotifications(queryClient),
+	});
+}
+
+export function useMarkAllNotificationsAsRead() {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: (userId?: string) => markAllNotificationsAsReadApi(userId),
 		onSuccess: () => invalidateNotifications(queryClient),
 	});
 }

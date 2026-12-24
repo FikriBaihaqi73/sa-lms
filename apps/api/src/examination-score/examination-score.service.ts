@@ -6,6 +6,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { ExaminationScoreRepository } from "@repo/shared/infrastructure/repository/examination-score.repository";
+import { NotificationRepository } from "@repo/shared/infrastructure/repository/notification.repository";
 import type {
   CreateExaminationScoreDto,
   ExaminationScoreParticipantQueryDto,
@@ -28,9 +29,13 @@ function prismaCode(error: unknown): string | null {
 @Injectable()
 export class ExaminationScoreService {
   private readonly repository: ExaminationScoreRepository;
+  private readonly notificationRepository: NotificationRepository;
 
   constructor(private readonly prisma: PrismaService) {
     this.repository = new ExaminationScoreRepository(this.prisma.client);
+    this.notificationRepository = new NotificationRepository(
+      this.prisma.client,
+    );
   }
 
   async findAll(
@@ -146,7 +151,7 @@ export class ExaminationScoreService {
     )
       throw new ConflictException("Nilai untuk siswa dan ujian ini sudah ada.");
     try {
-      return await this.repository.create({
+      const created = await this.repository.create({
         examinationId: dto.examinationId,
         studentId: dto.studentId,
         ...(dto.score !== undefined ? { score: dto.score } : {}),
@@ -154,6 +159,14 @@ export class ExaminationScoreService {
         gradedBy: user.sub,
         gradedAt: new Date(),
       });
+      if (created.score !== null && created.score !== undefined) {
+        await this.notificationRepository.notifyStudent(
+          dto.studentId,
+          "Nilai Ujian Tersedia",
+          `Skor ujian Anda telah dinilai: ${Number(created.score)}`,
+        );
+      }
+      return created;
     } catch (error) {
       throw this.mapPrismaError(error);
     }
@@ -164,14 +177,22 @@ export class ExaminationScoreService {
     dto: UpdateExaminationScoreDto,
     user: AuthenticatedUser,
   ) {
-    await this.findOne(id, user);
+    const existing = await this.findOne(id, user);
     try {
-      return await this.repository.update(id, {
+      const updated = await this.repository.update(id, {
         ...(dto.score !== undefined ? { score: dto.score } : {}),
         ...(dto.notes !== undefined ? { notes: dto.notes } : {}),
         gradedBy: user.sub,
         gradedAt: new Date(),
       });
+      if (dto.score !== undefined && updated.score !== null) {
+        await this.notificationRepository.notifyStudent(
+          updated.studentId ?? existing.studentId,
+          "Nilai Ujian Diperbarui",
+          `Skor ujian Anda diperbarui menjadi ${Number(updated.score)}`,
+        );
+      }
+      return updated;
     } catch (error) {
       throw this.mapPrismaError(error);
     }

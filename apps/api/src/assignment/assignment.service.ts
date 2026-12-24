@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from "@nestjs/common";
 import { AssignmentRepository } from "@repo/shared/infrastructure/repository/assignment.repository";
 import { AssignmentTypeRepository } from "@repo/shared/infrastructure/repository/assignment-type.repository";
 import { ModuleRepository } from "@repo/shared/infrastructure/repository/module.repository";
+import { NotificationRepository } from "@repo/shared/infrastructure/repository/notification.repository";
 import { StudentGradeRepository } from "@repo/shared/infrastructure/repository/student-grade.repository";
 import type {
   CreateAssignmentDto,
@@ -14,6 +15,7 @@ export class AssignmentService {
   private readonly assignmentRepository: AssignmentRepository;
   private readonly assignmentTypeRepository: AssignmentTypeRepository;
   private readonly moduleRepository: ModuleRepository;
+  private readonly notificationRepository: NotificationRepository;
   private readonly studentGradeRepository: StudentGradeRepository;
 
   constructor(private readonly prisma: PrismaService) {
@@ -21,6 +23,7 @@ export class AssignmentService {
     this.assignmentRepository = new AssignmentRepository(client);
     this.assignmentTypeRepository = new AssignmentTypeRepository(client);
     this.moduleRepository = new ModuleRepository(client);
+    this.notificationRepository = new NotificationRepository(client);
     this.studentGradeRepository = new StudentGradeRepository(client);
   }
 
@@ -50,6 +53,13 @@ export class AssignmentService {
       ...(dto.max_score !== undefined && { max_score: dto.max_score }),
     });
     await this.studentGradeRepository.syncByModuleId(dto.module_id);
+    await this.notificationRepository.notifyModuleStudents(
+      dto.module_id,
+      `Tugas Baru: ${dto.title}`,
+      dto.due_date
+        ? `Batas pengumpulan: ${new Date(dto.due_date).toLocaleDateString("id-ID")}`
+        : "Tugas baru telah tersedia untuk dikerjakan.",
+    );
     return created;
   }
 

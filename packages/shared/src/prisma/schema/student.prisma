@@ -25,6 +25,7 @@ model Student {
   assignmentSubmissions AssignmentSubmission[]
   studentGrades         StudentGrades[]
   studyResults          StudyResult[]
+  profileChangeRequests ProfileChangeRequests[]
 
   @@map("students")
 }

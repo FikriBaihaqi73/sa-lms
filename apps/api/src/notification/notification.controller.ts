@@ -64,6 +64,13 @@ export class NotificationController {
     );
   }
 
+  @Patch("mark-all-read")
+  @ApiOperation({ summary: "Mark all unread notifications as read" })
+  async markAllAsRead(@Query("userId") userId?: string) {
+    const result = await this.notificationService.markAllAsRead(userId);
+    return ResponseHelper.success(result, "All notifications marked as read");
+  }
+
   @Patch(":id")
   @ApiOperation({ summary: "Update a notification by ID" })
   async update(

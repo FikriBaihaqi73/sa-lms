@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { ClassAnnouncementRepository } from "@repo/shared/infrastructure/repository/class-announcement.repository";
+import { NotificationRepository } from "@repo/shared/infrastructure/repository/notification.repository";
 import type {
   ClassAnnouncementSearchDto,
   CreateClassAnnouncementDto,
@@ -14,9 +15,13 @@ import { PrismaService } from "../prisma/prisma.service.js";
 @Injectable()
 export class ClassAnnouncementsService {
   private repository: ClassAnnouncementRepository;
+  private notificationRepository: NotificationRepository;
 
   constructor(private readonly prisma: PrismaService) {
     this.repository = new ClassAnnouncementRepository(this.prisma.client);
+    this.notificationRepository = new NotificationRepository(
+      this.prisma.client,
+    );
   }
 
   private async institutionIdFor(userId: string): Promise<string> {
@@ -43,11 +48,17 @@ export class ClassAnnouncementsService {
   async create(dto: CreateClassAnnouncementDto, userId: string) {
     const institutionId = await this.institutionIdFor(userId);
     await this.assertClassInInstitution(dto.classId, institutionId);
-    return this.repository.create({
+    const created = await this.repository.create({
       classId: dto.classId,
       title: dto.title,
       ...(dto.content !== undefined ? { content: dto.content } : {}),
     });
+    await this.notificationRepository.notifyClassStudents(
+      dto.classId,
+      `Pengumuman Kelas: ${dto.title}`,
+      dto.content,
+    );
+    return created;
   }
 
   async findAll(query: ClassAnnouncementSearchDto, userId: string) {

@@ -32,6 +32,7 @@ const ADMIN_ACCESSIBLE_PREFIXES = [
 	"/activity-logs",
 	"/settings",
 	"/notifications",
+	"/profile-approvals",
 ];
 
 // Student records belong to the institution owner/admin area, not Superadmin.

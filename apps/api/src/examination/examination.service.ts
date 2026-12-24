@@ -13,6 +13,7 @@ import {
   type ExaminationSearchInput,
   type ExaminationStats,
 } from "@repo/shared/infrastructure/repository/examination.repository";
+import { NotificationRepository } from "@repo/shared/infrastructure/repository/notification.repository";
 import type {
   CreateExaminationDto,
   UpdateExaminationDto,
@@ -102,10 +103,21 @@ export class ExaminationService {
       }
 
       try {
-        return await this.repository.createManyForClassSubjects(
+        const result = await this.repository.createManyForClassSubjects(
           matchingClassSubjects.map((item) => item.id),
           commonPayload,
         );
+        const notifRepo = new NotificationRepository(this.prisma.client);
+        for (const item of matchingClassSubjects) {
+          await notifRepo.notifyClassSubjectStudents(
+            item.id,
+            `Ujian Baru: ${data.title}`,
+            data.examinationDate
+              ? `Jadwal ujian: ${new Date(data.examinationDate).toLocaleDateString("id-ID")}`
+              : "Jadwal ujian baru telah ditambahkan.",
+          );
+        }
+        return result;
       } catch (error) {
         throw this.mapPrismaError(error);
       }
@@ -117,10 +129,19 @@ export class ExaminationService {
 
     await this.requireClassSubject(data.classSubjectId, institutionId);
     try {
-      return await this.repository.create({
+      const created = await this.repository.create({
         ...commonPayload,
         classSubjectId: data.classSubjectId,
       });
+      const notifRepo = new NotificationRepository(this.prisma.client);
+      await notifRepo.notifyClassSubjectStudents(
+        data.classSubjectId,
+        `Ujian Baru: ${data.title}`,
+        data.examinationDate
+          ? `Jadwal ujian: ${new Date(data.examinationDate).toLocaleDateString("id-ID")}`
+          : "Jadwal ujian baru telah ditambahkan.",
+      );
+      return created;
     } catch (error) {
       throw this.mapPrismaError(error);
     }

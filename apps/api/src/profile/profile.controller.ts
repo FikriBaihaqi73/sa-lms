@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Delete,
+  ForbiddenException,
   Get,
   Param,
   ParseIntPipe,
@@ -16,6 +17,7 @@ import {
   CreateProfileDto,
   UpdateProfileDto,
 } from "@repo/shared/schemas/profile.schema";
+import { STUDENT_PROFILE_FIELD_RULES } from "@repo/shared/schemas/profile-change-request.schema";
 import { ZodValidationPipe } from "nestjs-zod";
 import { Roles } from "../auth/roles.decorator";
 import { ProfileService } from "./profile.service";
@@ -72,6 +74,24 @@ export class ProfileController {
     const profile = await this.profileService.findByUserId(userId);
     if (!profile) {
       return ResponseHelper.error("Profile not found", 404);
+    }
+    const roleName = profile.role?.name?.trim().toLowerCase();
+    if (roleName === "student") {
+      const restrictedFields = Object.entries(updateProfileDto)
+        .filter(([, value]) => value !== undefined)
+        .map(([field]) => field)
+        .filter((field) => {
+          const rule =
+            STUDENT_PROFILE_FIELD_RULES[
+              field as keyof typeof STUDENT_PROFILE_FIELD_RULES
+            ];
+          return !rule || !rule.editable || rule.requiresApproval;
+        });
+      if (restrictedFields.length > 0) {
+        throw new ForbiddenException(
+          `Perubahan field (${restrictedFields.join(", ")}) memerlukan pengajuan persetujuan admin melalui /profile-change-requests.`,
+        );
+      }
     }
     const updated = await this.profileService.update(
       profile.id,

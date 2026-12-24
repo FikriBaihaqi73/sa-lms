@@ -60,6 +60,10 @@ vi.mock("../hooks/useNotifications", () => ({
 		mutateAsync: mockCreate,
 		isPending: false,
 	}),
+	useMarkAllNotificationsAsRead: () => ({
+		mutateAsync: vi.fn().mockResolvedValue({ updatedCount: 2 }),
+		isPending: false,
+	}),
 	useUpdateNotification: () => ({
 		mutateAsync: mockUpdate,
 		isPending: false,
@@ -95,6 +99,9 @@ describe("NotificationsPage", () => {
 
 		expect(screen.getByText("Jadwal UTS Terbit")).toBeTruthy();
 		expect(screen.getByText("Budi Santoso")).toBeTruthy();
+		expect(
+			screen.getByRole("button", { name: /Tandai Semua Dibaca/i }),
+		).toBeTruthy();
 
 		// Toggle read status
 		fireEvent.click(screen.getByRole("button", { name: "Tandai Dibaca" }));
