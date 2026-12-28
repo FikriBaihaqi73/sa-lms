@@ -120,7 +120,7 @@ export const StudyResultsPage: React.FC = () => {
 						cumulativeGpa: values.cumulativeGpa ?? null,
 					},
 				});
-				toast.success("Data rekap nilai siswa berhasil diperbarui.");
+				toast.success("Data hasil belajar siswa berhasil diperbarui.");
 			} else {
 				await createMutation.mutateAsync({
 					studentId: values.studentId,
@@ -131,7 +131,7 @@ export const StudyResultsPage: React.FC = () => {
 					semesterGpa: values.semesterGpa ?? null,
 					cumulativeGpa: values.cumulativeGpa ?? null,
 				});
-				toast.success("Data rekap nilai siswa berhasil ditambahkan.");
+				toast.success("Data hasil belajar siswa berhasil ditambahkan.");
 			}
 
 			setIsFormOpen(false);
@@ -151,7 +151,7 @@ export const StudyResultsPage: React.FC = () => {
 			const msg =
 				err instanceof Error
 					? err.message
-					: "Gagal menyimpan data rekap nilai siswa.";
+					: "Gagal menyimpan data hasil belajar siswa.";
 			toast.error(msg);
 		}
 	};
@@ -160,14 +160,14 @@ export const StudyResultsPage: React.FC = () => {
 		if (!deletingResult) return;
 		try {
 			await deleteMutation.mutateAsync(deletingResult.id);
-			toast.success("Data rekap nilai siswa berhasil dihapus.");
+			toast.success("Data hasil belajar siswa berhasil dihapus.");
 			setDeletingResult(null);
 			await studyResultsQuery.refetch();
 		} catch (err) {
 			const msg =
 				err instanceof Error
 					? err.message
-					: "Gagal menghapus data rekap nilai.";
+					: "Gagal menghapus data hasil belajar.";
 			toast.error(msg);
 		}
 	};

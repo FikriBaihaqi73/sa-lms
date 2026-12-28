@@ -239,14 +239,14 @@ export class StudyResultService {
 
     if (code === "P2002") {
       return new ConflictException(
-        "Rekap nilai untuk siswa, tahun ajaran, dan semester ini sudah ada.",
+        "Hasil belajar untuk siswa, tahun ajaran, dan semester ini sudah ada.",
       );
     }
     if (code === "P2003") {
-      return new BadRequestException("Relasi data rekap nilai tidak valid.");
+      return new BadRequestException("Relasi data hasil belajar tidak valid.");
     }
     return error instanceof Error
       ? error
-      : new BadRequestException("Operasi rekap nilai gagal.");
+      : new BadRequestException("Operasi hasil belajar gagal.");
   }
 }

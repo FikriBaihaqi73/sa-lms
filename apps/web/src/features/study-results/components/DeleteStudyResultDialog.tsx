@@ -39,12 +39,12 @@ export const DeleteStudyResultDialog: React.FC<
 						id="delete-dialog-title"
 						className="text-base font-bold text-slate-900 dark:text-slate-100"
 					>
-						Hapus Rekap Nilai Siswa
+						Hapus Hasil Belajar Siswa
 					</h2>
 				</div>
 
 				<p className="mt-3 text-xs text-slate-600 dark:text-slate-400 sm:text-sm">
-					Apakah Anda yakin ingin menghapus data rekap nilai untuk{" "}
+					Apakah Anda yakin ingin menghapus data hasil belajar untuk{" "}
 					<strong className="text-slate-900 dark:text-slate-100">
 						{studentName}
 					</strong>{" "}

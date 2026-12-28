@@ -1,4 +1,4 @@
-# 0257 — Opsi siswa pada Rekap Nilai
+# 0257 — Opsi siswa pada Hasil Belajar
 
 ## Status
 
@@ -11,7 +11,7 @@ Perbaikan diterapkan pada branch `0257/fix-the-student-recap-in-study-results-pa
 
 ## Gejala dan akar masalah
 
-Dropdown siswa pada dialog “Tambah Rekap Nilai” tampak kosong. `GET /students` mengembalikan `data` bersarang karena service mengembalikan `{ data, meta }` lalu controller membungkusnya lagi dengan `ResponseHelper.success`. Parser study-results menganggap `response.data` langsung array, sehingga `.map()` gagal. Error tersebut sebelumnya ditelan dan dikembalikan sebagai array kosong.
+Dropdown siswa pada dialog “Tambah Hasil Belajar” tampak kosong. `GET /students` mengembalikan `data` bersarang karena service mengembalikan `{ data, meta }` lalu controller membungkusnya lagi dengan `ResponseHelper.success`. Parser study-results menganggap `response.data` langsung array, sehingga `.map()` gagal. Error tersebut sebelumnya ditelan dan dikembalikan sebagai array kosong.
 
 Selain itu, frontend meminta `limit=200`, sedangkan repository siswa membatasi limit maksimal 100 dan hanya page pertama yang diambil.
 
@@ -32,8 +32,8 @@ Dialog study-results sekarang menampilkan loading, error + tombol “Coba lagi�
 
 `StudyResultService` memetakan:
 
-- Prisma `P2002` menjadi HTTP 409 dengan pesan `Rekap nilai untuk siswa, tahun ajaran, dan semester ini sudah ada.`;
-- Prisma `P2003` menjadi HTTP 400 dengan pesan `Relasi data rekap nilai tidak valid.`.
+- Prisma `P2002` menjadi HTTP 409 dengan pesan `Hasil belajar untuk siswa, tahun ajaran, dan semester ini sudah ada.`;
+- Prisma `P2003` menjadi HTTP 400 dengan pesan `Relasi data hasil belajar tidak valid.`.
 
 Payload sukses tidak berubah. Tidak ada perubahan schema atau migrasi.
 

@@ -13,11 +13,11 @@ export const StudyResultsStats: React.FC<StudyResultsStatsProps> = ({
 }) => {
 	return (
 		<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-			{/* 1. Total Rekap Nilai */}
+			{/* 1. Total Hasil Belajar */}
 			<div className="flex items-center justify-between rounded-2xl border border-blue-100 bg-white p-4 shadow-sm transition hover:shadow dark:border-blue-900/50 dark:bg-slate-900">
 				<div>
 					<p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-						Total Rekap Nilai
+						Total Hasil Belajar
 					</p>
 					<p className="mt-1 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
 						{isLoading ? "..." : stats.totalRecords.toLocaleString("id-ID")}

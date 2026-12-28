@@ -8,7 +8,7 @@ Sidebar Admin Institusi sekarang mengelompokkan menu menjadi enam grup yang dapa
 | Struktur Akademik | Departemen, Tahun Ajaran, Peminatan & Keahlian, Semester, Ruang Kelas, Kelas, Mata Pelajaran, Kelas Siswa, Mata Pelajaran Kelas, Prasyarat Mata Kuliah |
 | Pembelajaran | Jadwal Pelajaran, Jurnal Mengajar, Rencana Studi, Modul & Konten Materi, Tugas & Submisi, Jenis Tugas |
 | Kehadiran | Status Kehadiran, Presensi & Absensi |
-| Penilaian | Standar Penilaian, Ujian, Nilai Siswa, Nilai Ujian, Rekap Nilai Siswa |
+| Penilaian | Standar Penilaian, Ujian, Nilai Siswa, Nilai Ujian, Hasil Belajar Siswa |
 | Sistem & Pengaturan | Pengumuman, Log Aktivitas, Pengaturan, Profil Saya |
 
 Menu dan kondisi akses existing dipertahankan. Grup Kehadiran hanya muncul jika ada item anak yang dirender, sehingga Admin non-explicit tidak melihat grup kosong.

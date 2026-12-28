@@ -225,7 +225,7 @@ describe("StudyResultsPage", () => {
 
 		// Check Header
 		expect(
-			screen.getByRole("heading", { name: "Rekap Nilai Siswa" }),
+			screen.getByRole("heading", { name: "Hasil Belajar Siswa" }),
 		).toBeTruthy();
 		expect(
 			screen.getByText(
@@ -234,7 +234,7 @@ describe("StudyResultsPage", () => {
 		).toBeTruthy();
 
 		// Check Stats Cards
-		expect(screen.getByText("Total Rekap Nilai")).toBeTruthy();
+		expect(screen.getByText("Total Hasil Belajar")).toBeTruthy();
 		expect(screen.getByText("Rata-rata IPK Kumulatif")).toBeTruthy();
 		expect(screen.getByText("Rata-rata IPS Semester")).toBeTruthy();
 		expect(screen.getByText("Siswa Status Aktif")).toBeTruthy();
@@ -257,10 +257,10 @@ describe("StudyResultsPage", () => {
 		});
 
 		renderStudyResultsPage();
-		fireEvent.click(await screen.findByRole("button", { name: /Tambah Rekap Nilai/i }));
+		fireEvent.click(await screen.findByRole("button", { name: /Tambah Hasil Belajar/i }));
 
 		await waitFor(() => {
-			expect(screen.getByText("Belum ada data rekap nilai siswa")).toBeTruthy();
+			expect(screen.getByText("Belum ada data hasil belajar siswa")).toBeTruthy();
 		});
 		expect(
 			screen.getByText(
@@ -315,16 +315,16 @@ describe("StudyResultsPage", () => {
 
 		await waitFor(() => {
 			expect(
-				screen.getByRole("button", { name: /Tambah Rekap Nilai/i }),
+				screen.getByRole("button", { name: /Tambah Hasil Belajar/i }),
 			).toBeTruthy();
 		});
 
-		const addBtn = screen.getByRole("button", { name: /Tambah Rekap Nilai/i });
+		const addBtn = screen.getByRole("button", { name: /Tambah Hasil Belajar/i });
 		fireEvent.click(addBtn);
 
-		expect(screen.getByText("Tambah Rekap Nilai Siswa")).toBeTruthy();
+		expect(screen.getByText("Tambah Hasil Belajar Siswa")).toBeTruthy();
 
-		const submitBtn = screen.getByRole("button", { name: /Buat Rekap Nilai/i });
+		const submitBtn = screen.getByRole("button", { name: /Buat Hasil Belajar/i });
 		fireEvent.click(submitBtn);
 
 		await waitFor(() => {
@@ -343,7 +343,7 @@ describe("StudyResultsPage", () => {
 		fireEvent.click(detailButtons[0]);
 
 		await waitFor(() => {
-			expect(screen.getByText("Rincian Rekap Nilai Siswa")).toBeTruthy();
+			expect(screen.getByText("Rincian Hasil Belajar Siswa")).toBeTruthy();
 		});
 		expect(
 			screen.getByText(
@@ -355,19 +355,19 @@ describe("StudyResultsPage", () => {
 	it("shows the server duplicate message when create is rejected", async () => {
 		vi.mocked(api.createStudyResultApi).mockRejectedValue(
 			new ApiError(
-				"Rekap nilai untuk siswa, tahun ajaran, dan semester ini sudah ada.",
+				"Hasil belajar untuk siswa, tahun ajaran, dan semester ini sudah ada.",
 				{ status: 409 },
 			),
 		);
 
 		renderStudyResultsPage();
-		fireEvent.click(await screen.findByRole("button", { name: /Tambah Rekap Nilai/i }));
-		fireEvent.click(screen.getByRole("button", { name: /Buat Rekap Nilai/i }));
+		fireEvent.click(await screen.findByRole("button", { name: /Tambah Hasil Belajar/i }));
+		fireEvent.click(screen.getByRole("button", { name: /Buat Hasil Belajar/i }));
 
 		await waitFor(() => {
 			expect(
 				screen.getByText(
-					"Rekap nilai untuk siswa, tahun ajaran, dan semester ini sudah ada.",
+					"Hasil belajar untuk siswa, tahun ajaran, dan semester ini sudah ada.",
 				),
 			).toBeTruthy();
 		});
@@ -385,11 +385,11 @@ describe("StudyResultsPage", () => {
 			expect(screen.getByText("Ahmad Dahlan")).toBeTruthy();
 		});
 
-		const editButtons = screen.getAllByLabelText("Ubah Rekap Nilai");
+		const editButtons = screen.getAllByLabelText("Ubah Hasil Belajar");
 		fireEvent.click(editButtons[0]);
 
 		await waitFor(() => {
-			expect(screen.getByText("Ubah Rekap Nilai Siswa")).toBeTruthy();
+			expect(screen.getByText("Ubah Hasil Belajar Siswa")).toBeTruthy();
 		});
 
 		const saveBtn = screen.getByRole("button", { name: /Simpan Perubahan/i });
@@ -417,12 +417,12 @@ describe("StudyResultsPage", () => {
 			expect(screen.getByText("Ahmad Dahlan")).toBeTruthy();
 		});
 
-		const deleteButtons = screen.getAllByLabelText("Hapus Rekap Nilai");
+		const deleteButtons = screen.getAllByLabelText("Hapus Hasil Belajar");
 		fireEvent.click(deleteButtons[0]);
 
 		await waitFor(() => {
 			expect(
-				screen.getByRole("heading", { name: "Hapus Rekap Nilai Siswa" }),
+				screen.getByRole("heading", { name: "Hapus Hasil Belajar Siswa" }),
 			).toBeTruthy();
 		});
 
@@ -438,7 +438,7 @@ describe("StudyResultsPage", () => {
 		renderStudyResultsPage();
 
 		await waitFor(() => {
-			expect(screen.queryByLabelText("Ekspor Data Rekap Nilai")).toBeNull();
+			expect(screen.queryByLabelText("Ekspor Data Hasil Belajar")).toBeNull();
 		});
 	});
 
@@ -476,7 +476,7 @@ describe("StudyResultsPage", () => {
 			.mockResolvedValue(mockStudents);
 
 		renderStudyResultsPage();
-		fireEvent.click(await screen.findByRole("button", { name: /Tambah Rekap Nilai/i }));
+		fireEvent.click(await screen.findByRole("button", { name: /Tambah Hasil Belajar/i }));
 
 		await waitFor(() => {
 			expect(screen.getByText("Gagal memuat siswa")).toBeTruthy();
@@ -495,7 +495,7 @@ describe("StudyResultsPage", () => {
 		vi.mocked(api.getStudentsOptionsApi).mockReturnValue(studentsPromise);
 
 		renderStudyResultsPage();
-		fireEvent.click(await screen.findByRole("button", { name: /Tambah Rekap Nilai/i }));
+		fireEvent.click(await screen.findByRole("button", { name: /Tambah Hasil Belajar/i }));
 
 		expect(screen.getByText("Memuat siswa...")).toBeTruthy();
 		resolveStudents(mockStudents);
@@ -506,7 +506,7 @@ describe("StudyResultsPage", () => {
 		vi.mocked(api.getStudentsOptionsApi).mockResolvedValue([]);
 
 		renderStudyResultsPage();
-		fireEvent.click(await screen.findByRole("button", { name: /Tambah Rekap Nilai/i }));
+		fireEvent.click(await screen.findByRole("button", { name: /Tambah Hasil Belajar/i }));
 
 		await waitFor(() => {
 			expect(screen.getByText(/Belum ada siswa/)).toBeTruthy();
@@ -515,7 +515,7 @@ describe("StudyResultsPage", () => {
 			).toBe("/students");
 		});
 		expect(
-			(screen.getByRole("button", { name: "Buat Rekap Nilai" }) as HTMLButtonElement)
+			(screen.getByRole("button", { name: "Buat Hasil Belajar" }) as HTMLButtonElement)
 				.disabled,
 		).toBe(true);
 	});

@@ -72,7 +72,7 @@ export const StudyResultsFilter: React.FC<StudyResultsFilterProps> = ({
 						onChange={(e) => onSearchChange(e.target.value)}
 						placeholder="Cari siswa (NIS, Nama), tahun ajaran..."
 						className="h-9 pl-9 text-xs sm:text-sm"
-						aria-label="Cari rekap nilai siswa"
+						aria-label="Cari hasil belajar siswa"
 					/>
 				</div>
 

@@ -1,9 +1,13 @@
-# Dokumentasi Implementasi Halaman Rekap Nilai Siswa (Admin) - Task 0243
+# Dokumentasi Implementasi Halaman Hasil Belajar Siswa (Admin) - Task 0243
 
 > Fitur ekspor dihapus pada task 0276.
 
 ## 1. Ikhtisar Fitur (Feature Overview)
-Fitur **Halaman Rekap Nilai Siswa (KHS / Study Results)** menyediakan antarmuka interaktif khusus untuk **Admin Institusi** guna memantau capaian akademik siswa, termasuk:
+Fitur **Halaman Hasil Belajar Siswa (KHS / Study Results)** menyediakan antarmuka interaktif khusus untuk **Admin Institusi** guna memantau capaian akademik siswa, termasuk:
+
+> Halaman Rekap Nilai Siswa diganti namanya menjadi Hasil Belajar Siswa (task 0281); route dan API tetap `/study-results`.
+>
+> Perubahan task 0281 mencakup label sidebar, teks UI study-results, pesan backend, test yang mencocokkan teks, serta dokumentasi fitur terkait. Route, endpoint, identifier kode, dan istilah rekap pada fitur lain sengaja tidak diubah.
 - Indeks Prestasi Semester (IPS)
 - Indeks Prestasi Kumulatif (IPK)
 - Total SKS yang ditempuh
@@ -19,13 +23,13 @@ Fitur **Halaman Rekap Nilai Siswa (KHS / Study Results)** menyediakan antarmuka 
 - **Pembatasan Backend**: Diatur pada controller menggunakan decorator `@Roles("admin")` dan `@UseGuards(JwtAuthGuard, RolesGuard)`.
 - **Pembatasan Frontend**:
   - Rute `/study-results` didaftarkan pada `INSTITUTION_ADMIN_ONLY_PREFIXES` di `apps/web/src/routes/__root.tsx`.
-  - Tautan menu navigasi "Rekap Nilai Siswa" hanya muncul di Sidebar untuk user dengan role Admin pada bagian **Konfigurasi Akademik**.
+  - Tautan menu navigasi "Hasil Belajar Siswa" hanya muncul di Sidebar untuk user dengan role Admin pada bagian **Konfigurasi Akademik**.
 
 ---
 
 ## 3. Spesifikasi API Endpoint
 
-### A. Mendapatkan Daftar Rekap Nilai Siswa (Dengan Filter)
+### A. Mendapatkan Daftar Hasil Belajar Siswa (Dengan Filter)
 - **Method**: `GET`
 - **URL**: `/study-results`
 - **Query Parameters**:
@@ -109,7 +113,7 @@ Fitur **Halaman Rekap Nilai Siswa (KHS / Study Results)** menyediakan antarmuka 
 
 ---
 
-### B. Mendapatkan Rincian Rekap Nilai Siswa (Get By ID)
+### B. Mendapatkan Rincian Hasil Belajar Siswa (Get By ID)
 - **Method**: `GET`
 - **URL**: `/study-results/:id`
 - **Headers**: `Authorization: Bearer <access_token>`
@@ -137,7 +141,7 @@ Fitur **Halaman Rekap Nilai Siswa (KHS / Study Results)** menyediakan antarmuka 
 
 ---
 
-### C. Menambah Rekap Nilai Siswa (Create)
+### C. Menambah Hasil Belajar Siswa (Create)
 - **Method**: `POST`
 - **URL**: `/study-results`
 - **Request Body**:
@@ -170,7 +174,7 @@ Fitur **Halaman Rekap Nilai Siswa (KHS / Study Results)** menyediakan antarmuka 
 
 ---
 
-### D. Mengubah Rekap Nilai Siswa (Update)
+### D. Mengubah Hasil Belajar Siswa (Update)
 - **Method**: `PATCH`
 - **URL**: `/study-results/:id`
 - **Request Body**:
@@ -184,7 +188,7 @@ Fitur **Halaman Rekap Nilai Siswa (KHS / Study Results)** menyediakan antarmuka 
 
 ---
 
-### E. Menghapus Rekap Nilai Siswa (Delete)
+### E. Menghapus Hasil Belajar Siswa (Delete)
 - **Method**: `DELETE`
 - **URL**: `/study-results/:id`
 - **Headers**: `Authorization: Bearer <access_token>`
@@ -216,14 +220,14 @@ Direktori: `apps/web/src/features/study-results/`
 │   ├── StudyResultsFilter.tsx      # Baris filter: Departemen, Kelas, Tahun Ajaran, Semester, Status, Search, Reset
 │   ├── StudyResultsTable.tsx       # Tabel interaktif hasil studi, badge nilai, status, pagination
 │   ├── StudyResultDialog.tsx       # Modal form tambah & edit data dengan validasi Zod
-│   ├── StudyResultDetailDialog.tsx # Modal detail informasi lengkap rekap nilai siswa
+│   ├── StudyResultDetailDialog.tsx # Modal detail informasi lengkap hasil belajar siswa
 │   ├── DeleteStudyResultDialog.tsx # Modal konfirmasi penghapusan aman
 │   ├── StudyResultsPage.tsx        # Container utama pengelola state dan queries
 │   └── StudyResultsPage.spec.tsx   # Pengujian unit komprehensif Vitest & React Testing Library
 ├── hooks/
 │   └── useStudyResults.ts          # TanStack Query hooks (auto-fetch, invalidasi mutasi, stats calculation)
 ├── schemas/
-│   └── studyResultSchema.ts        # Zod validation schema untuk form rekap nilai
+│   └── studyResultSchema.ts        # Zod validation schema untuk form hasil belajar
 ├── types/
 │   └── index.ts                    # Tipe TypeScript domain hasil studi dan opsi
 └── index.ts                        # Barrel export untuk modularitas
