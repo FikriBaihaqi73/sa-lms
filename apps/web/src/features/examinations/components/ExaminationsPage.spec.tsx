@@ -9,14 +9,14 @@ vi.mock("@tanstack/react-router", () => ({
 	useNavigate: () => mockNavigate,
 }));
 
-const mockUseExaminations = vi.fn((..._args: unknown[]) => ({
+const mockUseExaminations = vi.fn().mockReturnValue({
 	data: {
 		data: [] as Examination[],
 		meta: { totalData: 0, totalPages: 0, currentPage: 1, perPage: 10 },
 	},
 	isPending: false,
 	isError: false,
-}));
+});
 
 vi.mock("../hooks/useExaminations", () => ({
 	useExaminations: (...args: unknown[]) => mockUseExaminations(...args),
@@ -115,8 +115,8 @@ vi.mock("@/features/class-subject/hooks/useClassSubjects", () => ({
 	}),
 }));
 
-vi.mock("@/features/assignment-types/hooks/useAssignmentTypes", () => ({
-	useAssignmentTypes: () => ({ data: [] }),
+vi.mock("@/features/examination-types/hooks/useExaminationTypes", () => ({
+	useExaminationTypeOptions: () => ({ data: [{ id: "type-1", name: "UTS" }] }),
 }));
 
 afterEach(() => {
@@ -145,7 +145,7 @@ describe("ExaminationsPage", () => {
 			"Mata Pelajaran",
 		) as HTMLSelectElement;
 		const typeSelect = screen.getByLabelText(
-			"Jenis Tugas",
+			"Jenis Ujian",
 		) as HTMLSelectElement;
 		const statusSelect = screen.getByLabelText("Status") as HTMLSelectElement;
 
@@ -160,7 +160,7 @@ describe("ExaminationsPage", () => {
 			"Semua Mata Pelajaran",
 			"Matematika",
 		]);
-		expect(typeSelect.options[0]?.text).toBe("Semua Jenis Tugas");
+		expect(typeSelect.options[0]?.text).toBe("Semua Jenis Ujian");
 		expect(Array.from(statusSelect.options).map((o) => o.text)).toEqual([
 			"Semua Status",
 			"Akan Datang",
@@ -185,6 +185,12 @@ describe("ExaminationsPage", () => {
 		) as HTMLSelectElement;
 		const statusSelect = screen.getByLabelText("Status") as HTMLSelectElement;
 
+		fireEvent.change(screen.getByLabelText("Jenis Ujian"), {
+			target: { value: "type-1" },
+		});
+		expect(mockUseExaminations).toHaveBeenLastCalledWith(
+			expect.objectContaining({ examinationTypeId: "type-1", page: 1 }),
+		);
 		fireEvent.change(statusSelect, { target: { value: "upcoming" } });
 		expect(mockUseExaminations).toHaveBeenLastCalledWith(
 			expect.objectContaining({ status: "upcoming" }),
@@ -216,7 +222,7 @@ describe("ExaminationsPage", () => {
 					{
 						id: "exam-1",
 						classSubjectId: "cs-1",
-						assignmentTypeId: null,
+						examinationTypeId: null,
 						title: "UTS Matematika",
 						description: null,
 						examinationDate: "2026-12-10T08:00:00.000Z",
@@ -228,7 +234,7 @@ describe("ExaminationsPage", () => {
 							subject: { id: "sub-1", name: "Matematika" },
 							academic_year: { id: "ay-active", academic_year: "2026/2027" },
 						},
-						assignmentType: null,
+						examinationType: null,
 						_count: { tasks: 2 },
 					},
 				],

@@ -5,35 +5,41 @@ import type {
   NotificationQueryDto,
   UpdateNotificationDto,
 } from "@repo/shared/schemas/notification.schema";
+import { PrismaService } from "../prisma/prisma.service";
 
 @Injectable()
 export class NotificationService {
-  constructor(
-    private readonly notificationRepository: NotificationRepository,
-  ) {}
+  private readonly notificationRepository: NotificationRepository;
+
+  constructor(private readonly prisma: PrismaService) {
+    this.notificationRepository = new NotificationRepository(
+      this.prisma.client,
+    );
+  }
 
   async create(data: CreateNotificationDto) {
-    const createData: any = {
+    return this.notificationRepository.create({
       user_id: data.userId,
       title: data.title,
-    };
-    if (data.message !== undefined) createData.message = data.message;
-    if (data.isRead !== undefined) createData.is_read = data.isRead;
-    if (data.readAt !== undefined)
-      createData.read_at = data.readAt ? new Date(data.readAt) : null;
-
-    return this.notificationRepository.create(createData);
+      ...(data.message !== undefined ? { message: data.message } : {}),
+      ...(data.isRead !== undefined ? { is_read: data.isRead } : {}),
+      ...(data.readAt !== undefined
+        ? { read_at: data.readAt ? new Date(data.readAt) : null }
+        : {}),
+    });
   }
 
   async findAll(query: NotificationQueryDto) {
-    const { page, limit, search } = query;
+    const { page, limit, search, isRead, userId } = query;
     const skip = (page - 1) * limit;
 
-    const findParams: any = { skip, take: limit };
-    if (search !== undefined) findParams.search = search;
-
-    const [data, total] =
-      await this.notificationRepository.findMany(findParams);
+    const [data, total] = await this.notificationRepository.findMany({
+      skip,
+      take: limit,
+      ...(search !== undefined ? { search } : {}),
+      ...(isRead !== undefined ? { isRead } : {}),
+      ...(userId !== undefined ? { userId } : {}),
+    });
 
     const totalPages = Math.ceil(total / limit);
 
@@ -48,6 +54,14 @@ export class NotificationService {
     };
   }
 
+  async getStats() {
+    return this.notificationRepository.getStats();
+  }
+
+  async markAllAsRead(userId?: string) {
+    return this.notificationRepository.markAllAsRead(userId);
+  }
+
   async findOne(id: string) {
     const notification = await this.notificationRepository.findById(id);
     if (!notification) {
@@ -59,14 +73,23 @@ export class NotificationService {
   async update(id: string, data: UpdateNotificationDto) {
     await this.findOne(id);
 
-    const updateData: any = {};
-    if (data.title !== undefined) updateData.title = data.title;
-    if (data.message !== undefined) updateData.message = data.message;
-    if (data.isRead !== undefined) updateData.is_read = data.isRead;
-    if (data.readAt !== undefined)
-      updateData.read_at = data.readAt ? new Date(data.readAt) : null;
+    const nextReadAt =
+      data.readAt !== undefined
+        ? data.readAt
+          ? new Date(data.readAt)
+          : null
+        : data.isRead === true
+          ? new Date()
+          : data.isRead === false
+            ? null
+            : undefined;
 
-    return this.notificationRepository.update(id, updateData);
+    return this.notificationRepository.update(id, {
+      ...(data.title !== undefined ? { title: data.title } : {}),
+      ...(data.message !== undefined ? { message: data.message } : {}),
+      ...(data.isRead !== undefined ? { is_read: data.isRead } : {}),
+      ...(nextReadAt !== undefined ? { read_at: nextReadAt } : {}),
+    });
   }
 
   async remove(id: string) {

@@ -19,7 +19,6 @@ import {
   ChevronLeft, 
   ChevronRight, 
   Activity, 
-  Download,
   Users,
   Calendar,
   X,
@@ -180,11 +179,6 @@ export function ActivityLogList() {
     });
   };
 
-  const handleExport = (format: 'csv' | 'json') => {
-    // Mock export functionality
-    alert(`Mengekspor log dalam format ${format.toUpperCase()}...`);
-  };
-
   return (
     <div className="w-full max-w-[1400px] mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
       
@@ -202,23 +196,11 @@ export function ActivityLogList() {
           </ol>
         </nav>
 
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-          <div>
+        <div>
             <h1 className="text-3xl font-bold tracking-tight text-foreground">Log Aktivitas</h1>
             <p className="text-muted-foreground mt-1">
               Pantau dan audit seluruh aktivitas platform.
             </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <Select onChange={(e) => handleExport(e.target.value as 'csv' | 'json')} defaultValue="">
-              <option value="" disabled>Ekspor Log</option>
-              <option value="csv">Ekspor sebagai CSV</option>
-              <option value="json">Ekspor sebagai JSON</option>
-            </Select>
-            <Button className="shrink-0 bg-blue-600 hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-500 text-white" onClick={() => handleExport('csv')}>
-              <Download className="w-4 h-4 mr-2" /> Ekspor
-            </Button>
-          </div>
         </div>
       </div>
 

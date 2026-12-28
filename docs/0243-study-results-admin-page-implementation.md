@@ -1,5 +1,7 @@
 # Dokumentasi Implementasi Halaman Rekap Nilai Siswa (Admin) - Task 0243
 
+> Fitur ekspor dihapus pada task 0276.
+
 ## 1. Ikhtisar Fitur (Feature Overview)
 Fitur **Halaman Rekap Nilai Siswa (KHS / Study Results)** menyediakan antarmuka interaktif khusus untuk **Admin Institusi** guna memantau capaian akademik siswa, termasuk:
 - Indeks Prestasi Semester (IPS)
@@ -8,7 +10,6 @@ Fitur **Halaman Rekap Nilai Siswa (KHS / Study Results)** menyediakan antarmuka 
 - Status Akademik Siswa per Semester (Aktif, Cuti, dsb.)
 - Filter multi-dimensi berdasarkan Departemen/Program Studi, Kelas, Tahun Ajaran, Semester, dan Status Akademik
 - Fitur pencarian instan (NIS, Nama Siswa, Tahun Ajaran) dengan debounce 300ms
-- Ekspor rekap nilai siswa ke format file CSV dengan dukungan UTF-8 BOM
 - Sinkronisasi data real-time dengan auto-fetch dan query invalidation melalui TanStack Query
 
 ---
@@ -210,7 +211,7 @@ Direktori: `apps/web/src/features/study-results/`
 ├── api/
 │   └── study-results.ts            # Client HTTP functions untuk CRUD dan fetch opsi
 ├── components/
-│   ├── StudyResultsHeader.tsx      # Judul halaman, aksi Ekspor CSV, dan tombol Tambah
+│   ├── StudyResultsHeader.tsx      # Judul halaman dan tombol Tambah
 │   ├── StudyResultsStats.tsx       # 4 Kartu metrik ringkasan (Total, Rata-rata IPK, IPS, Aktif)
 │   ├── StudyResultsFilter.tsx      # Baris filter: Departemen, Kelas, Tahun Ajaran, Semester, Status, Search, Reset
 │   ├── StudyResultsTable.tsx       # Tabel interaktif hasil studi, badge nilai, status, pagination
@@ -230,7 +231,7 @@ Direktori: `apps/web/src/features/study-results/`
 
 ---
 
-## 5. Alur Logika Frontend & Ekspor CSV
+## 5. Alur Logika Frontend
 
 1. **Auto-Fetch & Sinkronisasi**:
    - Komponen `StudyResultsPage` menggunakan `useStudyResults({ page, limit, search, departmentId, classId, academicYearId, semesterId, academicStatusId })`.
@@ -238,11 +239,6 @@ Direktori: `apps/web/src/features/study-results/`
    - Setiap mutasi (`create`, `update`, `delete`) secara otomatis memicu query invalidation ke `["study-results"]` sehingga UI langsung ter-update tanpa perlu reload browser.
 2. **Perhitungan Metrik Real-time**:
    - `useStudyResultStats` menghitung rata-rata IPK kumulatif, rata-rata IPS semester, dan jumlah siswa aktif secara dinamis dari data yang ditampilkan.
-3. **Ekspor CSV**:
-   - Tombol "Ekspor CSV" mengonversi seluruh data yang sedang aktif ke dalam format CSV berstandar RFC 4180.
-   - Menggunakan prefix UTF-8 BOM (`\uFEFF`) agar karakter nama khusus dan angka format Indonesia terbuka dengan rapi di Microsoft Excel.
-   - Nama file output terformat rapi: `rekap-nilai-siswa-YYYY-MM-DD.csv`.
-
 ---
 
 ## 6. Verifikasi & Pengujian

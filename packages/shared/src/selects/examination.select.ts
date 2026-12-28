@@ -3,7 +3,7 @@ import type { Prisma } from "#generated/client";
 export const examinationSelect = {
   id: true,
   classSubjectId: true,
-  assignmentTypeId: true,
+  examinationTypeId: true,
   title: true,
   description: true,
   examinationDate: true,
@@ -22,7 +22,8 @@ export const examinationSelect = {
       academic_year: { select: { id: true, academic_year: true } },
     },
   },
-  assignmentType: {
+  examinationType: {
+    where: { deleted_at: null },
     select: {
       id: true,
       name: true,

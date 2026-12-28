@@ -30,8 +30,9 @@ export function useAssignments(filters: AssignmentFilters = {}) {
 			const limit = 100;
 			const firstPage = await getAssignmentsApi({ ...filters, page: 1, limit });
 			const pages = await Promise.all(
-				Array.from({ length: Math.max(0, firstPage.meta.totalPages - 1) }, (_, i) =>
-					getAssignmentsApi({ ...filters, page: i + 2, limit }),
+				Array.from(
+					{ length: Math.max(0, firstPage.meta.totalPages - 1) },
+					(_, i) => getAssignmentsApi({ ...filters, page: i + 2, limit }),
 				),
 			);
 			const data = [firstPage, ...pages].flatMap((page) => page.data);
@@ -107,6 +108,7 @@ export function useCreateAssignment() {
 			createAssignmentApi(payload),
 		onSuccess: () => {
 			queryClient.invalidateQueries({ queryKey: ASSIGNMENTS_QUERY_KEY });
+			queryClient.invalidateQueries({ queryKey: ["student-grades"] });
 		},
 	});
 }
@@ -123,6 +125,7 @@ export function useUpdateAssignment() {
 		}) => updateAssignmentApi(id, payload),
 		onSuccess: () => {
 			queryClient.invalidateQueries({ queryKey: ASSIGNMENTS_QUERY_KEY });
+			queryClient.invalidateQueries({ queryKey: ["student-grades"] });
 		},
 	});
 }
@@ -133,6 +136,7 @@ export function useDeleteAssignment() {
 		mutationFn: (id: string) => deleteAssignmentApi(id),
 		onSuccess: () => {
 			queryClient.invalidateQueries({ queryKey: ASSIGNMENTS_QUERY_KEY });
+			queryClient.invalidateQueries({ queryKey: ["student-grades"] });
 		},
 	});
 }

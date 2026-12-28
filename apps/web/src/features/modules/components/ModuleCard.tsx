@@ -46,7 +46,6 @@ export const ModuleCard: React.FC<ModuleCardProps> = ({
 						<span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-xs text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
 							{classSubject || "Mata Pelajaran Kelas"}
 						</span>
-						<span className="text-xs text-slate-500">Buku {module.display_order ?? "—"}</span>
 						<span className="text-xs text-slate-500">{module.moduleContents?.length ?? 0} bab</span>
 						<span className="text-xs text-slate-600 dark:text-slate-300">{module.is_published ? "Diterbitkan" : "Draf"}</span>
 						{module.is_locked && <span className="text-xs text-slate-600 dark:text-slate-300">Terkunci</span>}

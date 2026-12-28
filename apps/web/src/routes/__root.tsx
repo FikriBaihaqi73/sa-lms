@@ -27,7 +27,13 @@ const SUPERADMIN_ONLY_PREFIXES = [
 ];
 
 // Pages accessible by Superadmin & Admin
-const ADMIN_ACCESSIBLE_PREFIXES = ["/users", "/activity-logs", "/settings"];
+const ADMIN_ACCESSIBLE_PREFIXES = [
+	"/users",
+	"/activity-logs",
+	"/settings",
+	"/notifications",
+	"/profile-approvals",
+];
 
 // Student records belong to the institution owner/admin area, not Superadmin.
 const INSTITUTION_ADMIN_ONLY_PREFIXES = [
@@ -50,6 +56,7 @@ const INSTITUTION_ADMIN_ONLY_PREFIXES = [
 	"/attendances",
 	"/attendance-schedules",
 	"/examinations",
+	"/examination-types",
 	"/student-grades",
 	"/examination-scores",
 	"/attendance-statuses",
@@ -62,6 +69,7 @@ const INSTITUTION_ADMIN_ONLY_PREFIXES = [
 	"/modules",
 	"/study-results",
 	"/announcements",
+	"/class-announcements",
 ];
 
 function AccessDenied({ message }: { message: string }) {

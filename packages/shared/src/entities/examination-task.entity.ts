@@ -13,10 +13,19 @@ export interface ExaminationTaskFileEntity {
   fileSize: number | null;
 }
 
+export interface ExaminationTaskQuestionEntity
+  extends Omit<ExaminationTaskSelectEntity["questions"][number], "points"> {
+  points: number;
+}
+
 export interface ExaminationTask
-  extends Omit<ExaminationTaskSelectEntity, "maximumScore" | "file"> {
+  extends Omit<
+    ExaminationTaskSelectEntity,
+    "maximumScore" | "file" | "questions"
+  > {
   maximumScore: number | null;
   file: ExaminationTaskFileEntity | null;
+  questions: ExaminationTaskQuestionEntity[];
 }
 
 export interface ExaminationTaskListItem

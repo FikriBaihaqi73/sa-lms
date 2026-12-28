@@ -11,6 +11,9 @@ model ActivityLogs {
   action     String  @db.VarChar
   table_name String? @db.VarChar
   record_id  String? @db.Uuid
+  old_data   Json?
+  new_data   Json?
+  details    String? @db.Text
   ip_address String? @db.VarChar
   user_agent String? @db.Text
 

@@ -1,73 +1,64 @@
 import type { PrismaClient } from "#generated/client";
-import {
-  type AssignmentTypeEntity,
-  assignmentTypeSelect,
-} from "#selects/assignment-type.select";
+import { assignmentTypeSelect } from "#selects/assignment-type.select";
 
 export interface CreateAssignmentTypeInput {
   name: string;
-  description?: string;
+  description?: string | undefined;
 }
-
-export interface UpdateAssignmentTypeInput {
-  name?: string;
-  description?: string;
-}
+export type UpdateAssignmentTypeInput = {
+  name?: string | undefined;
+  description?: string | undefined;
+};
 
 export class AssignmentTypeRepository {
   constructor(private readonly prisma: PrismaClient) {}
 
-  async create(data: CreateAssignmentTypeInput): Promise<AssignmentTypeEntity> {
+  async create(institutionId: string, data: CreateAssignmentTypeInput) {
+    const key = { institution_id: institutionId, name: data.name };
+    const archived = await this.prisma.assignmentTypes.findFirst({
+      where: { ...key, deleted_at: { not: null } },
+      select: { id: true },
+    });
+    const description = data.description ?? null;
+    if (archived) {
+      return this.prisma.assignmentTypes.update({
+        where: { id: archived.id, ...key, deleted_at: { not: null } },
+        data: { description, deleted_at: null },
+        select: assignmentTypeSelect,
+      });
+    }
     return this.prisma.assignmentTypes.create({
-      data: {
-        name: data.name,
-        description: data.description ?? null,
-      },
+      data: { ...key, description },
       select: assignmentTypeSelect,
     });
   }
 
-  async findById(id: string): Promise<AssignmentTypeEntity | null> {
+  findById(institutionId: string, id: string) {
     return this.prisma.assignmentTypes.findFirst({
-      where: {
-        id,
-        deleted_at: null,
-      },
+      where: { id, institution_id: institutionId, deleted_at: null },
       select: assignmentTypeSelect,
     });
   }
 
-  async findByName(name: string): Promise<AssignmentTypeEntity | null> {
+  findByName(institutionId: string, name: string) {
     return this.prisma.assignmentTypes.findFirst({
-      where: {
-        name,
-        deleted_at: null,
-      },
+      where: { institution_id: institutionId, name, deleted_at: null },
       select: assignmentTypeSelect,
     });
   }
 
-  async findAll(): Promise<AssignmentTypeEntity[]> {
+  findAll(institutionId: string) {
     return this.prisma.assignmentTypes.findMany({
-      where: {
-        deleted_at: null,
-      },
+      where: { institution_id: institutionId, deleted_at: null },
       select: assignmentTypeSelect,
     });
   }
 
-  async update(
-    id: string,
-    data: UpdateAssignmentTypeInput,
-  ): Promise<AssignmentTypeEntity> {
+  update(institutionId: string, id: string, data: UpdateAssignmentTypeInput) {
     return this.prisma.assignmentTypes.update({
-      where: {
-        id,
-      },
+      where: { id, institution_id: institutionId, deleted_at: null },
       data: {
-        ...(data.name !== undefined && {
-          name: data.name,
-        }),
+        ...(data.name !== undefined && { name: data.name }),
         ...(data.description !== undefined && {
           description: data.description,
         }),
@@ -76,15 +67,15 @@ export class AssignmentTypeRepository {
     });
   }
 
-  async delete(id: string): Promise<AssignmentTypeEntity> {
-    return this.prisma.assignmentTypes.update({
+  delete(institutionId: string, id: string) {
+    return this.prisma.assignmentTypes.updateMany({
       where: {
         id,
+        institution_id: institutionId,
+        deleted_at: null,
+        assignments: { none: { deleted_at: null } },
       },
-      data: {
-        deleted_at: new Date(),
-      },
-      select: assignmentTypeSelect,
+      data: { deleted_at: new Date() },
     });
   }
 }

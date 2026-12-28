@@ -18,8 +18,7 @@ vi.mock("../api/modules", () => ({
 }));
 
 const book: LearningModule = {
-	id: "book-1", title: "Buku IPA", class_subject_id: "cs-1", description: "<p>Deskripsi <strong>aman</strong></p><script>alert(1)</script>", display_order: 1,
-	is_published: true, is_locked: false,
+	id: "book-1", title: "Buku IPA", class_subject_id: "cs-1", description: "<p>Deskripsi <strong>aman</strong></p><script>alert(1)</script>", is_published: true, is_locked: false,
 	class_subject: { id: "cs-1", class: { id: "class-1", name: "VII-A" }, subject: { id: "subject-1", name: "IPA" } },
 	moduleContents: [
 		{ id: "chapter-2", moduleId: "book-1", title: "Bab Kedua", contentType: "pdf", content: `<p>${"Isi rahasia ".repeat(40)}SENTINEL lengkap</p><script>alert(1)</script>`, fileId: null, sortOrder: 2, createdAt: "2026-01-02T00:00:00.000Z" },

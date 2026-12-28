@@ -28,8 +28,8 @@ export async function getExaminationsApi(
 	if (params.classId) query.set("classId", params.classId);
 	if (params.classSubjectId) query.set("classSubjectId", params.classSubjectId);
 	if (params.subjectId) query.set("subjectId", params.subjectId);
-	if (params.assignmentTypeId)
-		query.set("assignmentTypeId", params.assignmentTypeId);
+	if (params.examinationTypeId)
+		query.set("examinationTypeId", params.examinationTypeId);
 	if (params.status) query.set("status", params.status);
 	if (params.dateFrom) query.set("dateFrom", params.dateFrom);
 	if (params.dateTo) query.set("dateTo", params.dateTo);

@@ -38,12 +38,12 @@ export const CreateExaminationSchema = z
       .uuid("Mata pelajaran wajib dipilih.")
       .optional()
       .describe("ID mata pelajaran untuk mode pembuatan massal"),
-    assignmentTypeId: z
+    examinationTypeId: z
       .string()
-      .uuid("Jenis tugas tidak valid.")
+      .uuid("Jenis ujian tidak valid.")
       .optional()
       .nullable()
-      .describe("ID jenis tugas ujian, jika ada"),
+      .describe("ID jenis ujian, jika ada"),
     title: z
       .string()
       .min(1, "Judul ujian wajib diisi.")
@@ -83,12 +83,12 @@ export const UpdateExaminationSchema = z.object({
     .uuid("Mata pelajaran kelas tidak valid.")
     .optional()
     .describe("ID mata pelajaran kelas yang terkait dengan ujian"),
-  assignmentTypeId: z
+  examinationTypeId: z
     .string()
-    .uuid("Jenis tugas tidak valid.")
+    .uuid("Jenis ujian tidak valid.")
     .optional()
     .nullable()
-    .describe("ID jenis tugas ujian, jika ada"),
+    .describe("ID jenis ujian, jika ada"),
   title: z
     .string()
     .min(1, "Judul ujian wajib diisi.")
@@ -150,11 +150,11 @@ export const ExaminationQuerySchema = z.object({
     .describe(
       "Filter status ujian: upcoming (akan datang) atau completed (selesai)",
     ),
-  assignmentTypeId: z
+  examinationTypeId: z
     .string()
-    .uuid("Filter jenis tugas tidak valid.")
+    .uuid("Filter jenis ujian tidak valid.")
     .optional()
-    .describe("Filter berdasarkan jenis tugas"),
+    .describe("Filter berdasarkan jenis ujian"),
   dateFrom: isoDateTimeSchema.optional().describe("Tanggal awal filter ujian"),
   dateTo: isoDateTimeSchema.optional().describe("Tanggal akhir filter ujian"),
 });

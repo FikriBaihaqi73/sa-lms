@@ -30,9 +30,22 @@ export const NotificationQuerySchema = z.object({
   limit: z.coerce
     .number()
     .min(1)
+    .max(100)
     .default(10)
     .describe("Number of items per page"),
   search: z.string().optional().describe("Search term for title and message"),
+  isRead: z
+    .preprocess((val) => {
+      if (val === "true") return true;
+      if (val === "false") return false;
+      return val;
+    }, z.boolean().optional())
+    .describe("Filter by read status"),
+  userId: z
+    .string()
+    .uuid("Invalid user ID format")
+    .optional()
+    .describe("Filter by recipient user ID"),
 });
 
 export const createNotificationSchema = CreateNotificationSchema;

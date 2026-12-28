@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useMemo, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,
@@ -49,7 +49,13 @@ const controlInputClass =
 const controlSelectClass =
 	"h-10 rounded-xl border-slate-200 bg-slate-50 text-sm text-slate-800 focus:border-blue-500 focus-visible:ring-0 dark:border-slate-700/60 dark:bg-[#0c1322] dark:text-slate-200";
 
-export function ExaminationDialog({
+export function ExaminationDialog(props: ExaminationDialogProps) {
+	return props.open ? (
+		<ExaminationForm key={props.item?.id ?? "new"} {...props} />
+	) : null;
+}
+
+function ExaminationForm({
 	open,
 	item,
 	academicYears = [],
@@ -61,26 +67,35 @@ export function ExaminationDialog({
 	onClose,
 	onSave,
 }: ExaminationDialogProps) {
-	const [selectedAcademicYearId, setSelectedAcademicYearId] = useState("");
-	const [selectedClassId, setSelectedClassId] = useState("");
-
+	const subject =
+		item && classSubjects.find((cs) => cs.id === item.classSubjectId);
+	const [year, setSelectedAcademicYearId] = useState<string>();
+	const [classId, setSelectedClassId] = useState<string>();
+	const selectedAcademicYearId =
+		year ??
+		(item
+			? (item.classSubject?.academic_year?.id ?? subject?.academicYearId ?? "")
+			: "all");
+	const selectedClassId =
+		classId ??
+		(item ? (item.classSubject?.class?.id ?? subject?.classId ?? "") : "all");
 	const {
 		register,
 		handleSubmit,
-		reset,
 		setError,
 		setValue,
-		watch,
+		control,
 		formState: { errors },
 	} = useForm<ExaminationFormValues>({
 		resolver: zodResolver(examinationFormSchema),
 		defaultValues: {
-			isBulkMode: true,
-			academicYearId: "all",
-			classSubjectId: "",
+			isBulkMode: !item,
+			academicYearId: selectedAcademicYearId,
+			classSubjectId: item?.classSubjectId ?? "",
 			subjectId: "",
-			title: "",
-			description: "",
+
+			title: item?.title ?? "",
+			description: item?.description ?? "",
 		},
 	});
 
@@ -89,8 +104,10 @@ export function ExaminationDialog({
 	const titleField = register("title");
 	const descriptionField = register("description");
 
-	const currentClassSubjectId = watch("classSubjectId");
-	const currentSubjectId = watch("subjectId");
+	const [currentClassSubjectId, currentSubjectId] = useWatch({
+		control,
+		name: ["classSubjectId", "subjectId"],
+	});
 	const isBulkMode = !item && selectedClassId === "all";
 
 	const activeAcademicYearIds = useMemo(
@@ -177,45 +194,6 @@ export function ExaminationDialog({
 		selectedClassId,
 		activeAcademicYearIds,
 	]);
-
-	useEffect(() => {
-		if (!open) return;
-		if (item) {
-			const matchedSubject = item.classSubjectId
-				? classSubjects.find((cs) => cs.id === item.classSubjectId)
-				: undefined;
-			const initialAcademicYearId =
-				item.classSubject?.academic_year?.id ??
-				matchedSubject?.academicYearId ??
-				"";
-			const initialClassId =
-				item.classSubject?.class?.id ?? matchedSubject?.classId ?? "";
-
-			setSelectedAcademicYearId(initialAcademicYearId);
-			setSelectedClassId(initialClassId);
-
-			reset({
-				isBulkMode: false,
-				academicYearId: initialAcademicYearId,
-				classSubjectId: item.classSubjectId ?? "",
-				subjectId: "",
-				title: item.title ?? "",
-				description: item.description ?? "",
-			});
-			return;
-		}
-
-		setSelectedAcademicYearId("all");
-		setSelectedClassId("all");
-		reset({
-			isBulkMode: true,
-			academicYearId: "all",
-			classSubjectId: "",
-			subjectId: "",
-			title: "",
-			description: "",
-		});
-	}, [open, item, classSubjects, reset]);
 
 	useEffect(() => {
 		if (fieldError?.field) {

@@ -5,8 +5,7 @@ import type { LearningModule } from "../types";
 import { ModuleCard } from "./ModuleCard";
 
 const module: LearningModule = {
-	id: "book-1", class_subject_id: "cs-1", title: "Buku IPA", description: "", display_order: 1,
-	is_published: false, is_locked: false,
+	id: "book-1", class_subject_id: "cs-1", title: "Buku IPA", description: "", is_published: false, is_locked: false,
 };
 
 describe("ModuleCard", () => {

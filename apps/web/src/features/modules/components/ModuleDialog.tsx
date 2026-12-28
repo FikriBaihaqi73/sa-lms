@@ -44,7 +44,6 @@ export const ModuleDialog: React.FC<ModuleDialogProps> = ({
       title: "",
       class_subject_id: "",
       description: "",
-      display_order: null,
       is_published: false,
       is_locked: false,
     },
@@ -57,7 +56,6 @@ export const ModuleDialog: React.FC<ModuleDialogProps> = ({
           title: module.title,
           class_subject_id: module.class_subject_id,
           description: module.description ?? "",
-          display_order: module.display_order ?? null,
           is_published: Boolean(module.is_published),
           is_locked: Boolean(module.is_locked),
         });
@@ -66,7 +64,6 @@ export const ModuleDialog: React.FC<ModuleDialogProps> = ({
           title: "",
           class_subject_id: classSubjectOptions[0]?.id || "",
           description: "",
-          display_order: 1,
           is_published: false,
           is_locked: false,
         });
@@ -165,33 +162,6 @@ export const ModuleDialog: React.FC<ModuleDialogProps> = ({
               <QuillEditor id="module-desc" label="Deskripsi Buku (Opsional)" value={field.value ?? ""} onChange={(html) => field.onChange(html)} placeholder="Tulis deskripsi buku" />
             )} />
           </div>
-
-          {/* Display Order */}
-          <div className="space-y-1.5">
-            <Label htmlFor="module-order" className="text-xs font-semibold sm:text-sm">
-              Urutan Buku
-            </Label>
-            <Input
-              id="module-order"
-              type="number"
-              min={1}
-              {...register("display_order", {
-                setValueAs: (value: string | number | null | undefined) => {
-                  if (value === "" || value === null || value === undefined) return null;
-                  const num = Number(value);
-                  return Number.isNaN(num) ? null : num;
-                },
-              })}
-              placeholder="Contoh: 1"
-              className="h-10 text-xs sm:text-sm"
-            />
-            {errors.display_order && (
-              <p className="text-xs font-medium text-red-500">
-                {errors.display_order.message}
-              </p>
-            )}
-          </div>
-
           {/* Publication and Lock Toggles */}
           <div className="grid grid-cols-1 gap-3 rounded-xl border border-slate-100 bg-slate-50/80 p-3.5 dark:border-slate-800/80 dark:bg-slate-950/40 sm:grid-cols-2">
             <label className="flex items-center gap-2.5 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer">

@@ -11,6 +11,7 @@ export interface CreateClassAnnouncementInput {
 }
 
 export interface UpdateClassAnnouncementInput {
+  classId?: string;
   title?: string;
   content?: string;
 }
@@ -34,11 +35,15 @@ export class ClassAnnouncementRepository {
     });
   }
 
-  async findById(id: string): Promise<ClassAnnouncementEntity | null> {
+  async findById(
+    id: string,
+    institutionId: string,
+  ): Promise<ClassAnnouncementEntity | null> {
     return this.prisma.classAnnouncement.findFirst({
       where: {
         id,
         deletedAt: null,
+        class: { institution_id: institutionId, deleted_at: null },
       },
       select: classAnnouncementSelect,
     });
@@ -48,11 +53,15 @@ export class ClassAnnouncementRepository {
     skip?: number;
     take?: number;
     search?: string;
+    classId?: string;
+    institutionId: string;
   }): Promise<{ data: ClassAnnouncementEntity[]; meta: { total: number } }> {
-    const { skip, take, search } = params;
+    const { skip, take, search, classId, institutionId } = params;
 
     const whereInput: Prisma.ClassAnnouncementWhereInput = {
       deletedAt: null,
+      class: { institution_id: institutionId, deleted_at: null },
+      ...(classId ? { classId } : {}),
       ...(search && {
         OR: [
           { title: { contains: search, mode: "insensitive" } },
@@ -84,11 +93,15 @@ export class ClassAnnouncementRepository {
     };
   }
 
-  async findByClassId(classId: string): Promise<ClassAnnouncementEntity[]> {
+  async findByClassId(
+    classId: string,
+    institutionId: string,
+  ): Promise<ClassAnnouncementEntity[]> {
     return this.prisma.classAnnouncement.findMany({
       where: {
         classId,
         deletedAt: null,
+        class: { institution_id: institutionId, deleted_at: null },
       },
       orderBy: {
         createdAt: "desc",
@@ -99,13 +112,17 @@ export class ClassAnnouncementRepository {
 
   async update(
     id: string,
+    institutionId: string,
     data: UpdateClassAnnouncementInput,
-  ): Promise<ClassAnnouncementEntity> {
-    return this.prisma.classAnnouncement.update({
+  ): Promise<ClassAnnouncementEntity | null> {
+    const result = await this.prisma.classAnnouncement.updateMany({
       where: {
         id,
+        deletedAt: null,
+        class: { institution_id: institutionId, deleted_at: null },
       },
       data: {
+        ...(data.classId !== undefined && { classId: data.classId }),
         ...(data.title !== undefined && {
           title: data.title,
         }),
@@ -114,19 +131,50 @@ export class ClassAnnouncementRepository {
           content: data.content,
         }),
       },
-      select: classAnnouncementSelect,
     });
+    return result.count ? this.findById(id, institutionId) : null;
   }
 
-  async delete(id: string): Promise<ClassAnnouncementEntity> {
-    return this.prisma.classAnnouncement.update({
+  async stats(institutionId: string, since: Date) {
+    const scope: Prisma.ClassAnnouncementWhereInput = {
+      deletedAt: null,
+      class: { institution_id: institutionId, deleted_at: null },
+    };
+    const [total, thisWeek, classesReached, classes] = await Promise.all([
+      this.prisma.classAnnouncement.count({ where: scope }),
+      this.prisma.classAnnouncement.count({
+        where: { ...scope, createdAt: { gte: since } },
+      }),
+      this.prisma.classes.count({
+        where: {
+          institution_id: institutionId,
+          deleted_at: null,
+          classAnnouncements: { some: { deletedAt: null } },
+        },
+      }),
+      this.prisma.classes.count({
+        where: { institution_id: institutionId, deleted_at: null },
+      }),
+    ]);
+    return {
+      total,
+      classesReached,
+      thisWeek,
+      classesWithoutAnnouncements: Math.max(0, classes - classesReached),
+    };
+  }
+
+  async delete(id: string, institutionId: string): Promise<number> {
+    const result = await this.prisma.classAnnouncement.updateMany({
       where: {
         id,
+        deletedAt: null,
+        class: { institution_id: institutionId, deleted_at: null },
       },
       data: {
         deletedAt: new Date(),
       },
-      select: classAnnouncementSelect,
     });
+    return result.count;
   }
 }

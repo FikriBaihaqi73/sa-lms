@@ -1,0 +1,33 @@
+model ProfileChangeRequests {
+  // base
+  id        String    @id @default(uuid()) @db.Uuid
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamp
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamp
+  deletedAt DateTime? @map("deleted_at") @db.Timestamp
+
+  // attributes
+  institutionId   String    @map("institution_id") @db.Uuid
+  userId          String    @map("user_id") @db.Uuid
+  profileId       String    @map("profile_id") @db.Uuid
+  studentId       String?   @map("student_id") @db.Uuid
+  fieldName       String    @map("field_name") @db.VarChar(100)
+  oldValue        String?   @map("old_value") @db.Text
+  newValue        String?   @map("new_value") @db.Text
+  status          String    @default("pending") @db.VarChar(30)
+  reason          String?   @db.Text
+  rejectionReason String?   @map("rejection_reason") @db.Text
+  reviewedBy      String?   @map("reviewed_by") @db.Uuid
+  reviewedAt      DateTime? @map("reviewed_at") @db.Timestamp
+
+  // relations
+  institution Institution @relation(fields: [institutionId], references: [id])
+  user        Users       @relation("ProfileChangeRequester", fields: [userId], references: [id])
+  reviewer    Users?      @relation("ProfileChangeReviewer", fields: [reviewedBy], references: [id])
+  profile     Profile     @relation(fields: [profileId], references: [id])
+  student     Student?    @relation(fields: [studentId], references: [id])
+
+  @@index([institutionId, status])
+  @@index([userId, fieldName, status])
+  @@index([profileId])
+  @@map("profile_change_requests")
+}

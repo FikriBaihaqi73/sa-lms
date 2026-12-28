@@ -10,6 +10,7 @@ jest.mock("../prisma/prisma.service", () => ({
 }));
 
 describe("AssignmentTypeController", () => {
+  const req = { user: { sub: "admin-1" } } as never;
   let controller: AssignmentTypeController;
   let service: AssignmentTypeService;
 
@@ -83,7 +84,7 @@ describe("AssignmentTypeController", () => {
     it("findAll wraps the list", async () => {
       mockService.findAll.mockResolvedValue([mockRecord]);
 
-      const result = await controller.findAll();
+      const result = await controller.findAll(req);
 
       expect(result).toEqual(
         ResponseHelper.success(
@@ -91,13 +92,13 @@ describe("AssignmentTypeController", () => {
           "Assignment types retrieved successfully",
         ),
       );
-      expect(service.findAll).toHaveBeenCalled();
+      expect(service.findAll).toHaveBeenCalledWith("admin-1");
     });
 
     it("findOne wraps the detail", async () => {
       mockService.findOne.mockResolvedValue(mockRecord);
 
-      const result = await controller.findOne("at-1");
+      const result = await controller.findOne(req, "at-1");
 
       expect(result).toEqual(
         ResponseHelper.success(
@@ -105,14 +106,14 @@ describe("AssignmentTypeController", () => {
           "Assignment type detail retrieved successfully",
         ),
       );
-      expect(service.findOne).toHaveBeenCalledWith("at-1");
+      expect(service.findOne).toHaveBeenCalledWith("at-1", "admin-1");
     });
 
     it("create returns 201", async () => {
       mockService.create.mockResolvedValue(mockRecord);
       const dto = { name: "Tugas Kelompok" };
 
-      const result = await controller.create(dto as never);
+      const result = await controller.create(req, dto as never);
 
       expect(result).toEqual(
         ResponseHelper.success(
@@ -121,14 +122,14 @@ describe("AssignmentTypeController", () => {
           201,
         ),
       );
-      expect(service.create).toHaveBeenCalledWith(dto);
+      expect(service.create).toHaveBeenCalledWith(dto, "admin-1");
     });
 
     it("update forwards id and dto", async () => {
       mockService.update.mockResolvedValue(mockRecord);
       const dto = { name: "Tugas Praktikum" };
 
-      const result = await controller.update("at-1", dto as never);
+      const result = await controller.update(req, "at-1", dto as never);
 
       expect(result).toEqual(
         ResponseHelper.success(
@@ -136,13 +137,13 @@ describe("AssignmentTypeController", () => {
           "Assignment type updated successfully",
         ),
       );
-      expect(service.update).toHaveBeenCalledWith("at-1", dto);
+      expect(service.update).toHaveBeenCalledWith("at-1", dto, "admin-1");
     });
 
     it("remove forwards id", async () => {
       mockService.remove.mockResolvedValue({ success: true, id: "at-1" });
 
-      const result = await controller.remove("at-1");
+      const result = await controller.remove(req, "at-1");
 
       expect(result).toEqual(
         ResponseHelper.success(
@@ -150,7 +151,7 @@ describe("AssignmentTypeController", () => {
           "Assignment type deleted successfully",
         ),
       );
-      expect(service.remove).toHaveBeenCalledWith("at-1");
+      expect(service.remove).toHaveBeenCalledWith("at-1", "admin-1");
     });
   });
 });

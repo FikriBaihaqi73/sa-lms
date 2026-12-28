@@ -203,7 +203,7 @@ describe("AttendanceListTab", () => {
 		renderTab();
 
 		expect(screen.getByText("Daftar Presensi Siswa")).toBeTruthy();
-		expect(screen.getByText("Ekspor Daftar")).toBeTruthy();
+		expect(screen.queryByText("Ekspor Daftar")).toBeNull();
 
 		expect(await screen.findByText("Ahmad Dahlan")).toBeTruthy();
 		expect(await screen.findByText("Siti Aminah")).toBeTruthy();

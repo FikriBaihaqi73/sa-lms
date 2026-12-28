@@ -2,7 +2,7 @@ import { createZodDto } from "nestjs-zod/dto";
 import { z } from "zod";
 
 export const CreateAssignmentTypeSchema = z.object({
-  name: z.string().min(1).describe("Assignment type name"),
+  name: z.string().trim().min(1).describe("Assignment type name"),
   description: z.string().optional().describe("Assignment type description"),
 });
 

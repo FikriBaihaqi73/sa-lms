@@ -23,7 +23,6 @@ export interface LearningModule {
   class_subject_id: string;
   title: string;
   description: string | null;
-  display_order: number | null;
   is_published: boolean | null;
   is_locked: boolean | null;
   created_at?: string | null;
@@ -49,7 +48,6 @@ export interface CreateModuleInput {
   class_subject_id: string;
   title: string;
   description?: string | null;
-  display_order?: number | null;
   is_published?: boolean;
   is_locked?: boolean;
 }
@@ -58,7 +56,6 @@ export interface UpdateModuleInput {
   class_subject_id?: string;
   title?: string;
   description?: string | null;
-  display_order?: number | null;
   is_published?: boolean;
   is_locked?: boolean;
 }

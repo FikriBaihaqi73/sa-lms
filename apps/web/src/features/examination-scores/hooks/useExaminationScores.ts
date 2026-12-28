@@ -15,6 +15,8 @@ import {
 	getExaminationScoresByExamApi,
 	getExaminationsApi,
 	getGradesApi,
+	getExaminationSummariesApi,
+	getExaminationParticipantsApi,
 	updateExaminationScoreApi,
 } from "../api/examination-scores";
 import type {
@@ -97,6 +99,14 @@ export function useAllExaminationScores() {
 		queryKey: [...EXAMINATION_SCORES_QUERY_KEY, "all"],
 		queryFn: getAllExaminationScoresApi,
 	});
+}
+
+export function useExaminationSummaries(params: { page: number; limit: number; search?: string; academicYearId?: string; classId?: string; status?: string }) {
+	return useQuery({ queryKey: [...EXAMINATION_SCORES_QUERY_KEY, "summaries", params], queryFn: () => getExaminationSummariesApi(params), placeholderData: (previous) => previous });
+}
+
+export function useExaminationParticipants(examinationId: string | undefined, params: { page: number; limit: number; search?: string; status?: string }) {
+	return useQuery({ queryKey: [...EXAMINATION_SCORES_QUERY_KEY, "participants", examinationId ?? "", params], queryFn: () => getExaminationParticipantsApi(examinationId as string, params), enabled: Boolean(examinationId), placeholderData: (previous) => previous });
 }
 
 export function useExaminationScores(examinationId?: string) {

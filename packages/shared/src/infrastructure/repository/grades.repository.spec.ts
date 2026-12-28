@@ -65,6 +65,55 @@ describe("GradeRepository", () => {
     });
   });
 
+  it("finds an active overlapping range and excludes the requested id", async () => {
+    findFirst.mockResolvedValue(grade);
+
+    await expect(repository.findOverlapping(85, 100, "other-id")).resolves.toBe(
+      grade,
+    );
+
+    expect(findFirst).toHaveBeenCalledWith({
+      where: {
+        deletedAt: null,
+        id: { not: "other-id" },
+        minimumScore: { lte: 100 },
+        maximumScore: { gte: 85 },
+      },
+      select: gradeSelect,
+    });
+  });
+
+  it("finds a soft-deleted grade by name and restores it", async () => {
+    findFirst.mockResolvedValue(grade);
+    update.mockResolvedValue(grade);
+
+    await expect(repository.findDeletedByGrade("A")).resolves.toBe(grade);
+    await expect(
+      repository.restore("grade-id", {
+        grade: "A",
+        minimumScore: 85,
+        maximumScore: 100,
+        description: "Excellent",
+      }),
+    ).resolves.toBe(grade);
+
+    expect(findFirst).toHaveBeenCalledWith({
+      where: { grade: "A", deletedAt: { not: null } },
+      select: gradeSelect,
+    });
+    expect(update).toHaveBeenCalledWith({
+      where: { id: "grade-id" },
+      data: {
+        grade: "A",
+        minimumScore: 85,
+        maximumScore: 100,
+        description: "Excellent",
+        deletedAt: null,
+      },
+      select: gradeSelect,
+    });
+  });
+
   it("updates a grade and soft-deletes it", async () => {
     update.mockResolvedValue(grade);
 

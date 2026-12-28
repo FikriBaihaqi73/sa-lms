@@ -1,5 +1,4 @@
 import {
-	Download,
 	GraduationCap,
 	RotateCcw,
 	Search,
@@ -200,54 +199,6 @@ export const AttendanceOverviewTab: React.FC = () => {
 		}));
 	}, [attendances]);
 
-	// Export to CSV function
-	const handleExportCSV = () => {
-		if (studentSummaries.length === 0) return;
-
-		const headers = [
-			"No",
-			"Nama Siswa",
-			"NISN",
-			"Kelas",
-			"Total Pertemuan",
-			"Hadir (H)",
-			"Izin (I)",
-			"Sakit (S)",
-			"Alpa (A)",
-			"Tingkat Kehadiran (%)",
-		];
-
-		const rows = studentSummaries.map((s, idx) => [
-			idx + 1,
-			`"${s.studentName.replace(/"/g, '""')}"`,
-			`"${s.studentNumber}"`,
-			`"${s.className.replace(/"/g, '""')}"`,
-			s.totalSessions,
-			s.present,
-			s.permission,
-			s.sick,
-			s.absent,
-			`${s.rate}%`,
-		]);
-
-		const csvContent =
-			"\uFEFF" +
-			[headers.join(","), ...rows.map((e) => e.join(","))].join("\n");
-
-		const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-		const url = URL.createObjectURL(blob);
-		const link = document.createElement("a");
-		link.setAttribute("href", url);
-		link.setAttribute(
-			"download",
-			`Rekap_Presensi_Overview_${MONTH_NAMES[month - 1]}_${year}.csv`,
-		);
-		document.body.appendChild(link);
-		link.click();
-		document.body.removeChild(link);
-		URL.revokeObjectURL(url);
-	};
-
 	const handleReset = () => {
 		setSearch("");
 		setClassId("");
@@ -258,26 +209,15 @@ export const AttendanceOverviewTab: React.FC = () => {
 
 	return (
 		<div className="space-y-6">
-			{/* Top Header & Export */}
-			<div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-				<div>
-					<h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-2xl">
-						Overview & Rekapitulasi Presensi
-					</h1>
-					<p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-						Pantau rangkuman dan statistik kehadiran siswa se-institusi secara
-						menyeluruh dan akurat.
-					</p>
-				</div>
-				<button
-					type="button"
-					onClick={handleExportCSV}
-					disabled={studentSummaries.length === 0}
-					className="inline-flex h-9 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-blue-600 dark:hover:bg-blue-500"
-				>
-					<Download className="size-4" />
-					<span>Ekspor Rekap (CSV)</span>
-				</button>
+			{/* Top Header */}
+			<div>
+				<h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-2xl">
+					Overview & Rekapitulasi Presensi
+				</h1>
+				<p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+					Pantau rangkuman dan statistik kehadiran siswa se-institusi secara
+					menyeluruh dan akurat.
+				</p>
 			</div>
 
 			{/* KPI Summary Cards */}

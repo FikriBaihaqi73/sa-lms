@@ -26,7 +26,7 @@ const chapter: ModuleContent = {
 	id: "chapter-1", moduleId: "book-1", title: "Bab Pertama", contentType: "custom label", content: "<p>Isi <strong>aman</strong></p><script>alert(1)</script>", fileId: null, sortOrder: 1,
 };
 const book: LearningModule = {
-	id: "book-1", title: "Buku IPA", class_subject_id: "cs-1", description: null, display_order: 1, is_published: true, is_locked: false,
+	id: "book-1", title: "Buku IPA", class_subject_id: "cs-1", description: null, is_published: true, is_locked: false,
 	moduleContents: [chapter],
 };
 

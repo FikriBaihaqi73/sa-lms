@@ -1,14 +1,13 @@
 import {
   Body,
   Controller,
-  DefaultValuePipe,
   Delete,
   Get,
   Param,
-  ParseIntPipe,
   Patch,
   Post,
   Query,
+  Req,
 } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { ResponseHelper } from "@repo/shared/http/response";
@@ -17,11 +16,14 @@ import {
   CreateClassAnnouncementDto,
   UpdateClassAnnouncementDto,
 } from "@repo/shared/schemas/class-announcement.schema";
+import type { Request } from "express";
 import { ZodValidationPipe } from "nestjs-zod";
+import { Roles } from "../auth/roles.decorator.js";
 import { ClassAnnouncementsService } from "./class-announcements.service.js";
 
 @ApiTags("Class Announcements")
 @ApiBearerAuth("JWT-auth")
+@Roles("admin")
 @Controller("class-announcements")
 export class ClassAnnouncementsController {
   constructor(
@@ -33,9 +35,11 @@ export class ClassAnnouncementsController {
   async create(
     @Body(new ZodValidationPipe())
     createClassAnnouncementDto: CreateClassAnnouncementDto,
+    @Req() request: Request & { user: { sub: string } },
   ) {
     const result = await this.classAnnouncementsService.create(
       createClassAnnouncementDto,
+      request.user.sub,
     );
     return ResponseHelper.success(
       result,
@@ -50,13 +54,11 @@ export class ClassAnnouncementsController {
   })
   async findAll(
     @Query(new ZodValidationPipe()) query: ClassAnnouncementSearchDto,
-    @Query("page", new DefaultValuePipe(1), ParseIntPipe) page: number,
-    @Query("limit", new DefaultValuePipe(10), ParseIntPipe) limit: number,
+    @Req() request: Request & { user: { sub: string } },
   ) {
     const result = await this.classAnnouncementsService.findAll(
       query,
-      page,
-      limit,
+      request.user.sub,
     );
     return ResponseHelper.success(
       result.data,
@@ -66,10 +68,28 @@ export class ClassAnnouncementsController {
     );
   }
 
+  @Get("stats")
+  @ApiOperation({
+    summary:
+      "Get class announcement statistics for the authenticated institution",
+  })
+  async stats(@Req() request: Request & { user: { sub: string } }) {
+    return ResponseHelper.success(
+      await this.classAnnouncementsService.stats(request.user.sub),
+      "Class announcement statistics retrieved successfully",
+    );
+  }
+
   @Get(":id")
   @ApiOperation({ summary: "Get class announcement by ID" })
-  async findOne(@Param("id") id: string) {
-    const result = await this.classAnnouncementsService.findById(id);
+  async findOne(
+    @Param("id") id: string,
+    @Req() request: Request & { user: { sub: string } },
+  ) {
+    const result = await this.classAnnouncementsService.findById(
+      id,
+      request.user.sub,
+    );
     return ResponseHelper.success(
       result,
       "Class Announcement fetched successfully",
@@ -82,10 +102,12 @@ export class ClassAnnouncementsController {
     @Param("id") id: string,
     @Body(new ZodValidationPipe())
     updateClassAnnouncementDto: UpdateClassAnnouncementDto,
+    @Req() request: Request & { user: { sub: string } },
   ) {
     const result = await this.classAnnouncementsService.update(
       id,
       updateClassAnnouncementDto,
+      request.user.sub,
     );
     return ResponseHelper.success(
       result,
@@ -95,8 +117,14 @@ export class ClassAnnouncementsController {
 
   @Delete(":id")
   @ApiOperation({ summary: "Delete class announcement by ID" })
-  async remove(@Param("id") id: string) {
-    const result = await this.classAnnouncementsService.remove(id);
+  async remove(
+    @Param("id") id: string,
+    @Req() request: Request & { user: { sub: string } },
+  ) {
+    const result = await this.classAnnouncementsService.remove(
+      id,
+      request.user.sub,
+    );
     return ResponseHelper.success(
       result,
       "Class Announcement deleted successfully",

@@ -13,7 +13,7 @@ describe("ExaminationTaskService", () => {
     profile: { findFirst: jest.fn() },
     examinations: { findFirst: jest.fn() },
     files: { findFirst: jest.fn() },
-    assignmentTypes: { findFirst: jest.fn() },
+    examinationTypes: { findFirst: jest.fn() },
   };
   const repository = {
     findAllByExamination: jest.fn(),
@@ -33,7 +33,7 @@ describe("ExaminationTaskService", () => {
     });
     client.examinations.findFirst.mockResolvedValue({ id: "exam-1" });
     client.files.findFirst.mockResolvedValue({ id: "file-1" });
-    client.assignmentTypes.findFirst.mockResolvedValue({ id: "type-1" });
+    client.examinationTypes.findFirst.mockResolvedValue({ id: "type-1" });
     service = new ExaminationTaskService(
       { client } as unknown as PrismaService,
       repository as unknown as ExaminationTaskRepository,
@@ -44,7 +44,7 @@ describe("ExaminationTaskService", () => {
     repository.create.mockResolvedValue({ id: "task-1" });
     const dto: CreateExaminationTaskDto = {
       title: "Soal Praktik Web API",
-      assignmentTypeId: "type-1",
+      examinationTypeId: "type-1",
       instructions: "Kerjakan sesuai petunjuk",
       fileId: "file-1",
       scheduledAt: "2026-12-10T08:00:00.000Z",
@@ -61,8 +61,10 @@ describe("ExaminationTaskService", () => {
         }),
       }),
     );
-    expect(client.assignmentTypes.findFirst).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: "type-1", deleted_at: null } }),
+    expect(client.examinationTypes.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: "type-1", institution_id: "inst-1", deleted_at: null },
+      }),
     );
     expect(client.files.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({ where: { id: "file-1", deletedAt: null } }),
@@ -71,7 +73,7 @@ describe("ExaminationTaskService", () => {
       expect.objectContaining({
         createdBy: "user-1",
         examinationId: "exam-1",
-        assignmentTypeId: "type-1",
+        examinationTypeId: "type-1",
         title: "Soal Praktik Web API",
         fileId: "file-1",
         durationMinutes: 90,
@@ -88,7 +90,7 @@ describe("ExaminationTaskService", () => {
     );
   });
 
-  it("forwards the assignment type filter with the other list filters", async () => {
+  it("forwards the examination type filter with the other list filters", async () => {
     repository.findAllByExamination.mockResolvedValue({
       data: [],
       meta: { totalData: 0, totalPages: 0, currentPage: 1, perPage: 10 },
@@ -102,7 +104,7 @@ describe("ExaminationTaskService", () => {
         limit: 10,
         search: "praktik",
         isPublished: true,
-        assignmentTypeId: "type-1",
+        examinationTypeId: "type-1",
       },
       user,
     );
@@ -115,7 +117,7 @@ describe("ExaminationTaskService", () => {
         limit: 10,
         search: "praktik",
         isPublished: true,
-        assignmentTypeId: "type-1",
+        examinationTypeId: "type-1",
       },
     );
   });
@@ -182,12 +184,65 @@ describe("ExaminationTaskService", () => {
     await service.togglePublish("exam-1", "task-1", true, user);
     expect(repository.togglePublish).toHaveBeenCalledWith(
       "task-1",
+      "inst-1",
       true,
       "user-1",
     );
 
     repository.softDelete.mockResolvedValue({ id: "task-1" });
     await service.softDelete("exam-1", "task-1", user);
-    expect(repository.softDelete).toHaveBeenCalledWith("task-1", "user-1");
+    expect(repository.softDelete).toHaveBeenCalledWith(
+      "task-1",
+      "inst-1",
+      "user-1",
+    );
+  });
+
+  it("rejects foreign or deleted types on create, update and list", async () => {
+    client.examinationTypes.findFirst.mockResolvedValue(null);
+    repository.findById.mockResolvedValue({
+      id: "current",
+      classSubjectId: "cs",
+    });
+    const invalid = { examinationTypeId: "foreign" };
+    await expect(
+      service.create(
+        "exam-1",
+        { title: "Task", isPublished: false, ...invalid },
+        user,
+      ),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    await expect(
+      service.update("exam-1", "current", invalid, user),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    await expect(
+      service.findAll("exam-1", { page: 1, limit: 10, ...invalid }, user),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(client.examinationTypes.findFirst).toHaveBeenCalledTimes(3);
+    expect(client.examinationTypes.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: "foreign", institution_id: "inst-1", deleted_at: null },
+      }),
+    );
+    expect(repository.create).not.toHaveBeenCalled();
+    expect(repository.update).not.toHaveBeenCalled();
+  });
+  it("clears the optional type without inheriting or looking it up", async () => {
+    repository.findById.mockResolvedValue({
+      id: "current",
+      classSubjectId: "cs",
+    });
+    await service.update(
+      "exam-1",
+      "current",
+      { examinationTypeId: null },
+      user,
+    );
+    expect(client.examinationTypes.findFirst).not.toHaveBeenCalled();
+    expect(repository.update).toHaveBeenCalledWith(
+      "current",
+      "inst-1",
+      expect.objectContaining({ examinationTypeId: null }),
+    );
   });
 });

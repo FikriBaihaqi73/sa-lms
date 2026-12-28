@@ -167,9 +167,9 @@ export const ExaminationScoresTable: React.FC<ExaminationScoresTableProps> = ({
 												<p className="font-semibold text-slate-900 dark:text-slate-100">
 													{row.examinationTitle}
 												</p>
-												{row.assignmentTypeName && (
+												{row.examinationTypeName && (
 													<span className="inline-flex items-center rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-medium text-blue-700 dark:bg-blue-950/50 dark:text-blue-300">
-														{row.assignmentTypeName}
+														{row.examinationTypeName}
 													</span>
 												)}
 											</div>

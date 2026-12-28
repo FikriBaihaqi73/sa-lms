@@ -2,6 +2,7 @@ import { RotateCcw, Search } from "lucide-react";
 import type React from "react";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import { ExaminationTypeSelect } from "@/features/examination-types/components/ExaminationTypeSelect";
 import type { ExaminationStatusFilter } from "../types";
 
 interface ExaminationFilterProps {
@@ -9,17 +10,16 @@ interface ExaminationFilterProps {
 	academicYearId: string;
 	classId: string;
 	subjectId: string;
-	assignmentTypeId: string;
+	examinationTypeId: string;
 	status: ExaminationStatusFilter;
 	academicYears: { id: string; academic_year: string; is_active: boolean }[];
 	classes: { id: string; name: string }[];
 	subjects: { id: string; name: string }[];
-	assignmentTypes: { id: string; name: string }[];
 	onSearch: (value: string) => void;
 	onAcademicYear: (value: string) => void;
 	onClass: (value: string) => void;
 	onSubject: (value: string) => void;
-	onAssignmentType: (value: string) => void;
+	onExaminationType: (value: string) => void;
 	onStatus: (value: ExaminationStatusFilter) => void;
 	onReset: () => void;
 }
@@ -98,21 +98,21 @@ export const ExaminationFilter: React.FC<ExaminationFilterProps> = (props) => (
 			))}
 		</FilterSelect>
 
-		{/* 5. Jenis Tugas */}
-		<FilterSelect
-			id="examination_assignment_type"
-			label="Jenis Tugas"
-			value={props.assignmentTypeId}
-			onChange={props.onAssignmentType}
-			className="min-w-[140px] flex-1"
-		>
-			<option value="">Semua Jenis Tugas</option>
-			{props.assignmentTypes.map((item) => (
-				<option key={item.id} value={item.id}>
-					{item.name}
-				</option>
-			))}
-		</FilterSelect>
+		<div className="min-w-[160px] flex-1">
+			<label
+				htmlFor="examination_type"
+				className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400"
+			>
+				Jenis Ujian
+			</label>
+			<ExaminationTypeSelect
+				filter
+				id="examination_type"
+				value={props.examinationTypeId}
+				onChange={(e) => props.onExaminationType(e.target.value)}
+				className={fieldSelectClass}
+			/>
+		</div>
 
 		{/* 6. Status */}
 		<FilterSelect

@@ -1,17 +1,13 @@
-import { Download, GraduationCap, Plus } from "lucide-react";
+import { GraduationCap, Plus } from "lucide-react";
 import type React from "react";
 import { Button } from "@/components/ui/button";
 
 interface StudyResultsHeaderProps {
 	onAddResult: () => void;
-	onExport: () => void;
-	isExporting?: boolean;
 }
 
 export const StudyResultsHeader: React.FC<StudyResultsHeaderProps> = ({
 	onAddResult,
-	onExport,
-	isExporting = false,
 }) => {
 	return (
 		<header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -31,19 +27,6 @@ export const StudyResultsHeader: React.FC<StudyResultsHeaderProps> = ({
 			</div>
 
 			<div className="flex flex-wrap items-center gap-2.5">
-				<Button
-					type="button"
-					variant="outline"
-					onClick={onExport}
-					disabled={isExporting}
-					className="h-9 gap-2 rounded-xl border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
-					title="Ekspor Data Rekap Nilai ke Format CSV"
-					aria-label="Ekspor Data Rekap Nilai"
-				>
-					<Download className="size-4" />
-					<span>{isExporting ? "Mengekspor..." : "Ekspor CSV"}</span>
-				</Button>
-
 				<Button
 					type="button"
 					onClick={onAddResult}

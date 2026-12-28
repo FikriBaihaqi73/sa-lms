@@ -171,21 +171,21 @@ describe("StudentGradeRepository", () => {
             id: "e-1",
             title: "Kuis 1",
             maximumScore: 100,
-            assignmentType: { name: "Kuis" },
+            examinationType: { name: "Kuis" },
             scores: [{ studentId: "student-1", score: 80 }],
           },
           {
             id: "e-2",
             title: "UTS",
             maximumScore: 100,
-            assignmentType: { name: "UTS" },
+            examinationType: { name: "UTS" },
             scores: [{ studentId: "student-1", score: 90 }],
           },
           {
             id: "e-3",
             title: "UAS",
             maximumScore: 100,
-            assignmentType: { name: "UAS" },
+            examinationType: { name: "UAS" },
             scores: [{ studentId: "student-1", score: 100 }],
           },
         ]),
@@ -294,5 +294,38 @@ describe("StudentGradeRepository", () => {
     expect(result.updatedCount).toBe(0);
     expect(result.items[0]?.action).toBe("created");
     expect(prisma.studentGrades.create).toHaveBeenCalled();
+  });
+
+  it("syncByAssignmentId resolves module and calls autoCalculate for the student", async () => {
+    const prisma = {
+      assignments: {
+        findFirst: jest.fn().mockResolvedValue({ module_id: "mod-1" }),
+      },
+      modules: {
+        findFirst: jest.fn().mockResolvedValue({
+          class_subject: {
+            id: "cs-1",
+            academic_year_id: "ay-1",
+            deleted_at: null,
+            class: { institution_id: "inst-1" },
+          },
+        }),
+      },
+    } as unknown as PrismaClient;
+
+    const repository = new StudentGradeRepository(prisma);
+    const autoCalcSpy = jest
+      .spyOn(repository, "autoCalculate")
+      .mockResolvedValue({} as never);
+
+    await repository.syncByAssignmentId("ass-1", "stu-1");
+
+    expect(autoCalcSpy).toHaveBeenCalledWith({
+      classSubjectId: "cs-1",
+      academicYearId: "ay-1",
+      studentId: "stu-1",
+      institutionId: "inst-1",
+      dryRun: false,
+    });
   });
 });

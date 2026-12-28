@@ -6,13 +6,15 @@ model AssignmentTypes {
   deleted_at DateTime? @db.Timestamp
 
   // attributes
-  name        String  @unique @db.VarChar
-  description String? @db.Text
+  institution_id String  @db.Uuid
+  name           String  @db.VarChar
+  description    String? @db.Text
 
   // relations
-  assignments      Assignments[]
-  examinations     Examinations[]
-  examinationTasks ExaminationTasks[]
+  institution Institution @relation(fields: [institution_id], references: [id])
+  assignments Assignments[]
 
+  @@unique([institution_id, name])
+  @@index([institution_id])
   @@index([name])
 }

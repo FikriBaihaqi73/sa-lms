@@ -94,7 +94,7 @@ const mockExaminations: ExaminationOption[] = [
 			subject: { id: "sub-1", name: "Pemrograman Web" },
 			academic_year: { id: "ay-1", academic_year: "2026/2027" },
 		},
-		assignmentType: { id: "at-1", name: "Ujian Utama" },
+		examinationType: { id: "at-1", name: "Ujian Utama" },
 	},
 	{
 		id: "exam-2",
@@ -108,7 +108,7 @@ const mockExaminations: ExaminationOption[] = [
 			subject: { id: "sub-2", name: "Struktur Data" },
 			academic_year: { id: "ay-1", academic_year: "2026/2027" },
 		},
-		assignmentType: { id: "at-2", name: "Kuis" },
+		examinationType: { id: "at-2", name: "Kuis" },
 	},
 ];
 
@@ -401,7 +401,9 @@ describe("ExaminationScoresPage Component", () => {
 				screen.getByRole("option", { name: "Kelas Informatika A" }),
 			).toBeTruthy();
 		});
-		expect(screen.getByRole("option", { name: "Kelas Informatika B" })).toBeTruthy();
+		expect(
+			screen.getByRole("option", { name: "Kelas Informatika B" }),
+		).toBeTruthy();
 
 		const aySelect = screen.getByLabelText(/TAHUN AJARAN/i);
 		fireEvent.change(aySelect, { target: { value: "ay-2" } });
@@ -423,10 +425,16 @@ describe("ExaminationScoresPage Component", () => {
 			expect(screen.getByText("Budi Santoso")).toBeTruthy();
 		});
 
-		const yearSelect = screen.getByLabelText(/TAHUN AJARAN/i) as HTMLSelectElement;
+		const yearSelect = screen.getByLabelText(
+			/TAHUN AJARAN/i,
+		) as HTMLSelectElement;
 		expect(yearSelect.value).toBe("");
-		expect(screen.getByRole("option", { name: "Semua Tahun Ajaran" })).toBeTruthy();
-		expect(screen.getByRole("option", { name: "Kelas Informatika B" })).toBeTruthy();
+		expect(
+			screen.getByRole("option", { name: "Semua Tahun Ajaran" }),
+		).toBeTruthy();
+		expect(
+			screen.getByRole("option", { name: "Kelas Informatika B" }),
+		).toBeTruthy();
 	});
 
 	it("mempertahankan input dan koreksi nilai pada baris siswa di dalam card ujian", async () => {
@@ -436,7 +444,9 @@ describe("ExaminationScoresPage Component", () => {
 			expect(screen.getByText("Budi Santoso")).toBeTruthy();
 		});
 
-		const inputButton = screen.getAllByRole("button", { name: "Input nilai" })[0];
+		const inputButton = screen.getAllByRole("button", {
+			name: "Input nilai",
+		})[0];
 		fireEvent.click(inputButton);
 
 		const dialog = screen.getByRole("dialog");
@@ -458,10 +468,10 @@ describe("ExaminationScoresPage Component", () => {
 		fireEvent.click(submitBtn);
 
 		await waitFor(() => {
-				expect(createExaminationScoreApi).toHaveBeenCalledWith(
+			expect(createExaminationScoreApi).toHaveBeenCalledWith(
 				expect.objectContaining({
 					examinationId: "exam-1",
-						studentId: "stu-3",
+					studentId: "stu-3",
 					score: 90,
 				}),
 			);
@@ -512,7 +522,9 @@ describe("ExaminationScoresPage Component", () => {
 			expect(screen.getByText("Budi Santoso")).toBeTruthy();
 		});
 
-		const auditButtons = screen.getAllByRole("button", { name: /Lihat audit nilai/ });
+		const auditButtons = screen.getAllByRole("button", {
+			name: /Lihat audit nilai/,
+		});
 		fireEvent.click(auditButtons[0]);
 
 		expect(screen.getByText("Audit Metadata Penilaian")).toBeTruthy();
@@ -551,11 +563,17 @@ describe("ExaminationScoresPage Component", () => {
 		// Pastikan tidak menggunakan elemen <table>
 		expect(container.querySelector("table")).toBeNull();
 
-		expect(screen.getAllByRole("heading", { name: "Ujian Akhir Semester (UAS)" })).toHaveLength(1);
-		expect(screen.getAllByRole("heading", { name: "Kuis Teori Algoritma" })).toHaveLength(1);
+		expect(
+			screen.getAllByRole("heading", { name: "Ujian Akhir Semester (UAS)" }),
+		).toHaveLength(1);
+		expect(
+			screen.getAllByRole("heading", { name: "Kuis Teori Algoritma" }),
+		).toHaveLength(1);
 		expect(screen.getByText("Dinilai 2 dari 3")).toBeTruthy();
 		expect(screen.getByText("Dinilai 0 dari 1")).toBeTruthy();
-		const webCard = screen.getByText("Ujian Akhir Semester (UAS)").closest("article");
+		const webCard = screen
+			.getByText("Ujian Akhir Semester (UAS)")
+			.closest("article");
 		if (!webCard) throw new Error("Card ujian tidak ditemukan");
 		expect(within(webCard).getByText("Budi Santoso")).toBeTruthy();
 		expect(within(webCard).getByText("Siti Rahma")).toBeTruthy();

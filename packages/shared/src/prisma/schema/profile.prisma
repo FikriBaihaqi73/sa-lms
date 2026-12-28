@@ -29,6 +29,7 @@ model Profile {
   nationality Nationality? @relation(fields: [nationalityId], references: [id])
   teacher     Teachers?
   student     Student?
+  profileChangeRequests ProfileChangeRequests[]
 
   @@index([roleId])
   @@map("profiles")

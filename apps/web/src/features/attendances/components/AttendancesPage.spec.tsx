@@ -553,6 +553,6 @@ describe("AttendancesPage", () => {
 		expect(
 			await screen.findByText(/Log riwayat kehadiran siswa secara kronologis/i),
 		).toBeTruthy();
-		expect(screen.getByText("Ekspor Daftar")).toBeTruthy();
+		expect(screen.queryByText("Ekspor Daftar")).toBeNull();
 	});
 });

@@ -22,7 +22,6 @@ export const ModuleCreatePage: React.FC = () => {
 	const [classSubjectId, setClassSubjectId] = useState("");
 	const effectiveClassSubjectId =
 		classSubjectId || classSubjectOptions[0]?.id || "";
-	const [displayOrder, setDisplayOrder] = useState<string>("1");
 	const [isPublished, setIsPublished] = useState(false);
 	const [isLocked, setIsLocked] = useState(false);
 	const [contentHtml, setContentHtml] = useState("");
@@ -35,7 +34,6 @@ export const ModuleCreatePage: React.FC = () => {
 		title?: string;
 		class_subject_id?: string;
 		description?: string;
-		display_order?: string;
 	}>({});
 
 	const handleCancel = () => {
@@ -45,17 +43,12 @@ export const ModuleCreatePage: React.FC = () => {
 	const handleSubmit = async (e: React.FormEvent) => {
 		e.preventDefault();
 
-		const parsedOrder =
-			displayOrder.trim() === "" ? null : Number.parseInt(displayOrder, 10);
-
 		const nextErrors: typeof errors = {};
 
 		const schemaCheck = moduleFormSchema.safeParse({
 			title: title.trim(),
 			class_subject_id: effectiveClassSubjectId,
 			description: contentHtml,
-			display_order:
-				parsedOrder !== null && !Number.isNaN(parsedOrder) ? parsedOrder : null,
 			is_published: isPublished,
 			is_locked: isLocked,
 		});
@@ -66,15 +59,7 @@ export const ModuleCreatePage: React.FC = () => {
 				if (field === "title") nextErrors.title = issue.message;
 				if (field === "class_subject_id")
 					nextErrors.class_subject_id = issue.message;
-				if (field === "display_order") nextErrors.display_order = issue.message;
 			}
-		}
-
-		if (
-			parsedOrder !== null &&
-			(Number.isNaN(parsedOrder) || parsedOrder < 1)
-		) {
-			nextErrors.display_order = "Urutan tampil harus berupa angka minimal 1";
 		}
 
 		if (Object.keys(nextErrors).length > 0) {
@@ -89,7 +74,6 @@ export const ModuleCreatePage: React.FC = () => {
 				title: title.trim(),
 				class_subject_id: effectiveClassSubjectId,
 				description: contentHtml,
-				display_order: parsedOrder,
 				is_published: isPublished,
 				is_locked: isLocked,
 			});
@@ -208,7 +192,7 @@ export const ModuleCreatePage: React.FC = () => {
 									Metadata Buku
 								</h2>
 								<p className="mt-0.5 text-[11px] text-neutral-500 dark:text-slate-400">
-									Atur mata pelajaran, urutan, dan akses buku.
+									Atur mata pelajaran dan akses buku.
 								</p>
 							</div>
 
@@ -261,41 +245,6 @@ export const ModuleCreatePage: React.FC = () => {
 										</p>
 									)}
 								</div>
-
-								{/* Urutan Tampil */}
-								<div className="space-y-1.5">
-									<label
-										htmlFor="module-display-order-input"
-										className="block text-xs font-semibold text-neutral-700 dark:text-slate-300"
-									>
-								Urutan Buku
-									</label>
-									<input
-										id="module-display-order-input"
-										type="number"
-										min={1}
-										value={displayOrder}
-										onChange={(e) => {
-											setDisplayOrder(e.target.value);
-											if (errors.display_order) {
-												setErrors((prev) => ({
-													...prev,
-													display_order: undefined,
-												}));
-											}
-										}}
-										className="h-9 w-full border border-neutral-300 bg-neutral-50 px-3 text-xs text-neutral-800 focus:border-neutral-500 focus:outline-none dark:border-slate-700 dark:bg-[#0e141f] dark:text-slate-200"
-									/>
-									{errors.display_order && (
-										<p
-											role="alert"
-											className="text-xs font-medium text-rose-600 dark:text-rose-400"
-										>
-											{errors.display_order}
-										</p>
-									)}
-								</div>
-
 								{/* Status Publikasi */}
 								<label
 									htmlFor="module-publish-checkbox"

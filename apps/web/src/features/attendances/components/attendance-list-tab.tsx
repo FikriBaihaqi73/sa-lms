@@ -4,7 +4,6 @@ import {
 	ChevronLeft,
 	ChevronRight,
 	ClipboardList,
-	Download,
 	Pencil,
 	RefreshCw,
 	RotateCcw,
@@ -268,69 +267,6 @@ export const AttendanceListTab: React.FC = () => {
 		}
 	};
 
-	const handleExportCsv = () => {
-		if (records.length === 0) {
-			setNotice({
-				kind: "error",
-				message: "Tidak ada data presensi untuk diekspor.",
-			});
-			return;
-		}
-
-		const headers = [
-			"No",
-			"Tanggal",
-			"Waktu",
-			"Nama Siswa",
-			"NISN",
-			"Kelas",
-			"Jadwal Absensi",
-			"Tipe Jadwal",
-			"Status Kehadiran",
-			"Catatan",
-		];
-
-		const rows = records.map((rec, idx) => {
-			const sched = resolveScheduleDisplay(rec);
-			const className =
-				rec.attendance_schedule?.class?.name ||
-				rec.schedule?.classSubject?.class?.name ||
-				"-";
-			const statusMeta = statusOptions.find(
-				(s) => s.id === rec.attendance_status_id,
-			);
-			const statusName = rec.attendance_status?.name || statusMeta?.name || "-";
-			return [
-				String((meta.currentPage - 1) * meta.perPage + idx + 1),
-				`"${formatDisplayDate(rec.attendance_date)}"`,
-				`"${formatSessionTime(rec)}"`,
-				`"${(rec.student?.profile?.fullName || "-").replace(/"/g, '""')}"`,
-				`"${rec.student?.studentNumber || "-"}"`,
-				`"${className.replace(/"/g, '""')}"`,
-				`"${sched.title.replace(/"/g, '""')}"`,
-				`"${sched.typeLabel}"`,
-				`"${statusName.replace(/"/g, '""')}"`,
-				`"${(rec.notes || "-").replace(/"/g, '""')}"`,
-			].join(",");
-		});
-
-		const csv = `data:text/csv;charset=utf-8,\uFEFF${[headers.join(","), ...rows].join("\n")}`;
-		const link = document.createElement("a");
-		link.setAttribute("href", encodeURI(csv));
-		link.setAttribute(
-			"download",
-			`daftar-presensi-siswa-${startDate || "all"}-${endDate || "all"}.csv`,
-		);
-		document.body.appendChild(link);
-		link.click();
-		document.body.removeChild(link);
-
-		setNotice({
-			kind: "success",
-			message: "Daftar presensi berhasil diekspor ke file CSV.",
-		});
-	};
-
 	const statusMap = useMemo(() => {
 		const map = new Map<string, AttendanceStatusOption>();
 		for (const st of statusOptions) {
@@ -364,7 +300,7 @@ export const AttendanceListTab: React.FC = () => {
 			)}
 
 			{/* Header Section */}
-			<header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+			<header>
 				<div className="flex items-center gap-3">
 					<div className="flex size-11 items-center justify-center rounded-xl border border-blue-200 bg-blue-50 text-blue-600 shadow-sm dark:border-blue-500/30 dark:bg-blue-600/20 dark:text-blue-400">
 						<ClipboardList className="size-5" />
@@ -380,14 +316,6 @@ export const AttendanceListTab: React.FC = () => {
 					</div>
 				</div>
 
-				<button
-					type="button"
-					onClick={handleExportCsv}
-					className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-medium text-white shadow-sm transition-colors hover:bg-blue-700"
-				>
-					<Download className="size-3.5" />
-					<span>Ekspor Daftar</span>
-				</button>
 			</header>
 
 			{/* Filter Bar */}

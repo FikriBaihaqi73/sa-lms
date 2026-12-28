@@ -10,26 +10,33 @@ import { assignmentsRoute } from "./routes/_settings/assignments/index";
 import { attendanceSchedulesRoute } from "./routes/_settings/attendance-schedules/index";
 import { attendanceStatusesRoute } from "./routes/_settings/attendance-statuses/index";
 import { attendancesRoute } from "./routes/_settings/attendances/index";
+import { classAnnouncementsRoute } from "./routes/_settings/class-announcements/index";
 import { classStudentsRoute } from "./routes/_settings/class-students/index";
 import { classSubjectsRoute } from "./routes/_settings/class-subjects/index";
 import { classesRoute } from "./routes/_settings/classes/index";
 import { classroomsRoute } from "./routes/_settings/classrooms/index";
 import { departmentsRoute } from "./routes/_settings/departments/index";
 import { employmentStatusesRoute } from "./routes/_settings/employment-statuses/index";
+import { examinationScoreParticipantsRoute } from "./routes/_settings/examination-scores/$examinationId";
 import { examinationScoresRoute } from "./routes/_settings/examination-scores/index";
-import { examinationTaskCreateRoute } from "./routes/_settings/examinations/$examinationId/tasks/create";
-import { examinationTaskEditRoute } from "./routes/_settings/examinations/$examinationId/tasks/$taskId/edit";
+import { examinationTypesRoute } from "./routes/_settings/examination-types/index";
 import { examinationTasksRoute } from "./routes/_settings/examinations/$examinationId/tasks";
+import { examinationTaskEditRoute } from "./routes/_settings/examinations/$examinationId/tasks/$taskId/edit";
+import { examinationTaskSubmissionsRoute } from "./routes/_settings/examinations/$examinationId/tasks/$taskId/submissions";
+import { examinationTaskCreateRoute } from "./routes/_settings/examinations/$examinationId/tasks/create";
 import { examinationsRoute } from "./routes/_settings/examinations/index";
 import { gradesRoute } from "./routes/_settings/grades/index";
 import { institutionLevelsRoute } from "./routes/_settings/jenjang-institusi/index";
-import { moduleCreateRoute } from "./routes/_settings/modules/create";
 import { moduleDetailRoute } from "./routes/_settings/modules/$moduleId";
 import { moduleChapterRoute } from "./routes/_settings/modules/$moduleId.chapters.$chapterId";
+import { moduleCreateRoute } from "./routes/_settings/modules/create";
 import { modulesRoute } from "./routes/_settings/modules/index";
 import { nationalitiesRoute } from "./routes/_settings/nationalities/index";
+import { notificationsRoute } from "./routes/_settings/notifications/index";
 import { permissionsRoute } from "./routes/_settings/permissions/index";
+import { profileApprovalsRoute } from "./routes/_settings/profile-approvals/index";
 import { profileRoute } from "./routes/_settings/profile/index";
+import { profileApprovalsRoute } from "./routes/_settings/profile-approvals/index";
 import { religionsRoute } from "./routes/_settings/religions/index";
 import { rolePermissionsRoute } from "./routes/_settings/role-permissions/index";
 import { rolesRoute } from "./routes/_settings/roles/index";
@@ -80,11 +87,13 @@ const settingsTree = settingsRoute.addChildren([
 	attendanceSchedulesRoute,
 	assignmentTypesRoute,
 	profileRoute,
+	profileApprovalsRoute,
 	teachersRoute,
 	departmentsRoute,
 	academicYearsRoute,
 	classesRoute,
 	classStudentsRoute,
+	classAnnouncementsRoute,
 	classSubjectsRoute,
 	subjectPrerequisitesRoute,
 	semestersRoute,
@@ -92,10 +101,13 @@ const settingsTree = settingsRoute.addChildren([
 	teachingJournalsRoute,
 	attendancesRoute,
 	examinationsRoute,
+	examinationTypesRoute,
 	examinationTasksRoute,
 	examinationTaskCreateRoute,
 	examinationTaskEditRoute,
+	examinationTaskSubmissionsRoute,
 	examinationScoresRoute,
+	examinationScoreParticipantsRoute,
 	subjectsRoute,
 	classroomsRoute,
 	studyPlansRoute,
@@ -107,6 +119,7 @@ const settingsTree = settingsRoute.addChildren([
 	moduleDetailRoute,
 	moduleChapterRoute,
 	announcementsRoute,
+	notificationsRoute,
 ]);
 
 const userTree = userRoute.addChildren([indexRoute]);

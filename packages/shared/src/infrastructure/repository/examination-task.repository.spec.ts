@@ -80,7 +80,7 @@ describe("ExaminationTaskRepository", () => {
       limit: 10,
       search: "Praktik",
       isPublished: true,
-      assignmentTypeId: "type-1",
+      examinationTypeId: "type-1",
     });
 
     expect(prisma.examinationTasks.findMany).toHaveBeenCalledWith(
@@ -88,7 +88,7 @@ describe("ExaminationTaskRepository", () => {
         where: expect.objectContaining({
           examinationId: "exam-1",
           isPublished: true,
-          assignmentTypeId: "type-1",
+          examinationTypeId: "type-1",
           deletedAt: null,
         }),
       }),
@@ -106,11 +106,23 @@ describe("ExaminationTaskRepository", () => {
     } as never);
 
     const repo = new ExaminationTaskRepository(prisma);
-    const toggled = await repo.togglePublish("task-1", false, "user-1");
+    const toggled = await repo.togglePublish(
+      "task-1",
+      "inst-1",
+      false,
+      "user-1",
+    );
     expect(toggled.isPublished).toBe(false);
     expect(prisma.examinationTasks.update).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: "task-1" },
+        where: {
+          id: "task-1",
+          deletedAt: null,
+          examination: {
+            deletedAt: null,
+            classSubject: { class: { institution_id: "inst-1" } },
+          },
+        },
         data: {
           isPublished: false,
           updater: { connect: { id: "user-1" } },
@@ -118,10 +130,17 @@ describe("ExaminationTaskRepository", () => {
       }),
     );
 
-    await repo.softDelete("task-1", "user-1");
+    await repo.softDelete("task-1", "inst-1", "user-1");
     expect(prisma.examinationTasks.update).toHaveBeenLastCalledWith(
       expect.objectContaining({
-        where: { id: "task-1" },
+        where: {
+          id: "task-1",
+          deletedAt: null,
+          examination: {
+            deletedAt: null,
+            classSubject: { class: { institution_id: "inst-1" } },
+          },
+        },
         data: expect.objectContaining({
           deletedAt: expect.any(Date),
           updater: { connect: { id: "user-1" } },
@@ -147,7 +166,11 @@ describe("ExaminationTaskRepository", () => {
         {
           questionType: "multiple_choice",
           prompt: "Pilih jawaban",
-          options: [{ label: "A" }, { label: "B" }],
+          points: 25,
+          options: [
+            { label: "A", isCorrect: true },
+            { label: "B", isCorrect: false },
+          ],
         },
       ],
     });
@@ -156,11 +179,18 @@ describe("ExaminationTaskRepository", () => {
     expect(prisma.examinationTasks.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
+          maximumScore: 25,
           questions: {
             create: [
               expect.objectContaining({
                 sortOrder: 0,
-                options: { create: [{ label: "A", sortOrder: 0 }, { label: "B", sortOrder: 1 }] },
+                points: 25,
+                options: {
+                  create: [
+                    { label: "A", isCorrect: true, sortOrder: 0 },
+                    { label: "B", isCorrect: false, sortOrder: 1 },
+                  ],
+                },
               }),
             ],
           },
@@ -172,32 +202,44 @@ describe("ExaminationTaskRepository", () => {
   it("updates metadata without touching questions when questions is omitted", async () => {
     const prisma = createPrismaMock();
     transactionMock(prisma);
-    vi.mocked(prisma.examinationTasks.update).mockResolvedValue(sampleTaskRow as never);
-    vi.mocked(prisma.examinationTasks.findUniqueOrThrow).mockResolvedValue(sampleTaskRow as never);
+    vi.mocked(prisma.examinationTasks.update).mockResolvedValue(
+      sampleTaskRow as never,
+    );
+    vi.mocked(prisma.examinationTasks.findUniqueOrThrow).mockResolvedValue(
+      sampleTaskRow as never,
+    );
 
     const repo = new ExaminationTaskRepository(prisma);
-    await repo.update("task-1", { title: "Metadata saja" });
+    await repo.update("task-1", "inst-1", { title: "Metadata saja" });
 
     expect(prisma.examinationTaskQuestions.findMany).not.toHaveBeenCalled();
     expect(prisma.examinationTaskQuestions.updateMany).not.toHaveBeenCalled();
-    expect(prisma.examinationTaskQuestionOptions.updateMany).not.toHaveBeenCalled();
+    expect(
+      prisma.examinationTaskQuestionOptions.updateMany,
+    ).not.toHaveBeenCalled();
   });
 
   it("soft-deletes old questions and options before replacing them", async () => {
     const prisma = createPrismaMock();
     transactionMock(prisma);
-    vi.mocked(prisma.examinationTasks.update).mockResolvedValue(sampleTaskRow as never);
-    vi.mocked(prisma.examinationTasks.findUniqueOrThrow).mockResolvedValue(sampleTaskRow as never);
+    vi.mocked(prisma.examinationTasks.update).mockResolvedValue(
+      sampleTaskRow as never,
+    );
+    vi.mocked(prisma.examinationTasks.findUniqueOrThrow).mockResolvedValue(
+      sampleTaskRow as never,
+    );
     vi.mocked(prisma.examinationTaskQuestions.findMany).mockResolvedValue([
       { id: "question-1" },
     ] as never);
 
     const repo = new ExaminationTaskRepository(prisma);
-    await repo.update("task-1", {
+    await repo.update("task-1", "inst-1", {
       questions: [],
     });
 
-    expect(prisma.examinationTaskQuestionOptions.updateMany).toHaveBeenCalledWith(
+    expect(
+      prisma.examinationTaskQuestionOptions.updateMany,
+    ).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { questionId: { in: ["question-1"] }, deletedAt: null },
         data: { deletedAt: expect.any(Date) },

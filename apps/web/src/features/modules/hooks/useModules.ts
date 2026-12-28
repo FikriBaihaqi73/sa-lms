@@ -30,6 +30,7 @@ export function useModules(filters: ModuleFilters = {}) {
   return useQuery({
     queryKey: [...MODULES_QUERY_KEY, filters],
     queryFn: () => getModules(filters),
+    retry: false,
   });
 }
 
@@ -38,6 +39,7 @@ export function useModuleDetail(id: string | null) {
     queryKey: [...MODULES_QUERY_KEY, "detail", id],
     queryFn: () => (id ? getModuleById(id) : null),
     enabled: Boolean(id),
+    retry: false,
   });
 }
 
@@ -82,6 +84,7 @@ export function useModuleContents(filters: {
   return useQuery({
     queryKey: [...MODULE_CONTENTS_QUERY_KEY, filters],
     queryFn: () => getModuleContents(filters),
+    retry: false,
   });
 }
 
@@ -135,6 +138,7 @@ export function useClassSubjectOptions() {
     queryKey: CLASS_SUBJECT_OPTIONS_KEY,
     queryFn: getClassSubjectOptions,
     staleTime: 5 * 60 * 1000,
+    retry: false,
   });
 }
 

@@ -25,7 +25,7 @@ describe("ExaminationRepository", () => {
       repository.create({
         createdBy: "user-1",
         classSubjectId: "class-subject-1",
-        assignmentTypeId: "type-1",
+        examinationTypeId: "type-1",
         title: "Midterm Exam",
         description: "Covers chapter 1-5",
         maximumScore: 100,
@@ -35,7 +35,7 @@ describe("ExaminationRepository", () => {
       data: {
         createdBy: "user-1",
         classSubjectId: "class-subject-1",
-        assignmentTypeId: "type-1",
+        examinationTypeId: "type-1",
         title: "Midterm Exam",
         description: "Covers chapter 1-5",
         maximumScore: 100,
@@ -70,7 +70,7 @@ describe("ExaminationRepository", () => {
         institutionId: "institution-1",
         search: "Midterm",
         classSubjectId: "class-subject-1",
-        assignmentTypeId: "type-1",
+        examinationTypeId: "type-1",
         dateFrom: new Date("2026-01-01T00:00:00.000Z"),
         dateTo: new Date("2026-12-31T00:00:00.000Z"),
       }),
@@ -84,8 +84,12 @@ describe("ExaminationRepository", () => {
         select: examinationSelect,
         where: expect.objectContaining({
           classSubjectId: "class-subject-1",
-          assignmentTypeId: "type-1",
-          examinationDate: { gte: expect.any(Date), lte: expect.any(Date) },
+          examinationTypeId: "type-1",
+          AND: [
+            {
+              examinationDate: { gte: expect.any(Date), lte: expect.any(Date) },
+            },
+          ],
         }),
       }),
     );
@@ -109,9 +113,15 @@ describe("ExaminationRepository", () => {
   it("soft-deletes an examination", async () => {
     const item = { id: "exam-1", maximumScore: null };
     examinations.update.mockResolvedValue(item);
-    await expect(repository.softDelete("exam-1")).resolves.toEqual(item);
+    await expect(
+      repository.softDelete("exam-1", "institution-1"),
+    ).resolves.toEqual(item);
     expect(examinations.update).toHaveBeenCalledWith({
-      where: { id: "exam-1" },
+      where: {
+        id: "exam-1",
+        deletedAt: null,
+        classSubject: { class: { institution_id: "institution-1" } },
+      },
       data: { deletedAt: expect.any(Date) },
       select: examinationSelect,
     });
