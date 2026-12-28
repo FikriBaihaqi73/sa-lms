@@ -288,7 +288,7 @@ export function ExaminationTaskFormPage({
 
 	return (
 		<>
-			<main className="min-h-full bg-[#f5f5f4] p-4 pb-[calc(11rem+env(safe-area-inset-bottom))] text-slate-800 dark:bg-[#0e141f] dark:text-slate-100 sm:p-6 md:pb-24">
+			<main className="min-h-full bg-[#f5f5f4] p-4 pb-[calc(11rem+env(safe-area-inset-bottom))] text-slate-800 dark:bg-[#0e141f] dark:text-slate-100 sm:px-6 sm:pt-6 md:pb-24">
 				<div className="mx-auto max-w-6xl">
 					<header className="mb-5 flex flex-wrap items-center justify-between gap-3">
 						<div>
@@ -336,7 +336,7 @@ export function ExaminationTaskFormPage({
 					<form
 						onSubmit={handleSubmit(save)}
 						noValidate
-						className="grid gap-5 lg:grid-cols-[minmax(0,768px)_280px] lg:items-start lg:justify-center"
+						className="relative grid gap-5 lg:grid-cols-[minmax(0,768px)_280px] lg:items-start lg:justify-center"
 					>
 						<div className="space-y-5">
 							{activeTab === "questions" ? (

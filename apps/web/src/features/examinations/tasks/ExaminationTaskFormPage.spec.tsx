@@ -78,6 +78,18 @@ it("loads the task's own type and sends null when cleared", async () => {
 	);
 });
 
+it("keeps hidden question controls positioned inside the form as questions grow", () => {
+	render(<ExaminationTaskFormPage examinationId="exam" />);
+	const add = screen.getByText("Tambah soal");
+	fireEvent.click(add);
+	fireEvent.click(add);
+	const form = add.closest("form");
+	expect(form?.classList.contains("relative")).toBe(true);
+	expect(form?.querySelector('[aria-live="polite"]')?.textContent).toContain(
+		"2 soal",
+	);
+});
+
 it("confirms removal of a filled question without leaving the form", () => {
 	render(<ExaminationTaskFormPage examinationId="exam" />);
 	fireEvent.click(screen.getByText("Tambah soal"));

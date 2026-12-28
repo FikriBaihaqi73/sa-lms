@@ -34,7 +34,6 @@ import { modulesRoute } from "./routes/_settings/modules/index";
 import { nationalitiesRoute } from "./routes/_settings/nationalities/index";
 import { notificationsRoute } from "./routes/_settings/notifications/index";
 import { permissionsRoute } from "./routes/_settings/permissions/index";
-import { profileApprovalsRoute } from "./routes/_settings/profile-approvals/index";
 import { profileRoute } from "./routes/_settings/profile/index";
 import { profileApprovalsRoute } from "./routes/_settings/profile-approvals/index";
 import { religionsRoute } from "./routes/_settings/religions/index";
