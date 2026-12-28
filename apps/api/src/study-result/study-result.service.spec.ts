@@ -243,7 +243,7 @@ describe("StudyResultService", () => {
         semesterId: "sem-1",
       }),
     ).rejects.toThrow(
-      "Rekap nilai untuk siswa, tahun ajaran, dan semester ini sudah ada.",
+      "Hasil belajar untuk siswa, tahun ajaran, dan semester ini sudah ada.",
     );
   });
 
@@ -270,7 +270,7 @@ describe("StudyResultService", () => {
         academicYearId: "ay-1",
         semesterId: "sem-1",
       }),
-    ).rejects.toThrow("Relasi data rekap nilai tidak valid.");
+    ).rejects.toThrow("Relasi data hasil belajar tidak valid.");
   });
 
   it("updates an existing study result record", async () => {
@@ -296,7 +296,7 @@ describe("StudyResultService", () => {
       .mockRejectedValue({ code: "P2002" });
 
     await expect(service.update("sr-1", { semesterGpa: 3.95 })).rejects.toThrow(
-      "Rekap nilai untuk siswa, tahun ajaran, dan semester ini sudah ada.",
+      "Hasil belajar untuk siswa, tahun ajaran, dan semester ini sudah ada.",
     );
   });
 

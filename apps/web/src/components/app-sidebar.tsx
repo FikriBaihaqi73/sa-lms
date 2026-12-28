@@ -351,7 +351,7 @@ export function AppSidebar() {
 							<NavItem
 								to="/study-results"
 								icon={GraduationCap}
-								label="Rekap Nilai Siswa"
+								label="Hasil Belajar Siswa"
 							/>
 						</SidebarNavGroup>
 

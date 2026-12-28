@@ -1,4 +1,4 @@
-# Study Results (Hasil Studi / KHS) CRUD Implementation Guide
+# Study Results (Hasil Belajar / KHS) CRUD Implementation Guide
 
 Dokumen ini ditujukan untuk Frontend Developer sebagai panduan lengkap integrasi fitur **CRUD Study Results (KHS)** dengan dukungan **Eager Loading**, **Paginasi**, dan **Pencarian (Search)**.
 

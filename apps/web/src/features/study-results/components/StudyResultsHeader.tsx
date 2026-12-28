@@ -17,7 +17,7 @@ export const StudyResultsHeader: React.FC<StudyResultsHeaderProps> = ({
 				</div>
 				<div>
 					<h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-2xl">
-						Rekap Nilai Siswa
+						Hasil Belajar Siswa
 					</h1>
 					<p className="text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
 						Pantau hasil studi, capaian SKS, dan indeks prestasi siswa secara
@@ -33,7 +33,7 @@ export const StudyResultsHeader: React.FC<StudyResultsHeaderProps> = ({
 					className="h-9 gap-2 rounded-xl bg-blue-600 px-4 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700"
 				>
 					<Plus className="size-4" />
-					<span>Tambah Rekap Nilai</span>
+					<span>Tambah Hasil Belajar</span>
 				</Button>
 			</div>
 		</header>

@@ -157,7 +157,7 @@ export const StudyResultDialog: React.FC<StudyResultDialogProps> = ({
 								id="study-result-dialog-title"
 								className="text-base font-bold text-slate-900 dark:text-slate-100 sm:text-lg"
 							>
-								{isEdit ? "Ubah Rekap Nilai Siswa" : "Tambah Rekap Nilai Siswa"}
+								{isEdit ? "Ubah Hasil Belajar Siswa" : "Tambah Hasil Belajar Siswa"}
 							</h2>
 							<p className="text-xs text-slate-500 dark:text-slate-400">
 								{isEdit
@@ -170,7 +170,7 @@ export const StudyResultDialog: React.FC<StudyResultDialogProps> = ({
 						type="button"
 						onClick={onClose}
 						className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200"
-						aria-label="Tutup dialog rekap nilai"
+						aria-label="Tutup dialog hasil belajar"
 					>
 						<X className="size-5" />
 					</button>
@@ -420,7 +420,7 @@ export const StudyResultDialog: React.FC<StudyResultDialogProps> = ({
 								? "Menyimpan..."
 								: isEdit
 									? "Simpan Perubahan"
-									: "Buat Rekap Nilai"}
+									: "Buat Hasil Belajar"}
 						</Button>
 					</div>
 				</form>

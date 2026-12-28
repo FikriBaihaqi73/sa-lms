@@ -62,7 +62,7 @@ export const StudyResultDetailDialog: React.FC<
 								id="detail-dialog-title"
 								className="text-base font-bold text-slate-900 dark:text-slate-100 sm:text-lg"
 							>
-								Rincian Rekap Nilai Siswa
+								Rincian Hasil Belajar Siswa
 							</h2>
 							<p className="text-xs text-slate-500 dark:text-slate-400">
 								Kartu Hasil Studi (KHS) dan pencapaian akademik per semester.

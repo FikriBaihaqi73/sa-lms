@@ -97,7 +97,7 @@ describe("AppSidebar Admin Institusi grouping", () => {
 				"Ujian",
 				"Nilai Siswa",
 				"Nilai Ujian",
-				"Rekap Nilai Siswa",
+				"Hasil Belajar Siswa",
 				"Pengumuman",
 				"Log Aktivitas",
 				"Pengaturan",

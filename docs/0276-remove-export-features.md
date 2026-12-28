@@ -5,7 +5,7 @@
 - Kontrol ekspor CSV/JSON pada Log Aktivitas.
 - Pembuatan CSV dan tombol ekspor daftar guru.
 - Ekspor daftar presensi dan ekspor overview presensi.
-- Ekspor CSV pada Rekap Nilai Siswa, termasuk state, handler, props, toast, dan ikon terkait.
+- Ekspor CSV pada Hasil Belajar Siswa, termasuk state, handler, props, toast, dan ikon terkait.
 - Test yang mengharapkan tombol atau handler ekspor aktif.
 
 ## Yang dipertahankan

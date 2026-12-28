@@ -132,7 +132,7 @@ export const StudyResultsTable: React.FC<StudyResultsTableProps> = ({
 				<div className="text-center">
 					<div className="inline-block size-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent" />
 					<p className="mt-3 text-xs font-semibold text-slate-500">
-						Memuat data rekap nilai siswa...
+						Memuat data hasil belajar siswa...
 					</p>
 				</div>
 			</div>
@@ -146,7 +146,7 @@ export const StudyResultsTable: React.FC<StudyResultsTableProps> = ({
 					<GraduationCap className="size-7" />
 				</div>
 				<h3 className="mt-4 text-base font-bold text-slate-900 dark:text-slate-100">
-					Belum ada data rekap nilai siswa
+					Belum ada data hasil belajar siswa
 				</h3>
 				<p className="mt-1 max-w-md text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
 					Mulai input hasil studi dan pantau capaian indeks prestasi siswa per
@@ -158,7 +158,7 @@ export const StudyResultsTable: React.FC<StudyResultsTableProps> = ({
 					className="mt-5 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow hover:bg-blue-700"
 				>
 					<Plus className="size-4" />
-					<span>Tambah Rekap Nilai Pertama</span>
+					<span>Tambah Hasil Belajar Pertama</span>
 				</Button>
 			</div>
 		);
@@ -280,7 +280,7 @@ export const StudyResultsTable: React.FC<StudyResultsTableProps> = ({
 													size="sm"
 													onClick={() => onViewDetail(item)}
 													className="h-7 w-7 p-0 text-slate-500 hover:text-slate-900 dark:hover:text-white"
-													title="Lihat Detail Rekap Nilai"
+											title="Lihat Detail Hasil Belajar"
 													aria-label="Lihat Detail"
 												>
 													<Eye className="size-3.5" />
@@ -292,8 +292,8 @@ export const StudyResultsTable: React.FC<StudyResultsTableProps> = ({
 													size="sm"
 													onClick={() => onEdit(item)}
 													className="h-7 w-7 p-0 text-slate-500 hover:text-slate-900 dark:hover:text-white"
-													title="Ubah Rekap Nilai"
-													aria-label="Ubah Rekap Nilai"
+											title="Ubah Hasil Belajar"
+											aria-label="Ubah Hasil Belajar"
 												>
 													<Edit2 className="size-3.5" />
 												</Button>
@@ -304,8 +304,8 @@ export const StudyResultsTable: React.FC<StudyResultsTableProps> = ({
 													size="sm"
 													onClick={() => onDelete(item)}
 													className="h-7 w-7 p-0 text-red-500 hover:bg-red-50 hover:text-red-700 dark:hover:bg-red-950/40"
-													title="Hapus Rekap Nilai"
-													aria-label="Hapus Rekap Nilai"
+											title="Hapus Hasil Belajar"
+											aria-label="Hapus Hasil Belajar"
 												>
 													<Trash2 className="size-3.5" />
 												</Button>
@@ -324,7 +324,7 @@ export const StudyResultsTable: React.FC<StudyResultsTableProps> = ({
 						<p className="text-xs text-slate-500 dark:text-slate-400">
 							Halaman <span className="font-semibold">{page}</span> dari{" "}
 							<span className="font-semibold">{totalPages}</span> (Total{" "}
-							{totalData} data rekap nilai)
+							{totalData} data hasil belajar)
 						</p>
 
 						<div className="flex items-center gap-2">
